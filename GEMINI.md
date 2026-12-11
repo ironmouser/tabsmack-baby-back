@@ -9,12 +9,12 @@ TabSmack is a 100% mobile-first web app for splitting restaurant bills and gener
 - **Hosting & DB:** Railway (Web Service + PostgreSQL 16)
 - **ORM:** Drizzle ORM (`drizzle-orm`, `postgres`, `drizzle-kit`)
 - **Real-Time:** Server-Sent Events (SSE) via Next.js Route Handlers
-- **AI / Vision:** Google Gemini API (structured JSON output for receipt OCR + comedy generation)
+- **AI / Vision:** DeepSeek V4.1 Flash (`deepseek/deepseek-v4.1-flash`) via OpenRouter (`openai` SDK in `src/lib/ai.ts`, `OPENROUTER_API_KEY`), non-reasoning mode (`reasoning: { enabled: false }`), US-hosted Zero Data Retention (ZDR) providers (`DeepInfra`, `Together`, `Baseten`), structured JSON + Zod validation for receipt OCR and comedy generation
 - **Payments:** No in-app bill processing. Deep links to Venmo/Cash App, clipboard copy for Zelle, Cash confirmation, and At-Table Card "Server Cheat Sheet." Stripe Checkout ONLY for $0.99 "Petty Collections" consumables.
 
 ## Core Architecture Rules
 1. **Server-Only DB Access:** Import `server-only` in `src/db/index.ts`. Never import Drizzle or `DATABASE_URL` in Client Components.
-2. **Validate All AI Math:** Gemini Vision extracts receipt lines, tax, surcharges, and discounts, but **TypeScript always performs the final math** (proportional tax/tip, `qty > 1` expansion, and Main User remainder penny absorption).
+2. **Validate All AI Math:** DeepSeek V4.1 Flash (via OpenRouter) extracts receipt lines, tax, surcharges, and discounts, but **TypeScript always performs the final math** (proportional tax/tip, `qty > 1` expansion, and Main User remainder penny absorption).
 3. **Zero Paid SMS:** Never integrate Twilio or paid SMS gateways. Build OS-aware `sms:` deep links on the client (`sms://open?addresses=...` for iOS, `sms:...?body=...` for Android).
 4. **Skills Enforcement:**
    - Load `.agents/skills/tabsmack-comedy-writer/SKILL.md` for all roast, interrogation, and Clap Back prompts.
