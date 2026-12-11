@@ -27,15 +27,34 @@ function getAuthSecret(): string {
   throw new Error("NEXTAUTH_SECRET environment variable is required in production");
 }
 
+function normalizeBaseUrl(raw: string | undefined): string | null {
+  const trimmed = raw?.trim().replace(/\/$/, "");
+  if (!trimmed) return null;
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : trimmed.startsWith("localhost") || trimmed.startsWith("127.0.0.1")
+      ? `http://${trimmed}`
+      : `https://${trimmed}`;
+  try {
+    return new URL(withProtocol).origin;
+  } catch {
+    return null;
+  }
+}
+
 export function getBaseUrl(requestUrl?: string): string {
-  if (process.env.NEXTAUTH_URL) {
-    return process.env.NEXTAUTH_URL.replace(/\/$/, "");
-  }
-  if (process.env.NEXT_PUBLIC_APP_URL) {
-    return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  }
+  const fromNextAuth = normalizeBaseUrl(process.env.NEXTAUTH_URL);
+  if (fromNextAuth) return fromNextAuth;
+
+  const fromPublicUrl = normalizeBaseUrl(process.env.NEXT_PUBLIC_APP_URL);
+  if (fromPublicUrl) return fromPublicUrl;
+
   if (requestUrl) {
-    return new URL(requestUrl).origin;
+    try {
+      return new URL(requestUrl).origin;
+    } catch {
+      // Fall through to default
+    }
   }
   return "http://localhost:2000";
 }
