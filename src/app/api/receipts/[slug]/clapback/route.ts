@@ -1,0 +1,91 @@
+import { NextRequest, NextResponse } from "next/server";
+import { and, eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/db";
+import { receipts, receiptDiners, banterEvents } from "@/db/schema";
+import { generateClapBackMicDrop } from "@/lib/receipt-ocr";
+import { publishTableEvent } from "@/lib/sse-bus";
+
+const ClapBackSchema = z.object({
+  dinerId: z.number().int().positive(),
+  content: z.string().trim().min(1).max(140),
+});
+
+export async function POST(
+  req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const { slug } = await context.params;
+  const body = await req.json();
+  const parsed = ClapBackSchema.safeParse(body);
+
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Clap back must be 1-140 characters" },
+      { status: 400 }
+    );
+  }
+
+  const [receipt] = await db
+    .select()
+    .from(receipts)
+    .where(eq(receipts.slug, slug))
+    .limit(1);
+
+  if (!receipt) {
+    return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
+  }
+
+  const [diner] = await db
+    .select()
+    .from(receiptDiners)
+    .where(
+      and(
+        eq(receiptDiners.id, parsed.data.dinerId),
+        eq(receiptDiners.receiptId, receipt.id)
+      )
+    )
+    .limit(1);
+
+  if (!diner) {
+    return NextResponse.json({ error: "Diner not found" }, { status: 404 });
+  }
+
+  if (diner.clapBackUsed) {
+    return NextResponse.json(
+      { error: "You already used your 1-turn Clap Back" },
+      { status: 409 }
+    );
+  }
+
+  const micDrop = await generateClapBackMicDrop({
+    dinerName: diner.firstName,
+    defenseText: parsed.data.content,
+    smackLevel: receipt.smackLevel,
+  });
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(receiptDiners)
+      .set({ clapBackUsed: true })
+      .where(eq(receiptDiners.id, diner.id));
+
+    await tx.insert(banterEvents).values([
+      {
+        receiptId: receipt.id,
+        type: "clap_back",
+        authorName: diner.firstName,
+        content: parsed.data.content,
+      },
+      {
+        receiptId: receipt.id,
+        type: "mic_drop",
+        authorName: "TabSmack AI",
+        content: micDrop,
+      },
+    ]);
+  });
+
+  publishTableEvent(slug, "banter_posted");
+  return NextResponse.json({ ok: true }, { status: 201 });
+}

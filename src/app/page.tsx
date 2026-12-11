@@ -1,4 +1,5 @@
-import { Receipt, Flame, Camera } from "lucide-react";
+import { Flame } from "lucide-react";
+import { ReceiptScannerForm } from "@/components/ReceiptScannerForm";
 
 export default function HomePage() {
   return (
@@ -20,41 +21,7 @@ export default function HomePage() {
         </p>
       </section>
 
-      {/* Thermal Receipt Card */}
-      <section className="rounded-2xl border border-[#E5E2D9] bg-[#FFFFFF] p-5 shadow-xs">
-        <div className="flex items-center justify-between border-b border-dashed border-[#E5E2D9] pb-3">
-          <div className="flex items-center gap-2">
-            <Receipt className="h-4 w-4 text-[#6B6860]" aria-hidden="true" />
-            <span className="font-mono text-xs uppercase tracking-wider text-[#6B6860]">
-              NEW RECEIPT // READY
-            </span>
-          </div>
-          <span className="font-mono text-xs tabular-nums text-[#6B6860]">
-            $0.00
-          </span>
-        </div>
-
-        <div className="mt-5 flex flex-col gap-3">
-          <label
-            htmlFor="receipt-upload"
-            className="flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-xl bg-[#FF4D2E] px-4 py-3 text-base font-semibold text-white transition active:scale-[0.99]"
-          >
-            <Camera className="h-5 w-5" aria-hidden="true" />
-            <span>Snap Receipt to Start</span>
-            <input
-              id="receipt-upload"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="sr-only"
-            />
-          </label>
-
-          <p className="text-center text-xs text-[#6B6860]">
-            Zero login for diners. Works over native SMS &amp; QR code.
-          </p>
-        </div>
-      </section>
+      <ReceiptScannerForm />
     </main>
   );
 }

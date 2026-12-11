@@ -11,6 +11,7 @@ import {
   banterEvents,
 } from "@/db/schema";
 import { scanReceiptImage, generateTableRoast } from "@/lib/receipt-ocr";
+import { uploadReceiptImage } from "@/lib/s3";
 import type { SplitMode } from "@/lib/split-math";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -77,11 +78,22 @@ export async function POST(req: NextRequest) {
         ? Number(groupIdRaw)
         : null;
 
-    // Process image in-memory and discard immediately after OCR
+    // Process image in-memory via OCR and upload to S3 (if configured)
     const arrayBuffer = await file.arrayBuffer();
     const imageBuffer = Buffer.from(arrayBuffer);
+    const slug = generateSlug(6);
 
-    const scanned = await scanReceiptImage(imageBuffer, file.type);
+    const [scanned, imageKey] = await Promise.all([
+      scanReceiptImage(imageBuffer, file.type),
+      uploadReceiptImage({
+        buffer: imageBuffer,
+        mimeType: file.type,
+        slug,
+      }).catch((err) => {
+        console.error("S3 upload failed (continuing without stored image):", err);
+        return null;
+      }),
+    ]);
 
     let tableRoast: string;
     try {
@@ -127,8 +139,6 @@ export async function POST(req: NextRequest) {
         ownerId = newUser.id;
       }
 
-      const slug = generateSlug(6);
-
       const [receipt] = await tx
         .insert(receipts)
         .values({
@@ -145,6 +155,7 @@ export async function POST(req: NextRequest) {
           splitMode,
           smackLevel,
           status: "open",
+          imageKey,
           cuisine: scanned.cuisine,
           hasAlcohol: scanned.hasAlcohol,
           ticketSize: scanned.ticketSize,
