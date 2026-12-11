@@ -25,11 +25,14 @@ TabSmack pairs a clean, editorial **warm receipt-paper canvas** (`#F7F6F2`) with
 - **Muted Metadata:** `text-neutral-500` / `#6B6860`
 
 ## Typography Scale & Tactile Rules
-- **App Wordmark (Setup Header):** `text-xl font-black tracking-[0.04em] uppercase text-[#141416]` with centered `SETUP NEW SPLIT` subtitle in `font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500`.
-- **Top Breadcrumb Header (Live & Settle):** Centered `font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500` (`TABSMACK • [GROUP] • #[SLUG]`) above a subtle hairline `border-b border-black/[0.08]`.
-- **Section Micro-Labels:** `font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500`
-- **Card Titles:** `text-[18px] font-extrabold tracking-tight text-neutral-950` (e.g., `SERVER CHEAT SHEET`)
-- **Receipt Item Names & Prices:** `text-[14px] font-medium text-neutral-950` with `font-mono tabular-nums` prices; receipt totals `text-[15px] font-bold tabular-nums`.
+- **Font Family:** Clean geometric sans-serif (`Inter`) across all UI text, headings, micro-labels, and `tabular-nums` prices (avoid monospace overrides on labels and prices).
+- **Warm Color Contrast:** Primary ink `#141416`, warm muted labels `#6B6860`, secondary/inactive `#9C988F`.
+- **App Wordmark (Setup Header):** `text-xl font-black tracking-[0.04em] uppercase text-[#141416]` with centered `SETUP NEW SPLIT` subtitle in `text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]`.
+- **Top Breadcrumb Header (Live & Settle):** Centered `text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]` (`TABSMACK • [GROUP] • #[SLUG]`) above a subtle hairline `border-b border-black/[0.08]`.
+- **Section Micro-Labels:** `text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]`
+- **Card Titles:** `text-[18px] font-extrabold tracking-tight text-[#141416]` (e.g., `SERVER CHEAT SHEET`)
+- **Receipt Item Names & Prices:** `text-[14px] font-medium text-[#141416]` with `tabular-nums` prices; receipt totals `text-[15px] font-bold tabular-nums`.
+- **Avatar Scroll Containers:** Always add `pt-2 px-1 pb-1` inside horizontal `overflow-x-auto` avatar rows so `ring-2` borders and top-right checkmark badges are never clipped.
 - **Touch Targets & Feedback:** Minimum `44px` hit area (`min-h-[44px]`) on all interactive rows, pills, avatars, and buttons, with `active:scale-[0.98] transition-transform duration-150`.
 
 ## Key Component Patterns

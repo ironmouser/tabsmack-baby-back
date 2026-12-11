@@ -63,6 +63,9 @@ export async function POST(
 
   let updatedCashCount = 1;
 
+  const isNewCashSelection =
+    parsed.data.paymentMethod === "cash" && diner.paymentMethod !== "cash";
+
   await db.transaction(async (tx) => {
     await tx
       .update(receiptDiners)
@@ -72,7 +75,7 @@ export async function POST(
       })
       .where(eq(receiptDiners.id, diner.id));
 
-    if (parsed.data.paymentMethod === "cash" && diner.groupMemberId) {
+    if (isNewCashSelection && diner.groupMemberId) {
       const [member] = await tx
         .update(groupMembers)
         .set({
@@ -86,7 +89,7 @@ export async function POST(
     }
   });
 
-  if (parsed.data.paymentMethod === "cash") {
+  if (isNewCashSelection) {
     const roast = await generateCashRoast({
       dinerName: diner.firstName,
       cashPaymentCount: updatedCashCount,

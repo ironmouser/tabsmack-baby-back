@@ -15,6 +15,8 @@ import {
   Copy,
   Maximize2,
   ArrowRight,
+  Gavel,
+  UserPlus,
 } from "lucide-react";
 import {
   Drawer,
@@ -29,6 +31,8 @@ import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
+
+type TableTab = "claim" | "settle" | "summary";
 
 const CURRENCY_FORMAT = { style: "currency", currency: "USD" } as const;
 
@@ -50,23 +54,52 @@ function getInitial(name: string): string {
 
 export function TableSplitView({
   initialState,
+  isHostView = false,
+  initialShareOpen = false,
+  initialTab = "claim",
+  collectionsSent = false,
 }: {
   initialState: HydratedReceiptState;
+  isHostView?: boolean;
+  initialShareOpen?: boolean;
+  initialTab?: TableTab;
+  collectionsSent?: boolean;
 }) {
   const [state, setState] = useState<HydratedReceiptState>(initialState);
   const prevStateRef = useRef<HydratedReceiptState>(initialState);
 
+  const [activeTab, setActiveTab] = useState<TableTab>(initialTab);
   const [activeDinerId, setActiveDinerId] = useState<number>(
     initialState.diners[0]?.id ?? 0
   );
   const [newDinerName, setNewDinerName] = useState("");
   const [clapBackText, setClapBackText] = useState("");
-  const [shareOpen, setShareOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(initialShareOpen);
   const [clapBackOpen, setClapBackOpen] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
+  // Phase 5 Join Group state
+  const [joinFirstName, setJoinFirstName] = useState(
+    initialState.diners[0]?.firstName ?? ""
+  );
+  const [joinPhone, setJoinPhone] = useState("");
+  const [joinedGroup, setJoinedGroup] = useState(false);
+
   const slug = state.receipt.slug;
+
+  useEffect(() => {
+    if (collectionsSent) {
+      toast.success("Petty Collections ($0.99) notice sent!");
+    }
+  }, [collectionsSent]);
+
+  const activeDiner = state.diners.find((d) => d.id === activeDinerId);
+  useEffect(() => {
+    if (activeDiner?.firstName) {
+      setJoinFirstName(activeDiner.firstName);
+    }
+  }, [activeDiner?.firstName]);
 
   const refreshState = useCallback(
     async (sseType?: string) => {
@@ -92,9 +125,15 @@ export function TableSplitView({
       } else if (sseType === "payment_updated") {
         const changed = next.diners.find((d) => {
           const old = prev.diners.find((p) => p.id === d.id);
-          return old && old.paymentMethod !== d.paymentMethod && d.paymentMethod;
+          return (
+            old &&
+            (old.paymentMethod !== d.paymentMethod ||
+              old.paymentStatus !== d.paymentStatus)
+          );
         });
-        if (changed?.paymentMethod === "cash") {
+        if (changed?.paymentMethod === "cash" && changed.paymentStatus === "paid") {
+          toast.success(`💵 Cash confirmed from ${changed.firstName}`);
+        } else if (changed?.paymentMethod === "cash") {
           toast(`💵 ${changed.firstName} is paying cash`);
         } else if (changed?.paymentMethod) {
           toast(`✅ ${changed.firstName} chose ${changed.paymentMethod}`);
@@ -132,7 +171,6 @@ export function TableSplitView({
     };
   }, [slug, refreshState]);
 
-  const activeDiner = state.diners.find((d) => d.id === activeDinerId);
   const activeBreakdown = state.split.diners.find(
     (d) => d.dinerId === activeDinerId
   );
@@ -184,16 +222,50 @@ export function TableSplitView({
     await refreshState();
   }
 
-  async function handleSelectPayment(method: Exclude<PaymentMethod, null>) {
+  async function handleSelectPayment(
+    method: Exclude<PaymentMethod, null>,
+    amountCents?: number
+  ) {
     if (!activeDinerId) return;
     setBusyAction(`pay-${method}`);
     try {
+      if (method === "zelle" && amountCents !== undefined) {
+        const formatted = `$${(amountCents / 100).toFixed(2)}`;
+        try {
+          await navigator.clipboard.writeText(formatted);
+          toast.success(`Copied ${formatted} for Zelle!`);
+        } catch {
+          // ignore clipboard denial
+        }
+      }
+
       await fetch(`/api/receipts/${slug}/payment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dinerId: activeDinerId, paymentMethod: method }),
       });
       await refreshState();
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleConfirmCash(dinerId: number, firstName: string) {
+    setBusyAction(`confirm-cash-${dinerId}`);
+    try {
+      const res = await fetch(`/api/receipts/${slug}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dinerId,
+          paymentMethod: "cash",
+          paymentStatus: "paid",
+        }),
+      });
+      if (res.ok) {
+        toast.success(`Got Cash ✓ confirmed for ${firstName}`);
+        await refreshState();
+      }
     } finally {
       setBusyAction(null);
     }
@@ -232,6 +304,64 @@ export function TableSplitView({
     }
   }
 
+  async function handleJoinGroup(e: React.FormEvent) {
+    e.preventDefault();
+    if (!joinFirstName.trim() || !joinPhone.trim()) return;
+    setBusyAction("join-group");
+    try {
+      const res = await fetch(`/api/receipts/${slug}/join-group`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dinerId: activeDinerId || undefined,
+          firstName: joinFirstName.trim(),
+          phone: joinPhone.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not join group");
+      }
+      setJoinedGroup(true);
+      setJoinPhone("");
+      toast.success("Joined group for future dinners!");
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Failed to join group"
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleTriggerCollections(dinerId: number) {
+    setBusyAction(`collections-${dinerId}`);
+    try {
+      const res = await fetch(`/api/receipts/${slug}/collections`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dinerId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not trigger Petty Collections");
+      }
+      if (data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      toast(data.message || "Petty Collections ($0.99) triggered");
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : "Failed to trigger Petty Collections"
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
   async function handleCopyLink() {
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -244,6 +374,17 @@ export function TableSplitView({
   const cardPayers = state.split.diners.filter(
     (d) => d.paymentMethod === "card"
   );
+  const pendingCashDiners = state.split.diners.filter((d) => {
+    const meta = state.diners.find((x) => x.id === d.dinerId);
+    return d.paymentMethod === "cash" && meta?.paymentStatus !== "paid";
+  });
+  const unpaidDiners = state.split.diners
+    .map((d) => ({
+      ...d,
+      paymentStatus:
+        state.diners.find((x) => x.id === d.dinerId)?.paymentStatus ?? "unpaid",
+    }))
+    .filter((d) => d.paymentStatus !== "paid");
   const settledCount = state.diners.filter(
     (d) => d.paymentMethod !== null || d.paymentStatus === "paid"
   ).length;
@@ -258,540 +399,859 @@ export function TableSplitView({
     <main className="flex flex-col gap-4 pb-12">
       {/* Editorial Top Breadcrumb Bar */}
       <header className="flex items-center justify-between border-b border-black/[0.08] pb-2.5">
-        <span className="truncate font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
-          TABSMACK &bull; {state.receipt.restaurantName} &bull; #{slug}
+        <span className="truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+          TABSMACK &bull;{" "}
+          {activeTab === "settle"
+            ? "SETTLE UP"
+            : activeTab === "summary"
+              ? "SUMMARY"
+              : `${state.receipt.restaurantName} • #${slug}`}
         </span>
         <button
           type="button"
           onClick={() => setShareOpen(true)}
-          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[11px] font-semibold text-neutral-800 ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
         >
           <QrCode className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
           <span>+ Guest QR</span>
         </button>
       </header>
 
-      {/* Pinned Dark Banter Theater (#141416) */}
-      <section className="sticky top-2 z-30 rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10">
-        <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-neutral-400">
-          TABLE ROAST
-        </span>
-
-        <div className="mt-2 flex flex-col gap-2">
-          <AnimatePresence initial={false}>
-            {state.banter.slice(0, 2).map((event, index) => (
-              <motion.div
-                key={event.id}
-                layout
-                initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ type: "spring", stiffness: 420, damping: 28 }}
-                className={
-                  index === 0
-                    ? "text-[13px] leading-relaxed text-[#F7F6F2]"
-                    : "rounded-xl bg-white/[0.06] px-3 py-2 text-xs leading-snug text-[#F7F6F2]/85"
-                }
-              >
-                {index > 0 && (
-                  <span className="mr-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.1em] text-[#FF4D2E]">
-                    {event.authorName}:
-                  </span>
-                )}
-                <span>{event.content}</span>
-              </motion.div>
-            ))}
-          </AnimatePresence>
-        </div>
-
-        {activeDiner && !activeDiner.clapBackUsed && (
-          <div className="mt-3 flex justify-end">
+      {/* 3-Tab Phase Switcher */}
+      <nav
+        aria-label="Table phases"
+        className="grid grid-cols-3 rounded-full bg-[#EAE8E1] p-1"
+      >
+        {(
+          [
+            { id: "claim", label: "Claim & Roast" },
+            { id: "settle", label: "Settle Up" },
+            { id: "summary", label: "Summary" },
+          ] as const
+        ).map((tab) => {
+          const isActive = activeTab === tab.id;
+          return (
             <button
+              key={tab.id}
               type="button"
-              onClick={() => setClapBackOpen(true)}
-              className="min-h-[34px] rounded-md bg-[#FF4D2E] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+              onClick={() => setActiveTab(tab.id)}
+              className="relative z-10 flex min-h-[38px] items-center justify-center rounded-full px-2 text-xs font-semibold transition-colors duration-150 active:scale-[0.98]"
             >
-              1 CLAP BACK LEFT
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* Active Diner Selector / Join */}
-      <section className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {state.diners.map((diner) => {
-            const isSelected = diner.id === activeDinerId;
-            return (
-              <button
-                key={diner.id}
-                type="button"
-                onClick={() => setActiveDinerId(diner.id)}
-                className={`flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
-                  isSelected
-                    ? "bg-[#141416] text-white shadow-xs"
-                    : "bg-white text-neutral-700 ring-1 ring-black/[0.08]"
-                }`}
-              >
-                <span>{diner.firstName}</span>
-                {diner.paymentStatus === "paid" && (
-                  <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
-                )}
-              </button>
-            );
-          })}
-
-          <form onSubmit={handleJoinDiner} className="flex items-center gap-1.5">
-            <input
-              type="text"
-              maxLength={32}
-              placeholder="+ Add diner..."
-              value={newDinerName}
-              onChange={(e) => setNewDinerName(e.target.value)}
-              className="min-h-[38px] w-28 rounded-full bg-white px-3 text-xs text-neutral-950 ring-1 ring-black/[0.08] placeholder:text-neutral-400 focus:w-36 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none transition-all"
-            />
-            {newDinerName.trim() && (
-              <button
-                type="submit"
-                disabled={busyAction === "join"}
-                className="min-h-[38px] rounded-full bg-[#FF4D2E] px-3 text-xs font-semibold text-white active:scale-[0.98] transition-transform duration-150"
-              >
-                Join
-              </button>
-            )}
-          </form>
-        </div>
-      </section>
-
-      {/* Itemized Receipt Card (#FFFFFF) */}
-      <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-        <div className="border-b border-black/[0.08] pb-2.5">
-          <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-600">
-            {state.receipt.restaurantName} &bull;{" "}
-            {state.receipt.splitMode === "even"
-              ? "EVEN SPLIT"
-              : "ITEMIZED RECEIPT"}
-          </h1>
-        </div>
-
-        {/* Unclaimed Alert */}
-        {state.receipt.splitMode === "itemized" &&
-          state.split.unclaimedItemIds.length > 0 && (
-            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 ring-1 ring-[#FF4D2E]/20">
-              <span className="text-xs font-semibold tabular-nums text-[#FF4D2E]">
-                {state.split.unclaimedItemIds.length} unclaimed (
-                <NumberFlow
-                  value={state.split.unclaimedFoodCents / 100}
-                  format={CURRENCY_FORMAT}
+              {isActive && (
+                <motion.span
+                  layoutId="table-tab-pill"
+                  transition={{
+                    type: "spring",
+                    stiffness: 420,
+                    damping: 32,
+                  }}
+                  className="absolute inset-0 -z-10 rounded-full bg-[#141416] shadow-xs"
                 />
-                )
+              )}
+              <span className={isActive ? "text-white" : "text-[#6B6860]"}>
+                {tab.label}
               </span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* ==================== TAB 1: CLAIM & ROAST (PHASES 2 & 3) ==================== */}
+      {activeTab === "claim" && (
+        <>
+          {/* Phase 2 Share Strip (0-cost native SMS + QR) */}
+          <section className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+                {isHostView ? "PHASE 2 • SHARE TABLE" : "INVITE OTHERS"}
+              </span>
+              <p className="truncate text-xs font-medium text-[#141416]">
+                Send link via Messages or flash QR
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <a
+                href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
+                className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-xs font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+              >
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Text the Table</span>
+              </a>
               <button
                 type="button"
-                disabled={busyAction === "interrogate"}
-                onClick={handleInterrogate}
-                className="min-h-[36px] rounded-lg bg-[#FF4D2E] px-2.5 text-[11px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
+                onClick={() => setShareOpen(true)}
+                aria-label="Open Guest QR Drawer"
+                className="flex min-h-[38px] items-center justify-center rounded-xl bg-[#F7F6F2] px-2.5 text-xs font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
               >
-                {busyAction === "interrogate" ? "Roasting..." : "Interrogate"}
+                <QrCode className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-          )}
+          </section>
 
-        {/* 2-Line Receipt Item Rows */}
-        <div className="mt-2 flex flex-col divide-y divide-black/[0.05]">
-          {state.items.map((item) => {
-            const isClaimedByActive =
-              item.claimedByDinerIds.includes(activeDinerId);
-            const claimers = item.claimedByDinerIds
-              .map((id) => state.diners.find((d) => d.id === id))
-              .filter((d): d is NonNullable<typeof d> => Boolean(d));
+          {/* Pinned Dark Banter Theater (#141416) */}
+          <section className="sticky top-2 z-30 rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10">
+            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
+              TABLE ROAST
+            </span>
 
-            return (
-              <div
-                key={item.id}
-                className={`py-3 transition-colors duration-200 ${
-                  item.isSharedEvenly ? "rounded-lg bg-[#F7F6F2]/70 px-1.5" : ""
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <button
-                    type="button"
-                    disabled={state.receipt.splitMode === "even"}
-                    onClick={() => handleToggleClaim(item.id)}
-                    className="flex min-h-[24px] flex-1 flex-col items-start text-left active:scale-[0.99] transition-transform duration-150"
+            <div className="mt-2 flex flex-col gap-2">
+              <AnimatePresence initial={false}>
+                {state.banter.slice(0, 2).map((event, index) => (
+                  <motion.div
+                    key={event.id}
+                    layout
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 420,
+                      damping: 28,
+                    }}
+                    className={
+                      index === 0
+                        ? "text-[13px] leading-relaxed text-[#F7F6F2]"
+                        : "rounded-xl bg-white/[0.06] px-3 py-2 text-xs leading-snug text-[#F7F6F2]/85"
+                    }
                   >
-                    <span className="text-[14px] font-medium text-neutral-950">
-                      {item.name}
-                    </span>
-                  </button>
-                  <span className="shrink-0 font-mono text-[14px] font-medium tabular-nums text-neutral-950">
-                    <NumberFlow
-                      value={item.priceCents / 100}
-                      format={CURRENCY_FORMAT}
-                    />
-                  </span>
-                </div>
-
-                {/* Bottom Sub-row: Circular Claimer Chips + Table Split Pill */}
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    disabled={state.receipt.splitMode === "even"}
-                    onClick={() => handleToggleClaim(item.id)}
-                    className="flex min-h-[28px] flex-1 flex-wrap items-center gap-1 text-left"
-                  >
-                    {claimers.length === 0 && !item.isSharedEvenly ? (
-                      <span
-                        className={`text-[11px] ${
-                          isClaimedByActive
-                            ? "font-semibold text-[#141416]"
-                            : "text-neutral-400"
-                        }`}
-                      >
-                        Tap to claim
+                    {index > 0 && (
+                      <span className="mr-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[#FF4D2E]">
+                        {event.authorName}:
                       </span>
-                    ) : (
-                      <AnimatePresence initial={false}>
-                        {claimers.map((diner) => (
-                          <motion.span
-                            key={diner.id}
-                            initial={{ scale: 0.5, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.5, opacity: 0 }}
-                            transition={{
-                              type: "spring",
-                              stiffness: 520,
-                              damping: 24,
-                            }}
-                            title={diner.firstName}
-                            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
-                              diner.id === activeDinerId
-                                ? "bg-[#141416] text-white"
-                                : "bg-[#EAE8E1] text-neutral-700"
-                            }`}
-                          >
-                            {getInitial(diner.firstName)}
-                          </motion.span>
-                        ))}
-                      </AnimatePresence>
                     )}
-                  </button>
+                    <span>{event.content}</span>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
 
+            {activeDiner && !activeDiner.clapBackUsed && (
+              <div className="mt-3 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setClapBackOpen(true)}
+                  className="min-h-[34px] rounded-md bg-[#FF4D2E] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                >
+                  1 CLAP BACK LEFT
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* Active Diner Selector / Join */}
+          <section className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {state.diners.map((diner) => {
+                const isSelected = diner.id === activeDinerId;
+                return (
                   <button
+                    key={diner.id}
                     type="button"
-                    onClick={() => handleToggleShared(item.id)}
-                    className={`flex min-h-[32px] shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors active:scale-[0.98] ${
-                      item.isSharedEvenly
-                        ? "bg-[#FF4D2E]/12 text-[#FF4D2E]"
-                        : "bg-[#F7F6F2] text-neutral-500 ring-1 ring-black/[0.06]"
+                    onClick={() => setActiveDinerId(diner.id)}
+                    className={`flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
+                      isSelected
+                        ? "bg-[#141416] text-white shadow-xs"
+                        : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
                     }`}
                   >
-                    <Users className="h-3 w-3" aria-hidden="true" />
-                    <span>Table Split</span>
+                    <span>{diner.firstName}</span>
+                    {diner.paymentStatus === "paid" && (
+                      <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
+                    )}
+                  </button>
+                );
+              })}
+
+              <form
+                onSubmit={handleJoinDiner}
+                className="flex items-center gap-1.5"
+              >
+                <input
+                  type="text"
+                  maxLength={32}
+                  placeholder="+ Add diner..."
+                  value={newDinerName}
+                  onChange={(e) => setNewDinerName(e.target.value)}
+                  className="min-h-[38px] w-28 rounded-full bg-white px-3 text-xs text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:w-36 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none transition-all"
+                />
+                {newDinerName.trim() && (
+                  <button
+                    type="submit"
+                    disabled={busyAction === "join"}
+                    className="min-h-[38px] rounded-full bg-[#FF4D2E] px-3 text-xs font-semibold text-white active:scale-[0.98] transition-transform duration-150"
+                  >
+                    Join
+                  </button>
+                )}
+              </form>
+            </div>
+          </section>
+
+          {/* Itemized Receipt Card (#FFFFFF) */}
+          <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+            <div className="border-b border-black/[0.08] pb-2.5">
+              <h1 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                {state.receipt.restaurantName} &bull;{" "}
+                {state.receipt.splitMode === "even"
+                  ? "EVEN SPLIT"
+                  : "ITEMIZED RECEIPT"}
+              </h1>
+            </div>
+
+            {/* Unclaimed Alert */}
+            {state.receipt.splitMode === "itemized" &&
+              state.split.unclaimedItemIds.length > 0 && (
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 ring-1 ring-[#FF4D2E]/20">
+                  <span className="text-xs font-semibold tabular-nums text-[#FF4D2E]">
+                    {state.split.unclaimedItemIds.length} unclaimed (
+                    <NumberFlow
+                      value={state.split.unclaimedFoodCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                    )
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busyAction === "interrogate"}
+                    onClick={handleInterrogate}
+                    className="min-h-[36px] rounded-lg bg-[#FF4D2E] px-2.5 text-[11px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
+                  >
+                    {busyAction === "interrogate"
+                      ? "Roasting..."
+                      : "Interrogate"}
                   </button>
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              )}
 
-        {/* Receipt Totals */}
-        <div className="mt-2 space-y-1.5 border-t border-black/[0.08] pt-3 text-[13px] text-neutral-600">
-          <div className="flex justify-between tabular-nums">
-            <span>Subtotal</span>
-            <NumberFlow
-              value={state.receipt.subtotalCents / 100}
-              format={CURRENCY_FORMAT}
-            />
-          </div>
-          {state.receipt.discountCents > 0 && (
-            <div className="flex justify-between tabular-nums text-[#16A34A]">
-              <span>Discount</span>
-              <span>
-                -
+            {/* 2-Line Receipt Item Rows */}
+            <div className="mt-2 flex flex-col divide-y divide-black/[0.05]">
+              {state.items.map((item) => {
+                const isClaimedByActive =
+                  item.claimedByDinerIds.includes(activeDinerId);
+                const claimers = item.claimedByDinerIds
+                  .map((id) => state.diners.find((d) => d.id === id))
+                  .filter((d): d is NonNullable<typeof d> => Boolean(d));
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`py-3 transition-colors duration-200 ${
+                      item.isSharedEvenly
+                        ? "rounded-lg bg-[#F7F6F2]/70 px-1.5"
+                        : ""
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <button
+                        type="button"
+                        disabled={state.receipt.splitMode === "even"}
+                        onClick={() => handleToggleClaim(item.id)}
+                        className="flex min-h-[24px] flex-1 flex-col items-start text-left active:scale-[0.99] transition-transform duration-150"
+                      >
+                        <span className="text-[14px] font-medium text-[#141416]">
+                          {item.name}
+                        </span>
+                      </button>
+                      <span className="shrink-0 text-[14px] font-medium tabular-nums text-[#141416]">
+                        <NumberFlow
+                          value={item.priceCents / 100}
+                          format={CURRENCY_FORMAT}
+                        />
+                      </span>
+                    </div>
+
+                    {/* Bottom Sub-row: Circular Claimer Chips + Table Split Pill */}
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        disabled={state.receipt.splitMode === "even"}
+                        onClick={() => handleToggleClaim(item.id)}
+                        className="flex min-h-[28px] flex-1 flex-wrap items-center gap-1 text-left"
+                      >
+                        {claimers.length === 0 && !item.isSharedEvenly ? (
+                          <span
+                            className={`text-[11px] ${
+                              isClaimedByActive
+                                ? "font-semibold text-[#141416]"
+                                : "text-[#9C988F]"
+                            }`}
+                          >
+                            Tap to claim
+                          </span>
+                        ) : (
+                          <AnimatePresence initial={false}>
+                            {claimers.map((diner) => (
+                              <motion.span
+                                key={diner.id}
+                                initial={{ scale: 0.5, opacity: 0 }}
+                                animate={{ scale: 1, opacity: 1 }}
+                                exit={{ scale: 0.5, opacity: 0 }}
+                                transition={{
+                                  type: "spring",
+                                  stiffness: 520,
+                                  damping: 24,
+                                }}
+                                title={diner.firstName}
+                                className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[10px] font-bold ${
+                                  diner.id === activeDinerId
+                                    ? "bg-[#141416] text-white"
+                                    : "bg-[#EAE8E1] text-[#141416]"
+                                }`}
+                              >
+                                {getInitial(diner.firstName)}
+                              </motion.span>
+                            ))}
+                          </AnimatePresence>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleShared(item.id)}
+                        className={`flex min-h-[32px] shrink-0 items-center gap-1 rounded-md px-2 text-[11px] font-semibold transition-colors active:scale-[0.98] ${
+                          item.isSharedEvenly
+                            ? "bg-[#FF4D2E]/12 text-[#FF4D2E]"
+                            : "bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.06]"
+                        }`}
+                      >
+                        <Users className="h-3 w-3" aria-hidden="true" />
+                        <span>Table Split</span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Receipt Totals */}
+            <div className="mt-2 space-y-1.5 border-t border-black/[0.08] pt-3 text-[13px] text-[#6B6860]">
+              <div className="flex justify-between tabular-nums">
+                <span>Subtotal</span>
                 <NumberFlow
-                  value={state.receipt.discountCents / 100}
+                  value={state.receipt.subtotalCents / 100}
                   format={CURRENCY_FORMAT}
                 />
-              </span>
-            </div>
-          )}
-          <div className="flex justify-between tabular-nums">
-            <span>Tax &amp; Fees</span>
-            <NumberFlow
-              value={
-                (state.receipt.taxCents + state.receipt.surchargeCents) / 100
-              }
-              format={CURRENCY_FORMAT}
-            />
-          </div>
-          <div className="flex justify-between tabular-nums">
-            <span>Tip ({state.receipt.tipPercent}%)</span>
-            <NumberFlow
-              value={state.split.tipCents / 100}
-              format={CURRENCY_FORMAT}
-            />
-          </div>
-          <Separator className="my-1.5 bg-black/[0.08]" />
-          <div className="flex justify-between text-[15px] font-bold tabular-nums text-neutral-950">
-            <span>Total</span>
-            <NumberFlow
-              value={state.split.grandTotalCents / 100}
-              format={CURRENCY_FORMAT}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* SPONSORED Native Ad Card */}
-      <section className="flex items-center gap-3 rounded-2xl bg-[#FFFFFF] p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EAE8E1] text-lg">
-          🍰
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-400">
-              SPONSORED
-            </span>
-            <span className="rounded bg-[#F7F6F2] px-1.5 py-0.5 font-mono text-[9px] text-neutral-400 ring-1 ring-black/[0.06]">
-              Ad
-            </span>
-          </div>
-          <p className="mt-0.5 truncate text-xs font-semibold text-neutral-900">
-            {state.offer.title}
-          </p>
-          <p className="truncate text-[11px] text-neutral-500">
-            {state.offer.description}
-          </p>
-        </div>
-      </section>
-
-      {/* SERVER CHEAT SHEET Card (#FFFFFF) */}
-      <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h2 className="text-[18px] font-extrabold tracking-tight text-neutral-950">
-              SERVER CHEAT SHEET
-            </h2>
-            <p className="mt-0.5 text-xs text-neutral-500">
-              Hand cards to server for exact amounts:
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCheatSheetOpen(true)}
-            className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[11px] font-semibold text-neutral-800 ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-          >
-            <Maximize2 className="h-3 w-3" aria-hidden="true" />
-            <span>Full View</span>
-          </button>
-        </div>
-
-        <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
-          {cardPayers.length === 0 ? (
-            <p className="py-2 text-xs text-neutral-500">
-              Tap &ldquo;Card at Table&rdquo; below to add a card to the server
-              split.
-            </p>
-          ) : (
-            cardPayers.map((diner, idx) => {
-              const isMain = idx === 0;
-              const amount = isMain
-                ? state.split.mainUserCardRemainderCents
-                : diner.cardAtTableCents;
-              return (
-                <div
-                  key={diner.dinerId}
-                  className="flex items-start justify-between py-2.5"
-                >
-                  <div>
-                    <p className="text-[14px] font-semibold text-neutral-950">
-                      {isMain
-                        ? `Main Card (${diner.firstName} - Remainder)`
-                        : `${diner.firstName} (Card)`}
-                    </p>
-                    {isMain && (
-                      <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#16A34A]">
-                        <Check className="h-3 w-3 stroke-[3]" />
-                        PAID
-                      </span>
-                    )}
-                  </div>
-                  <span className="font-mono text-[14px] font-bold tabular-nums text-neutral-950">
+              </div>
+              {state.receipt.discountCents > 0 && (
+                <div className="flex justify-between tabular-nums text-[#16A34A]">
+                  <span>Discount</span>
+                  <span>
+                    -
                     <NumberFlow
-                      value={amount / 100}
+                      value={state.receipt.discountCents / 100}
                       format={CURRENCY_FORMAT}
                     />
                   </span>
                 </div>
-              );
-            })
-          )}
-        </div>
+              )}
+              <div className="flex justify-between tabular-nums">
+                <span>Tax &amp; Fees</span>
+                <NumberFlow
+                  value={
+                    (state.receipt.taxCents + state.receipt.surchargeCents) /
+                    100
+                  }
+                  format={CURRENCY_FORMAT}
+                />
+              </div>
+              <div className="flex justify-between tabular-nums">
+                <span>Tip ({state.receipt.tipPercent}%)</span>
+                <NumberFlow
+                  value={state.split.tipCents / 100}
+                  format={CURRENCY_FORMAT}
+                />
+              </div>
+              <Separator className="my-1.5 bg-black/[0.08]" />
+              <div className="flex justify-between text-[15px] font-bold tabular-nums text-[#141416]">
+                <span>Total</span>
+                <NumberFlow
+                  value={state.split.grandTotalCents / 100}
+                  format={CURRENCY_FORMAT}
+                />
+              </div>
+            </div>
+          </section>
 
-        <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[11px] text-neutral-400">
-          Cards cover food &amp; tax. Server tips on slips.
-        </p>
+          {/* Proceed to Settle CTA */}
+          <button
+            type="button"
+            onClick={() => setActiveTab("settle")}
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-xs font-bold uppercase tracking-[0.08em] text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
+          >
+            <span>Proceed to Settle Up</span>
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </button>
 
-        {state.split.cardLimitWarning && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-xs font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>
-              {state.split.cardPayerCount} cards at the table — many restaurants
-              cap split cards at 4!
-            </span>
-          </div>
-        )}
-      </section>
+          {/* SPONSORED Native Ad Card */}
+          <section className="flex items-center gap-3 rounded-2xl bg-[#FFFFFF] p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EAE8E1] text-lg">
+              🍰
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-[#9C988F]">
+                  SPONSORED
+                </span>
+                <span className="rounded bg-[#F7F6F2] px-1.5 py-0.5 text-[9px] font-medium text-[#9C988F] ring-1 ring-black/[0.06]">
+                  Ad
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-xs font-semibold text-[#141416]">
+                {state.offer.title}
+              </p>
+              <p className="truncate text-[11px] text-[#6B6860]">
+                {state.offer.description}
+              </p>
+            </div>
+          </section>
+        </>
+      )}
 
-      {/* SETTLE UP WITH HOST */}
-      {activeBreakdown && (
-        <section className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
-              SETTLE UP WITH {(hostDiner?.firstName ?? "HOST").toUpperCase()}
-            </span>
-            <span className="font-mono text-xs font-bold tabular-nums text-neutral-950">
-              {activeBreakdown.firstName}:{" "}
-              <NumberFlow
-                value={activeAmountCents / 100}
-                format={CURRENCY_FORMAT}
-              />
-            </span>
-          </div>
+      {/* ==================== TAB 2: SETTLE UP (PHASE 4) ==================== */}
+      {activeTab === "settle" && (
+        <>
+          {/* SERVER CHEAT SHEET Card (#FFFFFF) */}
+          <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
+                  SERVER CHEAT SHEET
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B6860]">
+                  Hand cards to server for exact amounts:
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCheatSheetOpen(true)}
+                className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+              >
+                <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                <span>Full View</span>
+              </button>
+            </div>
 
-          <div className="flex flex-col gap-2">
-            {(
-              [
-                {
-                  id: "venmo",
-                  label: "Venmo",
-                  sub: null,
-                  badge: "V",
-                  badgeClass: "bg-[#008CFF] text-white",
-                  amountCents: activeBreakdown.totalWithTipCents,
-                  showAmountInTitle: true,
-                },
-                {
-                  id: "cashapp",
-                  label: "Cash App",
-                  sub: null,
-                  badge: "$",
-                  badgeClass: "bg-[#00D632] text-white",
-                  amountCents: activeBreakdown.totalWithTipCents,
-                  showAmountInTitle: false,
-                },
-                {
-                  id: "zelle",
-                  label: "Zelle",
-                  sub: null,
-                  badge: "Z",
-                  badgeClass: "bg-[#6D1ED4] text-white",
-                  amountCents: activeBreakdown.totalWithTipCents,
-                  showAmountInTitle: false,
-                },
-                {
-                  id: "cash",
-                  label: "Paying Cash",
-                  sub: "Triggers cash roast",
-                  badge: "💵",
-                  badgeClass: "bg-[#EAE8E1] text-neutral-900",
-                  amountCents: activeBreakdown.totalWithTipCents,
-                  showAmountInTitle: false,
-                },
-                {
-                  id: "card",
-                  label: "Card at Table",
-                  sub: "Pre-tip server split",
-                  badge: "💳",
-                  badgeClass: "bg-[#EAE8E1] text-neutral-900",
-                  amountCents: activeBreakdown.cardAtTableCents,
-                  showAmountInTitle: false,
-                },
-              ] as const
-            ).map((option) => {
-              const isSelected = activeBreakdown.paymentMethod === option.id;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  disabled={busyAction === `pay-${option.id}`}
-                  onClick={() => handleSelectPayment(option.id)}
-                  className={`flex min-h-[50px] w-full items-center justify-between rounded-xl bg-white px-3.5 py-2.5 text-left shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition-all duration-150 active:scale-[0.98] ${
-                    isSelected
-                      ? "ring-2 ring-[#141416]"
-                      : "ring-1 ring-black/[0.06]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${option.badgeClass}`}
+            <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
+              {cardPayers.length === 0 ? (
+                <p className="py-2 text-xs text-[#6B6860]">
+                  Tap &ldquo;Card at Table&rdquo; below to add a card to the
+                  server split.
+                </p>
+              ) : (
+                cardPayers.map((diner, idx) => {
+                  const isMain = idx === 0;
+                  const amount = isMain
+                    ? state.split.mainUserCardRemainderCents
+                    : diner.cardAtTableCents;
+                  return (
+                    <div
+                      key={diner.dinerId}
+                      className="flex items-start justify-between py-2.5"
                     >
-                      {option.badge}
-                    </span>
-                    <div>
-                      <p className="text-[14px] font-semibold text-neutral-950">
-                        {option.label}
-                        {option.showAmountInTitle && (
-                          <span className="ml-1 font-mono font-medium tabular-nums text-neutral-600">
-                            (
-                            <NumberFlow
-                              value={option.amountCents / 100}
-                              format={CURRENCY_FORMAT}
-                            />
-                            )
+                      <div>
+                        <p className="text-[14px] font-semibold text-[#141416]">
+                          {isMain
+                            ? `Main Card (${diner.firstName} - Remainder)`
+                            : `${diner.firstName} (Card)`}
+                        </p>
+                        {isMain && (
+                          <span className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#16A34A]">
+                            <Check className="h-3 w-3 stroke-[3]" />
+                            PAID
                           </span>
                         )}
-                      </p>
-                      {option.sub && (
-                        <p className="text-[11px] text-neutral-500">
-                          {option.sub}
-                        </p>
-                      )}
+                      </div>
+                      <span className="text-[14px] font-bold tabular-nums text-[#141416]">
+                        <NumberFlow
+                          value={amount / 100}
+                          format={CURRENCY_FORMAT}
+                        />
+                      </span>
                     </div>
-                  </div>
+                  );
+                })
+              )}
+            </div>
 
-                  {isSelected ? (
-                    <Badge className="gap-1 rounded-full bg-[#16A34A] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#16A34A]">
-                      <Check className="h-3 w-3 stroke-[3]" />
-                      Settled
-                    </Badge>
-                  ) : (
-                    <span className="font-mono text-xs font-medium tabular-nums text-neutral-400">
-                      <NumberFlow
-                        value={option.amountCents / 100}
-                        format={CURRENCY_FORMAT}
-                      />
-                    </span>
+            <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[11px] text-[#9C988F]">
+              Cards cover food &amp; tax. Server tips on slips.
+            </p>
+
+            {state.split.cardLimitWarning && (
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-xs font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                <span>
+                  {state.split.cardPayerCount} cards at the table — many
+                  restaurants cap split cards at 4!
+                </span>
+              </div>
+            )}
+          </section>
+
+          {/* Host Cash Confirmations ("Got Cash ✓") */}
+          {pendingCashDiners.length > 0 && (
+            <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                CASH HANDOFFS TO CONFIRM
+              </span>
+              <div className="mt-2.5 flex flex-col gap-2">
+                {pendingCashDiners.map((diner) => (
+                  <div
+                    key={diner.dinerId}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-2.5 ring-1 ring-black/[0.06]"
+                  >
+                    <div>
+                      <p className="text-[14px] font-semibold text-[#141416]">
+                        {diner.firstName}
+                      </p>
+                      <p className="text-xs tabular-nums text-[#6B6860]">
+                        Paying{" "}
+                        <NumberFlow
+                          value={diner.totalWithTipCents / 100}
+                          format={CURRENCY_FORMAT}
+                        />{" "}
+                        cash
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busyAction === `confirm-cash-${diner.dinerId}`}
+                      onClick={() =>
+                        handleConfirmCash(diner.dinerId, diner.firstName)
+                      }
+                      className="flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-3.5 text-xs font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                    >
+                      <span>Got Cash</span>
+                      <Check className="h-3.5 w-3.5 stroke-[3]" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Active Diner Selector for Settlement */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            {state.diners.map((diner) => {
+              const isSelected = diner.id === activeDinerId;
+              return (
+                <button
+                  key={diner.id}
+                  type="button"
+                  onClick={() => setActiveDinerId(diner.id)}
+                  className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] ${
+                    isSelected
+                      ? "bg-[#141416] text-white shadow-xs"
+                      : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
+                  }`}
+                >
+                  <span>{diner.firstName}</span>
+                  {diner.paymentStatus === "paid" && (
+                    <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
                   )}
                 </button>
               );
             })}
           </div>
-        </section>
+
+          {/* SETTLE UP WITH HOST */}
+          {activeBreakdown && (
+            <section className="flex flex-col gap-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                  SETTLE UP WITH {(hostDiner?.firstName ?? "HOST").toUpperCase()}
+                </span>
+                <span className="text-xs font-bold tabular-nums text-[#141416]">
+                  {activeBreakdown.firstName}:{" "}
+                  <NumberFlow
+                    value={activeAmountCents / 100}
+                    format={CURRENCY_FORMAT}
+                  />
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {(
+                  [
+                    {
+                      id: "venmo",
+                      label: "Venmo",
+                      sub: null,
+                      badge: "V",
+                      badgeClass: "bg-[#008CFF] text-white",
+                      amountCents: activeBreakdown.totalWithTipCents,
+                      showAmountInTitle: true,
+                    },
+                    {
+                      id: "cashapp",
+                      label: "Cash App",
+                      sub: null,
+                      badge: "$",
+                      badgeClass: "bg-[#00D632] text-white",
+                      amountCents: activeBreakdown.totalWithTipCents,
+                      showAmountInTitle: false,
+                    },
+                    {
+                      id: "zelle",
+                      label: "Zelle",
+                      sub: "Tap to copy exact amount",
+                      badge: "Z",
+                      badgeClass: "bg-[#6D1ED4] text-white",
+                      amountCents: activeBreakdown.totalWithTipCents,
+                      showAmountInTitle: false,
+                    },
+                    {
+                      id: "cash",
+                      label: "Paying Cash",
+                      sub: "Triggers cash roast",
+                      badge: "💵",
+                      badgeClass: "bg-[#EAE8E1] text-[#141416]",
+                      amountCents: activeBreakdown.totalWithTipCents,
+                      showAmountInTitle: false,
+                    },
+                    {
+                      id: "card",
+                      label: "Card at Table",
+                      sub: "Pre-tip server split",
+                      badge: "💳",
+                      badgeClass: "bg-[#EAE8E1] text-[#141416]",
+                      amountCents: activeBreakdown.cardAtTableCents,
+                      showAmountInTitle: false,
+                    },
+                  ] as const
+                ).map((option) => {
+                  const isSelected = activeBreakdown.paymentMethod === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      disabled={busyAction === `pay-${option.id}`}
+                      onClick={() =>
+                        handleSelectPayment(option.id, option.amountCents)
+                      }
+                      className={`flex min-h-[50px] w-full items-center justify-between rounded-xl bg-white px-3.5 py-2.5 text-left shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition-all duration-150 active:scale-[0.98] ${
+                        isSelected
+                          ? "ring-2 ring-[#141416]"
+                          : "ring-1 ring-black/[0.06]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-extrabold ${option.badgeClass}`}
+                        >
+                          {option.badge}
+                        </span>
+                        <div>
+                          <p className="text-[14px] font-semibold text-[#141416]">
+                            {option.label}
+                            {option.showAmountInTitle && (
+                              <span className="ml-1 font-medium tabular-nums text-[#6B6860]">
+                                (
+                                <NumberFlow
+                                  value={option.amountCents / 100}
+                                  format={CURRENCY_FORMAT}
+                                />
+                                )
+                              </span>
+                            )}
+                          </p>
+                          {option.sub && (
+                            <p className="text-[11px] text-[#6B6860]">
+                              {option.sub}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {isSelected ? (
+                        <Badge className="gap-1 rounded-full bg-[#16A34A] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[#16A34A]">
+                          <Check className="h-3 w-3 stroke-[3]" />
+                          Settled
+                        </Badge>
+                      ) : (
+                        <span className="text-xs font-medium tabular-nums text-[#9C988F]">
+                          <NumberFlow
+                            value={option.amountCents / 100}
+                            format={CURRENCY_FORMAT}
+                          />
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* PARTNER OFFER Card */}
+          <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE5] p-3.5 ring-1 ring-black/[0.05]">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+                💳 PARTNER OFFER
+              </span>
+              <p className="mt-0.5 text-xs font-semibold leading-snug text-[#141416]">
+                Earn 4% Back on Dining — $0 Annual Fee
+              </p>
+            </div>
+            <a
+              href="#dining-cashback-partner"
+              className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+            >
+              <span>Compare</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </section>
+        </>
       )}
 
-      {/* PARTNER OFFER Card */}
-      <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE5] p-3.5 ring-1 ring-black/[0.05]">
-        <div className="min-w-0">
-          <span className="block font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-neutral-500">
-            💳 PARTNER OFFER
-          </span>
-          <p className="mt-0.5 text-xs font-semibold leading-snug text-neutral-800">
-            Earn 4% Back on Dining — $0 Annual Fee
-          </p>
-        </div>
-        <a
-          href="#dining-cashback-partner"
-          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[11px] font-semibold text-neutral-900 ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-        >
-          <span>Compare</span>
-          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-        </a>
-      </section>
+      {/* ==================== TAB 3: SUMMARY & RETENTION (PHASE 5) ==================== */}
+      {activeTab === "summary" && (
+        <>
+          {/* Unpaid Balances & $0.99 Petty Collections (Host Tracking) */}
+          <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
+                  POST-DINNER BALANCES
+                </h2>
+                <p className="mt-0.5 text-xs text-[#6B6860]">
+                  Track who still owes — trigger a $0.99 Petty Collections
+                  notice after 48h.
+                </p>
+              </div>
+              <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2.5">
+              {unpaidDiners.length === 0 ? (
+                <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-xs font-semibold text-[#16A34A]">
+                  <Check className="h-4 w-4 stroke-[3]" />
+                  <span>Everyone at the table is settled!</span>
+                </div>
+              ) : (
+                unpaidDiners.map((diner) => (
+                  <div
+                    key={diner.dinerId}
+                    className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-3 ring-1 ring-black/[0.06]"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="text-[14px] font-bold text-[#141416]">
+                          {diner.firstName}
+                        </p>
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
+                          {diner.paymentStatus}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs tabular-nums text-[#6B6860]">
+                        Owes{" "}
+                        <NumberFlow
+                          value={diner.totalWithTipCents / 100}
+                          format={CURRENCY_FORMAT}
+                        />
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={busyAction === `collections-${diner.dinerId}`}
+                      onClick={() => handleTriggerCollections(diner.dinerId)}
+                      className="min-h-[40px] shrink-0 rounded-xl bg-[#FF4D2E] px-3 text-[11px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                    >
+                      {busyAction === `collections-${diner.dinerId}`
+                        ? "Opening..."
+                        : "$0.99 Petty Collections"}
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+
+          {/* 1-Field "Join Group" Diner Opt-In */}
+          <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+            <div className="flex items-center gap-2">
+              <UserPlus className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                JOIN GROUP FOR FUTURE DINNERS
+              </span>
+            </div>
+            <h3 className="mt-1 text-base font-extrabold tracking-tight text-[#141416]">
+              Skip typing next time
+            </h3>
+            <p className="mt-0.5 text-xs text-[#6B6860]">
+              Save your name &amp; phone so the host can tag you in 1 tap on
+              the next tab.
+            </p>
+
+            {joinedGroup ? (
+              <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-xs font-semibold text-[#16A34A]">
+                <Check className="h-4 w-4 stroke-[3]" />
+                <span>You&apos;re in the group for future dinners!</span>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleJoinGroup}
+                className="mt-3 flex flex-col gap-2.5"
+              >
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    required
+                    maxLength={40}
+                    placeholder="First name"
+                    value={joinFirstName}
+                    onChange={(e) => setJoinFirstName(e.target.value)}
+                    className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    maxLength={24}
+                    placeholder="Mobile number"
+                    value={joinPhone}
+                    onChange={(e) => setJoinPhone(e.target.value)}
+                    className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={
+                    busyAction === "join-group" ||
+                    !joinFirstName.trim() ||
+                    !joinPhone.trim()
+                  }
+                  className="min-h-[46px] w-full rounded-xl bg-[#141416] text-xs font-bold uppercase tracking-[0.08em] text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
+                >
+                  {busyAction === "join-group" ? "Saving..." : "Join Group"}
+                </button>
+              </form>
+            )}
+          </section>
+
+          {/* Dining Card Affiliate Banner on Receipt Summary */}
+          <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE5] p-3.5 ring-1 ring-black/[0.05]">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+                💳 PARTNER OFFER
+              </span>
+              <p className="mt-0.5 text-xs font-semibold leading-snug text-[#141416]">
+                Earn 4% Back on Dining — $0 Annual Fee
+              </p>
+            </div>
+            <a
+              href="#dining-cashback-partner"
+              className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+            >
+              <span>Compare</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </a>
+          </section>
+        </>
+      )}
 
       {/* Bottom Settlement Summary */}
-      <footer className="border-t border-black/[0.08] pt-3 text-center text-[13px] font-bold tabular-nums text-neutral-950">
+      <footer className="border-t border-black/[0.08] pt-3 text-center text-[13px] font-bold tabular-nums text-[#141416]">
         {settledCount} of {state.diners.length} Settled &bull;{" "}
         <NumberFlow
           value={state.split.grandTotalCents / 100}
@@ -804,7 +1264,7 @@ export function TableSplitView({
       <Drawer open={shareOpen} onOpenChange={setShareOpen}>
         <DrawerContent>
           <DrawerHeader>
-            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-neutral-500">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
               INVITE TABLE // /s/{slug}
             </span>
             <DrawerTitle>Scan or text the table link</DrawerTitle>
@@ -824,12 +1284,12 @@ export function TableSplitView({
                 className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-sm font-bold text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                Text Link (SMS)
+                Text the Table
               </a>
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-4 text-sm font-semibold text-neutral-900 ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-4 text-sm font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
               >
                 <Copy className="h-4 w-4" aria-hidden="true" />
                 Copy
@@ -841,7 +1301,7 @@ export function TableSplitView({
                 href={`/api/receipts/${slug}/image`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-3 text-xs font-semibold text-neutral-700 ring-1 ring-black/[0.06] active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-3 text-xs font-semibold text-[#6B6860] ring-1 ring-black/[0.06] active:scale-[0.98] transition-transform duration-150"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 View Original Receipt Photo
@@ -869,7 +1329,7 @@ export function TableSplitView({
           handleClassName="bg-white/25"
         >
           <DrawerHeader>
-            <span className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-[#FF4D2E]">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#FF4D2E]">
               1-TURN CLAP BACK // {activeDiner?.firstName ?? "DINER"}
             </span>
             <DrawerTitle className="text-[#F7F6F2]">
@@ -893,7 +1353,7 @@ export function TableSplitView({
               onChange={(e) => setClapBackText(e.target.value)}
               className="w-full rounded-2xl bg-white/[0.06] p-3.5 text-base text-[#F7F6F2] ring-1 ring-white/15 placeholder:text-[#F7F6F2]/35 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
             />
-            <div className="flex items-center justify-between font-mono text-[11px] text-[#F7F6F2]/50">
+            <div className="flex items-center justify-between text-[11px] font-semibold text-[#F7F6F2]/50">
               <span>MAX 140 CHARS</span>
               <span className="tabular-nums">{clapBackText.length}/140</span>
             </div>
@@ -927,7 +1387,7 @@ export function TableSplitView({
           handleClassName="bg-black/25"
         >
           <DrawerHeader className="border-b-2 border-[#000000] pb-4">
-            <span className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-[#000000]">
+            <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#000000]">
               SERVER CHEAT SHEET (PRE-TIP)
             </span>
             <DrawerTitle className="text-xl font-extrabold text-[#000000]">
@@ -937,7 +1397,7 @@ export function TableSplitView({
 
           <div className="flex flex-col gap-4 px-5 py-5">
             {cardPayers.length === 0 ? (
-              <p className="text-base font-semibold text-neutral-600">
+              <p className="text-base font-semibold text-[#6B6860]">
                 No diners have selected &ldquo;Card at Table&rdquo; yet.
               </p>
             ) : (

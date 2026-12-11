@@ -38,11 +38,61 @@ export const banterEventTypeEnum = pgEnum("banter_event_type", [
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  email: text("email").unique(),
+  emailVerified: timestamp("email_verified", { withTimezone: true }),
+  image: text("image"),
+  role: text("role").default("user").notNull(),
+  plan: text("plan").default("free").notNull(),
+  disabled: boolean("disabled").default(false).notNull(),
+  onboardingCompleted: boolean("onboarding_completed").default(false).notNull(),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   venmoHandle: text("venmo_handle"),
   cashappHandle: text("cashapp_handle"),
   zelleContact: text("zelle_contact"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const accounts = pgTable(
+  "accounts",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    provider: text("provider").notNull(),
+    providerAccountId: text("provider_account_id").notNull(),
+    refreshToken: text("refresh_token"),
+    accessToken: text("access_token"),
+    expiresAt: integer("expires_at"),
+    tokenType: text("token_type"),
+    scope: text("scope"),
+    idToken: text("id_token"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("accounts_provider_account_idx").on(
+      table.provider,
+      table.providerAccountId
+    ),
+  ]
+);
+
+export const verificationTokens = pgTable(
+  "verification_tokens",
+  {
+    id: serial("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    token: text("token").notNull().unique(),
+    expires: timestamp("expires", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("verification_tokens_identifier_token_idx").on(
+      table.identifier,
+      table.token
+    ),
+  ]
+);
 
 export const groups = pgTable("groups", {
   id: serial("id").primaryKey(),
