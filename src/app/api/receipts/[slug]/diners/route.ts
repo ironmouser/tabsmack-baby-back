@@ -7,6 +7,7 @@ import { publishTableEvent } from "@/lib/sse-bus";
 
 const JoinDinerSchema = z.object({
   firstName: z.string().trim().min(1).max(32),
+  groupMemberId: z.number().int().positive().optional(),
 });
 
 export async function POST(
@@ -38,6 +39,7 @@ export async function POST(
     .insert(receiptDiners)
     .values({
       receiptId: receipt.id,
+      groupMemberId: parsed.data.groupMemberId ?? null,
       firstName: parsed.data.firstName,
       paymentMethod: null,
       paymentStatus: "unpaid",

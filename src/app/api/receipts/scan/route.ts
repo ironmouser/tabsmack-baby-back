@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { scanReceiptImage, generateTableRoast } from "@/lib/receipt-ocr";
 import { uploadReceiptImage } from "@/lib/s3";
+import { getSession } from "@/lib/auth";
 import type { SplitMode } from "@/lib/split-math";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -108,6 +109,7 @@ export async function POST(req: NextRequest) {
       tableRoast = `Welcome to ${scanned.restaurantName} — time to see who suddenly develops amnesia about that last round.`;
     }
 
+    const { session } = await getSession();
     const cookieStore = await cookies();
     const existingUserIdCookie = cookieStore.get("tabsmack_user_id")?.value;
     const parsedCookieUserId =
@@ -116,10 +118,10 @@ export async function POST(req: NextRequest) {
         : null;
 
     const result = await db.transaction(async (tx) => {
-      let ownerId: number | null = null;
-      let resolvedOwnerName = ownerName;
+      let ownerId: number | null = session?.user.id ?? null;
+      let resolvedOwnerName = session?.user.name || ownerName;
 
-      if (parsedCookieUserId !== null) {
+      if (ownerId === null && parsedCookieUserId !== null) {
         const [existingUser] = await tx
           .select()
           .from(users)

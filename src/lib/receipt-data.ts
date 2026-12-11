@@ -3,6 +3,7 @@ import "server-only";
 import { asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  users,
   receipts,
   lineItems,
   itemClaims,
@@ -35,6 +36,13 @@ export interface HydratedDiner {
   paymentStatus: "unpaid" | "pending" | "paid";
   clapBackUsed: boolean;
   isMainUser: boolean;
+  collectionsNotifiedAt: string | null;
+}
+
+export interface HostPaymentHandles {
+  venmoHandle: string | null;
+  cashappHandle: string | null;
+  zelleContact: string | null;
 }
 
 export interface HydratedBanterEvent {
@@ -44,7 +52,8 @@ export interface HydratedBanterEvent {
     | "cash_roast"
     | "unclaimed_interrogation"
     | "clap_back"
-    | "mic_drop";
+    | "mic_drop"
+    | "collections_notice";
   authorName: string;
   content: string;
   createdAt: string;
@@ -75,6 +84,7 @@ export interface HydratedReceiptState {
   banter: HydratedBanterEvent[];
   split: SplitCalculationResult;
   offer: ContextualOffer;
+  hostPaymentHandles: HostPaymentHandles;
 }
 
 export async function getReceiptStateBySlug(
@@ -90,7 +100,7 @@ export async function getReceiptStateBySlug(
     return null;
   }
 
-  const [items, diners, banter] = await Promise.all([
+  const [items, diners, banter, ownerRows] = await Promise.all([
     db
       .select()
       .from(lineItems)
@@ -106,7 +116,17 @@ export async function getReceiptStateBySlug(
       .from(banterEvents)
       .where(eq(banterEvents.receiptId, receipt.id))
       .orderBy(desc(banterEvents.id)),
+    db
+      .select({
+        venmoHandle: users.venmoHandle,
+        cashappHandle: users.cashappHandle,
+        zelleContact: users.zelleContact,
+      })
+      .from(users)
+      .where(eq(users.id, receipt.ownerId))
+      .limit(1),
   ]);
+  const ownerHandles = ownerRows[0];
 
   const itemIds = items.map((i) => i.id);
   const claims =
@@ -139,6 +159,9 @@ export async function getReceiptStateBySlug(
     paymentStatus: diner.paymentStatus,
     clapBackUsed: diner.clapBackUsed,
     isMainUser: idx === 0,
+    collectionsNotifiedAt: diner.collectionsNotifiedAt
+      ? diner.collectionsNotifiedAt.toISOString()
+      : null,
   }));
 
   const split = calculateSplit(
@@ -192,5 +215,10 @@ export async function getReceiptStateBySlug(
     })),
     split,
     offer,
+    hostPaymentHandles: {
+      venmoHandle: ownerHandles?.venmoHandle ?? null,
+      cashappHandle: ownerHandles?.cashappHandle ?? null,
+      zelleContact: ownerHandles?.zelleContact ?? null,
+    },
   };
 }

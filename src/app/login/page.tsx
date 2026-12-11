@@ -1,9 +1,16 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { LoginCard } from "@/components/LoginCard";
+import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  const { session } = await getSession();
+  if (session) {
+    redirect("/");
+  }
+
   const isDev = process.env.NODE_ENV === "development";
 
   return (

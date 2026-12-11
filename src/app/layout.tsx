@@ -12,12 +12,29 @@ export const metadata: Metadata = {
   title: "TabSmack — Split the Tab. Roast the Table.",
   description:
     "Mobile-first restaurant bill splitting with real-time AI comedic roasts for close-friend groups.",
+  manifest: "/favicons/site.webmanifest",
+  icons: {
+    icon: [
+      { url: "/favicons/favicon.ico" },
+      { url: "/favicons/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicons/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicons/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+    ],
+    apple: [
+      { url: "/favicons/apple-touch-icon.png" },
+      { url: "/favicons/apple-touch-icon-120x120.png", sizes: "120x120", type: "image/png" },
+      { url: "/favicons/apple-touch-icon-152x152.png", sizes: "152x152", type: "image/png" },
+      { url: "/favicons/apple-touch-icon-167x167.png", sizes: "167x167", type: "image/png" },
+      { url: "/favicons/apple-touch-icon-180x180.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  themeColor: "#FF4D2E",
 };
 
 export default function RootLayout({
@@ -27,7 +44,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="min-h-dvh bg-[#F7F6F2] font-sans text-[#141416] antialiased">
+      <body
+        suppressHydrationWarning
+        className="min-h-dvh bg-[#F7F6F2] font-sans text-[#141416] antialiased"
+      >
         <div
           vaul-drawer-wrapper=""
           className="mx-auto min-h-dvh max-w-md bg-[#F7F6F2] px-4 py-6"

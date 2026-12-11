@@ -5,8 +5,15 @@ description: Enforces TabSmack's mobile-first receipt-paper and dark banter-thea
 
 # TabSmack Design System Skill
 
-## Visual Identity
+## Visual Identity & Brand Assets
 TabSmack pairs a clean, editorial **warm receipt-paper canvas** (`#F7F6F2`) with a high-contrast **dark comedy club stage** (`#141416`) for AI roasts, crisp `#FFFFFF` receipt & settlement cards, and `#FF4D2E` Smack Orange-Red accents.
+
+- **Canonical Logos (`public/logos/`):**
+  - Primary header/hero logo: `/logos/logo-default-full-color.png` (`1908x868`), rendered via `next/image` with `priority` on primary headers.
+  - Compact mark (mobile breadcrumb bar, badges, QR code center mark): `/logos/icon-small-single-color.png` (`436x412`).
+  - Additional variants available: `icon-full-color.png`, `icon-single-color.png`, `logo-single-color.png`, `logo-text-only-full-color.png`.
+- **Favicons & PWA Manifest (`public/favicons/`):**
+  - Configured in `src/app/layout.tsx` via `manifest: "/favicons/site.webmanifest"`, `icons.icon` (`favicon.ico`, `16x16`, `32x32`, `96x96`), `icons.apple` (`apple-touch-icon.png` + `120x120`, `152x152`, `167x167`, `180x180`), and `viewport.themeColor: "#FF4D2E"`.
 
 ## Native Polish Stack
 - **UI Primitives (`shadcn/ui`):** `drawer` (Vaul), `button`, `badge`, `switch`, `slider`, `separator`, and `sonner`.

@@ -37,7 +37,7 @@ export function getBaseUrl(requestUrl?: string): string {
   if (requestUrl) {
     return new URL(requestUrl).origin;
   }
-  return "http://localhost:3000";
+  return "http://localhost:2000";
 }
 
 interface JwtPayload {

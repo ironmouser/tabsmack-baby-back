@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -17,8 +18,17 @@ import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import type { SplitMode } from "@/lib/split-math";
+import type { GroupWithMembers } from "@/lib/groups-data";
 
 type WizardStep = "capture" | "review" | "setup";
+
+interface ReceiptScannerFormProps {
+  currentUser?: {
+    id: number;
+    name: string;
+  } | null;
+  initialGroups?: GroupWithMembers[];
+}
 
 interface ScannedReceiptResponse {
   slug: string;
@@ -71,16 +81,13 @@ const SMACK_LEVELS = [
 
 const TIP_OPTIONS = [0, 15, 18, 20, 25] as const;
 
-const DEFAULT_GROUPS = ["Friday Crew", "Work Lunch", "Golf Guys"] as const;
-
-const DEFAULT_CREW = [
-  { id: "kurt", name: "Kurt", initials: "KC" },
-  { id: "sarah", name: "Sarah", initials: "S" },
-  { id: "devon", name: "Devon", initials: "D" },
-  { id: "marcus", name: "Marcus", initials: "M" },
-  { id: "julia", name: "Julia", initials: "J" },
-  { id: "tom", name: "Tom", initials: "T" },
-] as const;
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.trim().slice(0, 2).toUpperCase() || "?";
+}
 
 const STEP_SUBTITLES: Record<WizardStep, string> = {
   capture: "CAPTURE RECEIPT",
@@ -88,65 +95,208 @@ const STEP_SUBTITLES: Record<WizardStep, string> = {
   setup: "SETUP NEW SPLIT",
 };
 
-export function ReceiptScannerForm() {
+export function ReceiptScannerForm({
+  currentUser = null,
+  initialGroups = [],
+}: ReceiptScannerFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [step, setStep] = useState<WizardStep>("capture");
   const [scanned, setScanned] = useState<ScannedReceiptResponse | null>(null);
 
-  const [groups, setGroups] = useState<string[]>([...DEFAULT_GROUPS]);
-  const [selectedGroup, setSelectedGroup] = useState<string>(DEFAULT_GROUPS[0]);
+  const hostDisplayName =
+    currentUser?.name?.trim() || scanned?.hostDiner?.firstName || "Host";
+
+  const [groups, setGroups] = useState<GroupWithMembers[]>(initialGroups);
+  const [selectedGroupId, setSelectedGroupId] = useState<number | null>(
+    initialGroups[0]?.id ?? null
+  );
   const [showNewGroup, setShowNewGroup] = useState(false);
   const [newGroupName, setNewGroupName] = useState("");
+  const [savingGroup, setSavingGroup] = useState(false);
 
   const [tipPercent, setTipPercent] = useState<number>(20);
   const [editingTip, setEditingTip] = useState(false);
   const [splitMode, setSplitMode] = useState<SplitMode>("itemized");
   const [smackLevel, setSmackLevel] = useState<number>(2);
-  const [selectedCrew, setSelectedCrew] = useState<string[]>([
-    "Kurt",
-    "Sarah",
-    "Devon",
-    "Marcus",
-    "Julia",
-  ]);
+  const [selectedCrew, setSelectedCrew] = useState<string[]>(() => {
+    const firstMembers = initialGroups[0]?.members.map((m) => m.firstName) ?? [];
+    return Array.from(new Set([hostDisplayName, ...firstMembers]));
+  });
   const [customCrew, setCustomCrew] = useState<
-    Array<{ id: string; name: string; initials: string }>
+    Array<{ id: string; name: string; initials: string; groupMemberId?: number }>
   >([]);
   const [newFriendName, setNewFriendName] = useState("");
   const [showAddFriend, setShowAddFriend] = useState(false);
+  const [savingFriend, setSavingFriend] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const allCrew = [...DEFAULT_CREW, ...customCrew];
+  const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null;
+
+  const allCrew = (() => {
+    const crew: Array<{
+      id: string;
+      name: string;
+      initials: string;
+      groupMemberId?: number;
+      isHost?: boolean;
+    }> = [
+      {
+        id: "host",
+        name: hostDisplayName,
+        initials: getInitials(hostDisplayName),
+        isHost: true,
+      },
+    ];
+    const seen = new Set<string>([hostDisplayName.toLowerCase()]);
+
+    if (selectedGroup) {
+      for (const member of selectedGroup.members) {
+        const key = member.firstName.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          crew.push({
+            id: `member-${member.id}`,
+            name: member.firstName,
+            initials: getInitials(member.firstName),
+            groupMemberId: member.id,
+          });
+        }
+      }
+    }
+
+    for (const custom of customCrew) {
+      const key = custom.name.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        crew.push(custom);
+      }
+    }
+
+    return crew;
+  })();
+
   const activeSmack =
     SMACK_LEVELS.find((s) => s.level === smackLevel) ?? SMACK_LEVELS[1];
 
+  function handleSelectGroup(group: GroupWithMembers) {
+    setSelectedGroupId(group.id);
+    setSelectedCrew(
+      Array.from(
+        new Set([hostDisplayName, ...group.members.map((m) => m.firstName)])
+      )
+    );
+  }
+
   function toggleCrewMember(name: string) {
+    if (name.toLowerCase() === hostDisplayName.toLowerCase()) {
+      return;
+    }
     setSelectedCrew((prev) =>
       prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
     );
   }
 
-  function handleAddGroup(e: React.FormEvent) {
+  async function handleAddGroup(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = newGroupName.trim();
     if (!trimmed) return;
-    if (!groups.includes(trimmed)) {
-      setGroups((prev) => [...prev, trimmed]);
+
+    const existing = groups.find(
+      (g) => g.name.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (existing) {
+      handleSelectGroup(existing);
+      setNewGroupName("");
+      setShowNewGroup(false);
+      return;
     }
-    setSelectedGroup(trimmed);
+
+    if (currentUser) {
+      setSavingGroup(true);
+      try {
+        const res = await fetch("/api/groups", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: trimmed }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Could not create group");
+        }
+        const created: GroupWithMembers = data.group;
+        setGroups((prev) => [created, ...prev]);
+        handleSelectGroup(created);
+        setNewGroupName("");
+        setShowNewGroup(false);
+        toast.success(`Group "${created.name}" saved`);
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Could not create group"
+        );
+      } finally {
+        setSavingGroup(false);
+      }
+      return;
+    }
+
+    const localGroup: GroupWithMembers = {
+      id: -Date.now(),
+      name: trimmed,
+      members: [],
+    };
+    setGroups((prev) => [localGroup, ...prev]);
+    handleSelectGroup(localGroup);
     setNewGroupName("");
     setShowNewGroup(false);
   }
 
-  function handleAddCustomFriend(e: React.FormEvent) {
+  async function handleAddCustomFriend(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = newFriendName.trim();
     if (!trimmed) return;
-    const initials = trimmed.slice(0, 1).toUpperCase();
+
+    if (currentUser && selectedGroupId !== null && selectedGroupId > 0) {
+      setSavingFriend(true);
+      try {
+        const res = await fetch(`/api/groups/${selectedGroupId}/members`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ firstName: trimmed }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || "Could not add friend to group");
+        }
+        const savedMember = data.member as GroupWithMembers["members"][number];
+        setGroups((prev) =>
+          prev.map((g) =>
+            g.id === selectedGroupId
+              ? { ...g, members: [...g.members, savedMember] }
+              : g
+          )
+        );
+        setSelectedCrew((prev) =>
+          prev.includes(savedMember.firstName)
+            ? prev
+            : [...prev, savedMember.firstName]
+        );
+        setNewFriendName("");
+        setShowAddFriend(false);
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Could not add friend"
+        );
+      } finally {
+        setSavingFriend(false);
+      }
+      return;
+    }
+
+    const initials = getInitials(trimmed);
     const id = `custom-${Date.now()}`;
     setCustomCrew((prev) => [...prev, { id, name: trimmed, initials }]);
     setSelectedCrew((prev) =>
@@ -216,7 +366,7 @@ export function ReceiptScannerForm() {
           tipPercent,
           splitMode,
           smackLevel,
-          groupName: selectedGroup,
+          ...(selectedGroup ? { groupName: selectedGroup.name } : {}),
         }),
       });
 
@@ -225,18 +375,27 @@ export function ReceiptScannerForm() {
         throw new Error(patchErr.error || "Could not finalize split settings");
       }
 
-      const hostName = (scanned.hostDiner?.firstName ?? "Host").toLowerCase();
-      const extras = selectedCrew.filter(
-        (name) => name.toLowerCase() !== hostName
+      const hostName = (
+        scanned.hostDiner?.firstName ?? hostDisplayName
+      ).toLowerCase();
+      const extras = allCrew.filter(
+        (member) =>
+          selectedCrew.includes(member.name) &&
+          member.name.toLowerCase() !== hostName
       );
 
       if (extras.length > 0) {
         await Promise.allSettled(
-          extras.map((firstName) =>
+          extras.map((member) =>
             fetch(`/api/receipts/${scanned.slug}/diners`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ firstName }),
+              body: JSON.stringify({
+                firstName: member.name,
+                ...(member.groupMemberId
+                  ? { groupMemberId: member.groupMemberId }
+                  : {}),
+              }),
             })
           )
         );
@@ -267,10 +426,18 @@ export function ReceiptScannerForm() {
     <>
       {/* Editorial Wordmark Header */}
       <header className="pt-1 text-center">
-        <h1 className="text-xl font-black uppercase tracking-[0.04em] text-[#141416]">
-          TABSMACK
+        <h1 className="flex justify-center">
+          <Image
+            src="/logos/logo-default-full-color.png"
+            alt="TabSmack"
+            width={1908}
+            height={868}
+            priority
+            className="h-10 w-auto"
+          />
+          <span className="sr-only">TabSmack</span>
         </h1>
-        <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
+        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
           {STEP_SUBTITLES[step]}
         </p>
 
@@ -525,26 +692,26 @@ export function ReceiptScannerForm() {
               </span>
               <div className="mt-2 flex flex-wrap gap-2">
                 {groups.map((group) => {
-                  const isSelected = selectedGroup === group;
+                  const isSelected = selectedGroupId === group.id;
                   return (
                     <button
-                      key={group}
+                      key={group.id}
                       type="button"
                       disabled={isLaunching}
-                      onClick={() => setSelectedGroup(group)}
+                      onClick={() => handleSelectGroup(group)}
                       className={`min-h-[40px] rounded-full px-4 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                         isSelected
                           ? "bg-[#FF4D2E] text-white shadow-xs"
                           : "bg-white text-[#141416] ring-1 ring-black/[0.1]"
                       }`}
                     >
-                      {group}
+                      {group.name}
                     </button>
                   );
                 })}
                 <button
                   type="button"
-                  disabled={isLaunching}
+                  disabled={isLaunching || savingGroup}
                   onClick={() => setShowNewGroup((v) => !v)}
                   className="flex min-h-[40px] items-center gap-1 rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.1] active:scale-[0.98] transition-transform duration-150"
                 >
@@ -552,6 +719,11 @@ export function ReceiptScannerForm() {
                   New Group
                 </button>
               </div>
+              {groups.length === 0 && !showNewGroup && (
+                <p className="mt-2 text-xs text-[#6B6860]">
+                  No saved groups yet — tap <span className="font-semibold text-[#141416]">+ New Group</span> to save your crew for next time.
+                </p>
+              )}
 
               <AnimatePresence>
                 {showNewGroup && (
@@ -572,9 +744,10 @@ export function ReceiptScannerForm() {
                     />
                     <button
                       type="submit"
-                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-xs font-semibold text-white active:scale-[0.98] transition-transform duration-150"
+                      disabled={savingGroup}
+                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-xs font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                     >
-                      Add
+                      {savingGroup ? "Saving..." : "Add"}
                     </button>
                   </motion.form>
                 )}
@@ -678,9 +851,10 @@ export function ReceiptScannerForm() {
                     />
                     <button
                       type="submit"
-                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-xs font-semibold text-white active:scale-[0.98] transition-transform duration-150"
+                      disabled={savingFriend}
+                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-xs font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                     >
-                      Tag
+                      {savingFriend ? "Saving..." : "Tag"}
                     </button>
                   </motion.form>
                 )}

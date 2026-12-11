@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AlertCircle, ArrowLeft, Loader2, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { signIn, signOut } from "@/lib/auth-client";
@@ -8,9 +9,10 @@ import { getAuthErrorMessage } from "@/lib/auth-shared";
 
 interface LoginCardProps {
   isDev: boolean;
+  embedded?: boolean;
 }
 
-export function LoginCard({ isDev }: LoginCardProps) {
+export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -119,15 +121,28 @@ export function LoginCard({ isDev }: LoginCardProps) {
   }
 
   return (
-    <div className="flex min-h-[calc(100dvh-3rem)] flex-col items-center justify-center py-6">
-      <div className="mb-5 text-center">
-        <p className="text-xl font-black uppercase tracking-[0.04em] text-[#141416]">
-          TABSMACK
-        </p>
-        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
-          SPLIT THE TAB • ROAST THE TABLE
-        </p>
-      </div>
+    <div
+      className={
+        embedded
+          ? "flex flex-col items-center"
+          : "flex min-h-[calc(100dvh-3rem)] flex-col items-center justify-center py-6"
+      }
+    >
+      {!embedded && (
+        <div className="mb-5 text-center">
+          <Image
+            src="/logos/logo-default-full-color.png"
+            alt="TabSmack"
+            width={1908}
+            height={868}
+            priority
+            className="mx-auto h-11 w-auto"
+          />
+          <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
+            SPLIT THE TAB • ROAST THE TABLE
+          </p>
+        </div>
+      )}
 
       <div className="w-full rounded-2xl bg-[#FFFFFF] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
         {bannerMessage && (

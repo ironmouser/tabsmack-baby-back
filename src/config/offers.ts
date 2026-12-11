@@ -12,7 +12,7 @@ export interface ContextualOffer {
   title: string;
   description: string;
   ctaLabel: string;
-  href: string;
+  href: string | null;
 }
 
 const OFFERS_CATALOG: ContextualOffer[] = [
@@ -22,7 +22,7 @@ const OFFERS_CATALOG: ContextualOffer[] = [
     title: "Skip the walk — grab a ride home",
     description: "Split the ride back with your table crew in two taps.",
     ctaLabel: "Open Rideshare",
-    href: "#rideshare-offer",
+    href: process.env.NEXT_PUBLIC_OFFER_RIDESHARE_URL?.trim() || null,
   },
   {
     id: "dining-cashback",
@@ -30,7 +30,7 @@ const OFFERS_CATALOG: ContextualOffer[] = [
     title: "Earn 4x points on restaurant tabs",
     description: "Stop fronting the whole group check for zero rewards.",
     ctaLabel: "Compare Dining Cards",
-    href: "#dining-rewards-offer",
+    href: process.env.NEXT_PUBLIC_OFFER_DINING_CARD_URL?.trim() || null,
   },
   {
     id: "cuisine-delivery-perk",
@@ -38,7 +38,7 @@ const OFFERS_CATALOG: ContextualOffer[] = [
     title: "Craving a rematch tomorrow?",
     description: "Save on your next local dining or takeout order.",
     ctaLabel: "View Dining Perks",
-    href: "#cuisine-perk-offer",
+    href: process.env.NEXT_PUBLIC_OFFER_CUISINE_URL?.trim() || null,
   },
 ];
 

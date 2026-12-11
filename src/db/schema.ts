@@ -33,6 +33,7 @@ export const banterEventTypeEnum = pgEnum("banter_event_type", [
   "unclaimed_interrogation",
   "clap_back",
   "mic_drop",
+  "collections_notice",
 ]);
 
 export const users = pgTable("users", {
@@ -153,6 +154,10 @@ export const receiptDiners = pgTable("receipt_diners", {
   paymentMethod: paymentMethodEnum("payment_method"),
   paymentStatus: paymentStatusEnum("payment_status").default("unpaid").notNull(),
   clapBackUsed: boolean("clap_back_used").default(false).notNull(),
+  collectionsNotifiedAt: timestamp("collections_notified_at", {
+    withTimezone: true,
+  }),
+  collectionsSessionId: text("collections_session_id"),
 });
 
 export const lineItems = pgTable("line_items", {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import Image from "next/image";
 import { QRCodeSVG } from "qrcode.react";
 import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
@@ -28,6 +29,7 @@ import {
   DrawerClose,
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
+import type { ContextualOffer } from "@/config/offers";
 import { Separator } from "@/components/ui/separator";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
@@ -229,11 +231,40 @@ export function TableSplitView({
     if (!activeDinerId) return;
     setBusyAction(`pay-${method}`);
     try {
-      if (method === "zelle" && amountCents !== undefined) {
-        const formatted = `$${(amountCents / 100).toFixed(2)}`;
+      const amountDecimal =
+        amountCents !== undefined ? (amountCents / 100).toFixed(2) : undefined;
+      const handles = state.hostPaymentHandles;
+
+      if (method === "venmo" && amountDecimal !== undefined) {
+        if (handles.venmoHandle) {
+          const note = encodeURIComponent(
+            `TabSmack: ${state.receipt.restaurantName}`
+          );
+          const recipient = encodeURIComponent(handles.venmoHandle);
+          window.location.href = `venmo://paycharge?txn=pay&recipients=${recipient}&amount=${amountDecimal}&note=${note}`;
+        } else {
+          toast("Host hasn't added a Venmo handle yet — marked as Venmo.");
+        }
+      } else if (method === "cashapp" && amountDecimal !== undefined) {
+        if (handles.cashappHandle) {
+          const tag = encodeURIComponent(handles.cashappHandle);
+          window.open(
+            `https://cash.app/$${tag}/${amountDecimal}`,
+            "_blank",
+            "noopener,noreferrer"
+          );
+        } else {
+          toast("Host hasn't added a Cash App tag yet — marked as Cash App.");
+        }
+      } else if (method === "zelle" && amountDecimal !== undefined) {
+        const formatted = `$${amountDecimal}`;
         try {
           await navigator.clipboard.writeText(formatted);
-          toast.success(`Copied ${formatted} for Zelle!`);
+          toast.success(
+            handles.zelleContact
+              ? `Copied ${formatted} — send via Zelle to ${handles.zelleContact}`
+              : `Copied ${formatted} for Zelle!`
+          );
         } catch {
           // ignore clipboard denial
         }
@@ -398,15 +429,24 @@ export function TableSplitView({
   return (
     <main className="flex flex-col gap-4 pb-12">
       {/* Editorial Top Breadcrumb Bar */}
-      <header className="flex items-center justify-between border-b border-black/[0.08] pb-2.5">
-        <span className="truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-          TABSMACK &bull;{" "}
-          {activeTab === "settle"
-            ? "SETTLE UP"
-            : activeTab === "summary"
-              ? "SUMMARY"
-              : `${state.receipt.restaurantName} • #${slug}`}
-        </span>
+      <header className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <Image
+            src="/logos/icon-small-single-color.png"
+            alt="TabSmack"
+            width={436}
+            height={412}
+            className="h-4 w-auto shrink-0"
+          />
+          <span className="truncate text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+            TABSMACK &bull;{" "}
+            {activeTab === "settle"
+              ? "SETTLE UP"
+              : activeTab === "summary"
+                ? "SUMMARY"
+                : `${state.receipt.restaurantName} • #${slug}`}
+          </span>
+        </div>
         <button
           type="button"
           onClick={() => setShareOpen(true)}
@@ -490,9 +530,18 @@ export function TableSplitView({
 
           {/* Pinned Dark Banter Theater (#141416) */}
           <section className="sticky top-2 z-30 rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10">
-            <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
-              TABLE ROAST
-            </span>
+            <div className="flex items-center gap-1.5">
+              <Image
+                src="/logos/icon-full-color.png"
+                alt=""
+                width={436}
+                height={412}
+                className="h-3.5 w-auto"
+              />
+              <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
+                TABLE ROAST
+              </span>
+            </div>
 
             <div className="mt-2 flex flex-col gap-2">
               <AnimatePresence initial={false}>
@@ -1084,23 +1133,7 @@ export function TableSplitView({
           )}
 
           {/* PARTNER OFFER Card */}
-          <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE5] p-3.5 ring-1 ring-black/[0.05]">
-            <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-                💳 PARTNER OFFER
-              </span>
-              <p className="mt-0.5 text-xs font-semibold leading-snug text-[#141416]">
-                Earn 4% Back on Dining — $0 Annual Fee
-              </p>
-            </div>
-            <a
-              href="#dining-cashback-partner"
-              className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-            >
-              <span>Compare</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </section>
+          <ContextualOfferCard offer={state.offer} />
         </>
       )}
 
@@ -1229,24 +1262,8 @@ export function TableSplitView({
             )}
           </section>
 
-          {/* Dining Card Affiliate Banner on Receipt Summary */}
-          <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE5] p-3.5 ring-1 ring-black/[0.05]">
-            <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-                💳 PARTNER OFFER
-              </span>
-              <p className="mt-0.5 text-xs font-semibold leading-snug text-[#141416]">
-                Earn 4% Back on Dining — $0 Annual Fee
-              </p>
-            </div>
-            <a
-              href="#dining-cashback-partner"
-              className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-            >
-              <span>Compare</span>
-              <ArrowRight className="h-3 w-3" aria-hidden="true" />
-            </a>
-          </section>
+          {/* Contextual Partner Offer on Receipt Summary */}
+          <ContextualOfferCard offer={state.offer} />
         </>
       )}
 
@@ -1275,7 +1292,17 @@ export function TableSplitView({
 
           <div className="flex flex-col items-center gap-4 px-5 py-3">
             <div className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <QRCodeSVG value={shareUrl} size={172} />
+              <QRCodeSVG
+                value={shareUrl}
+                size={172}
+                level="M"
+                imageSettings={{
+                  src: "/logos/icon-small-single-color.png",
+                  height: 30,
+                  width: 32,
+                  excavate: true,
+                }}
+              />
             </div>
 
             <div className="flex w-full gap-2">
@@ -1440,5 +1467,48 @@ export function TableSplitView({
         </DrawerContent>
       </Drawer>
     </main>
+  );
+}
+
+function ContextualOfferCard({ offer }: { offer: ContextualOffer }) {
+  const categoryLabel =
+    offer.category === "rideshare"
+      ? "🚗 RIDESHARE PERK"
+      : offer.category === "cuisine_perk"
+        ? "🍽️ DINING PERK"
+        : "💳 PARTNER OFFER";
+
+  return (
+    <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE5] p-3.5 ring-1 ring-black/[0.05]">
+      <div className="min-w-0">
+        <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+          {categoryLabel}
+        </span>
+        <p className="mt-0.5 text-xs font-semibold leading-snug text-[#141416]">
+          {offer.title}
+        </p>
+        <p className="mt-0.5 text-[11px] text-[#6B6860]">{offer.description}</p>
+      </div>
+      {offer.href ? (
+        <a
+          href={offer.href}
+          target="_blank"
+          rel="noopener noreferrer sponsored"
+          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+        >
+          <span>{offer.ctaLabel}</span>
+          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={() => toast("Partner offer link coming soon")}
+          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[11px] font-semibold text-[#6B6860] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+        >
+          <span>{offer.ctaLabel}</span>
+          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+        </button>
+      )}
+    </section>
   );
 }
