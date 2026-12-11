@@ -60,22 +60,22 @@ const SMACK_LEVELS = [
   {
     level: 1,
     label: "Mild",
-    vibe: "Playful table banter — safe for work lunches & first dates.",
+    vibe: "Playful table banter, safe for work lunches & first dates.",
   },
   {
     level: 2,
     label: "Spicy",
-    vibe: "Sharp group-chat energy — calls out $22 cocktails & cash dodgers.",
+    vibe: "Sharp group-chat energy. Calls out $22 cocktails & cash dodgers.",
   },
   {
     level: 3,
     label: "Ruthless",
-    vibe: "Zero mercy — roasts every truffle fry and side-salad freeloader.",
+    vibe: "Zero mercy. Roasts every truffle fry and side-salad freeloader.",
   },
   {
     level: 4,
     label: "Unhinged",
-    vibe: "Full comedy-club heckle — close friends only, no survivors.",
+    vibe: "Full comedy-club heckle. Close friends only, no survivors.",
   },
 ] as const;
 
@@ -334,7 +334,7 @@ export function ReceiptScannerForm({
       setScanned(data);
       if (data.receipt.hasAutoGratuity) {
         setTipPercent(0);
-        toast("Auto-gratuity detected — extra tip set to 0%");
+        toast("Auto-gratuity detected. Extra tip set to 0%");
       } else {
         setTipPercent(20);
         toast.success("Receipt scanned! Review items & tip.");
@@ -437,12 +437,12 @@ export function ReceiptScannerForm({
           />
           <span className="sr-only">TabSmack</span>
         </h1>
-        <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
+        <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
           {STEP_SUBTITLES[step]}
         </p>
 
         {/* 3-Step Micro Indicator */}
-        <div className="mt-3 flex items-center justify-center gap-2 text-[11px] font-semibold text-[#9C988F]">
+        <div className="mt-3 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#9C988F]">
           {(
             [
               { id: "capture", label: "1. Snap" },
@@ -483,14 +483,13 @@ export function ReceiptScannerForm({
                 Snap the table receipt
               </h2>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6860]">
-                We&apos;ll extract every line item, tax, and any included
-                auto-gratuity before you pick the tip and roast level.
+                Extracts items, tax, and auto-gratuity automatically.
               </p>
 
               {error && (
                 <p
                   role="alert"
-                  className="mt-4 rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-xs font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
+                  className="mt-4 rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
                 >
                   {error}
                 </p>
@@ -525,8 +524,8 @@ export function ReceiptScannerForm({
                 />
               </label>
 
-              <p className="mt-3 text-[11px] font-medium text-[#9C988F]">
-                Zero login for diners. Works over native SMS &amp; QR code.
+              <p className="mt-3 text-[12px] font-medium text-[#9C988F]">
+                No diner login required.
               </p>
             </section>
           </motion.div>
@@ -543,11 +542,10 @@ export function ReceiptScannerForm({
           >
             {/* Auto-Gratuity Alert */}
             {scanned.receipt.hasAutoGratuity && (
-              <div className="flex items-start gap-2.5 rounded-2xl bg-[#FF4D2E]/10 p-3.5 text-xs font-semibold text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
+              <div className="flex items-start gap-2.5 rounded-2xl bg-[#FF4D2E]/10 p-3.5 text-[13px] font-semibold text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
-                  Auto-gratuity detected on receipt — extra tip defaulted to 0%.
-                  Adjust below only if you want to tip extra.
+                  Auto-gratuity detected. Extra tip set to 0%.
                 </span>
               </div>
             )}
@@ -555,10 +553,10 @@ export function ReceiptScannerForm({
             {/* Scanned Receipt Summary Card */}
             <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
               <div className="flex items-center justify-between border-b border-black/[0.08] pb-2.5">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                   {scanned.receipt.restaurantName} &bull; SCANNED ITEMS
                 </span>
-                <span className="text-[11px] font-semibold text-[#9C988F]">
+                <span className="text-[12px] font-semibold text-[#9C988F]">
                   {scanned.items.length} items
                 </span>
               </div>
@@ -634,10 +632,10 @@ export function ReceiptScannerForm({
             {/* Tip Selector */}
             <section>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                   SELECT TIP
                 </span>
-                <span className="text-[11px] font-semibold text-[#6B6860]">
+                <span className="text-[12px] font-semibold text-[#6B6860]">
                   {scanned.receipt.hasAutoGratuity
                     ? "0% recommended (included)"
                     : "20% standard"}
@@ -652,7 +650,7 @@ export function ReceiptScannerForm({
                       key={tip}
                       type="button"
                       onClick={() => setTipPercent(tip)}
-                      className={`min-h-[44px] rounded-xl text-xs font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
+                      className={`min-h-[44px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
                         isSelected
                           ? "bg-[#FF4D2E] text-white shadow-xs"
                           : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
@@ -687,7 +685,7 @@ export function ReceiptScannerForm({
           >
             {/* SELECT GROUP */}
             <section>
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+              <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                 SELECT GROUP
               </span>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -720,8 +718,8 @@ export function ReceiptScannerForm({
                 </button>
               </div>
               {groups.length === 0 && !showNewGroup && (
-                <p className="mt-2 text-xs text-[#6B6860]">
-                  No saved groups yet — tap <span className="font-semibold text-[#141416]">+ New Group</span> to save your crew for next time.
+                <p className="mt-2 text-[13px] text-[#6B6860]">
+                  No groups yet. Tap <span className="font-semibold text-[#141416]">+ New Group</span> to create one.
                 </p>
               )}
 
@@ -745,7 +743,7 @@ export function ReceiptScannerForm({
                     <button
                       type="submit"
                       disabled={savingGroup}
-                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-xs font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
+                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                     >
                       {savingGroup ? "Saving..." : "Add"}
                     </button>
@@ -757,7 +755,7 @@ export function ReceiptScannerForm({
             {/* WHO'S HERE TONIGHT? */}
             <section>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                   WHO&apos;S HERE TONIGHT? ({selectedCrew.length} PRESENT)
                 </span>
               </div>
@@ -807,7 +805,7 @@ export function ReceiptScannerForm({
                         </AnimatePresence>
                       </motion.div>
                       <span
-                        className={`text-[11px] font-medium ${
+                        className={`text-[12px] font-medium ${
                           isSelected ? "text-[#141416]" : "text-[#9C988F]"
                         }`}
                       >
@@ -826,7 +824,7 @@ export function ReceiptScannerForm({
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/60 text-[#6B6860] ring-1 ring-dashed ring-black/20">
                     <Plus className="h-4 w-4" />
                   </span>
-                  <span className="text-[11px] font-medium text-[#6B6860]">
+                  <span className="text-[12px] font-medium text-[#6B6860]">
                     Add
                   </span>
                 </button>
@@ -852,7 +850,7 @@ export function ReceiptScannerForm({
                     <button
                       type="submit"
                       disabled={savingFriend}
-                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-xs font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
+                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                     >
                       {savingFriend ? "Saving..." : "Tag"}
                     </button>
@@ -865,7 +863,7 @@ export function ReceiptScannerForm({
             <section>
               <div className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 ring-1 ring-black/[0.06]">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                  <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                     CHOSEN TIP
                   </span>
                   <span className="text-sm font-bold tabular-nums text-[#141416]">
@@ -881,7 +879,7 @@ export function ReceiptScannerForm({
                   type="button"
                   disabled={isLaunching}
                   onClick={() => setEditingTip((v) => !v)}
-                  className="min-h-[32px] rounded-lg bg-[#F7F6F2] px-2.5 text-xs font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                  className="min-h-[32px] rounded-lg bg-[#F7F6F2] px-2.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
                 >
                   {editingTip ? "Done" : "Update"}
                 </button>
@@ -905,7 +903,7 @@ export function ReceiptScannerForm({
                             setTipPercent(tip);
                             setEditingTip(false);
                           }}
-                          className={`min-h-[44px] rounded-xl text-xs font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
+                          className={`min-h-[44px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
                             tipPercent === tip
                               ? "bg-[#141416] text-white"
                               : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
@@ -922,7 +920,7 @@ export function ReceiptScannerForm({
 
             {/* SPLIT MODE */}
             <section>
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+              <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                 SPLIT MODE
               </span>
               <div className="mt-2 grid grid-cols-2 rounded-full bg-[#EAE8E1] p-1">
@@ -965,7 +963,7 @@ export function ReceiptScannerForm({
 
             {/* SMACK SLIDER */}
             <section>
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+              <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                 SMACK SLIDER
               </span>
 
@@ -994,7 +992,7 @@ export function ReceiptScannerForm({
                       type="button"
                       disabled={isLaunching}
                       onClick={() => setSmackLevel(item.level)}
-                      className={`min-h-[36px] text-center text-xs transition-colors active:scale-[0.98] ${
+                      className={`min-h-[36px] text-center text-[13px] transition-colors active:scale-[0.98] ${
                         isSelected
                           ? "font-bold text-[#FF4D2E]"
                           : "font-medium text-[#6B6860]"
@@ -1014,7 +1012,7 @@ export function ReceiptScannerForm({
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -3 }}
                     transition={{ duration: 0.16 }}
-                    className="text-[11px] leading-snug text-[#6B6860]"
+                    className="text-[12px] leading-snug text-[#6B6860]"
                   >
                     {activeSmack.vibe}
                   </motion.p>
@@ -1025,7 +1023,7 @@ export function ReceiptScannerForm({
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-xs font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
+                className="rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
               >
                 {error}
               </p>
@@ -1065,17 +1063,17 @@ export function ReceiptScannerForm({
               🚕
             </span>
             <div className="min-w-0">
-              <span className="block text-[9px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
                 AD
               </span>
-              <span className="block truncate text-xs font-medium text-[#141416]">
+              <span className="block truncate text-[13px] font-medium text-[#141416]">
                 Need a ride home? Get 20% off
               </span>
             </div>
           </div>
           <a
             href="#rideshare-ad"
-            className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.12] active:scale-[0.98] transition-transform duration-150"
+            className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.12] active:scale-[0.98] transition-transform duration-150"
           >
             Book Now
           </a>

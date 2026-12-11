@@ -126,7 +126,7 @@ function DrawerDescription({
   return (
     <DrawerPrimitive.Description
       data-slot="drawer-description"
-      className={cn("text-xs text-neutral-500", className)}
+      className={cn("text-[13px] text-neutral-500", className)}
       {...props}
     />
   );

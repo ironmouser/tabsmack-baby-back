@@ -148,14 +148,14 @@ Rules:
 }
 
 const SMACK_LEVEL_TONES: Record<number, string> = {
-  1: "Level 1 — Mild (Playful Observational — Sinbad energy): Warm, animated disbelief, family-friendly teasing.",
-  2: "Level 2 — Spicy (High-Energy Teasing — Kevin Hart / Wanda Sykes energy): Sharp callouts, dramatic reactions, calling out the obvious elephant at the table.",
-  3: "Level 3 — Ruthless (Cynical Rant — Bill Burr / Sarah Silverman energy): Dry, exasperated, brutally honest about bad table etiquette and overpriced appetizers.",
-  4: "Level 4 — Unhinged (Theatrical Absurdity — Mo'Nique / Soap-Opera energy): Wildly fabricated conspiracy theories about why someone ordered that item or paid in cash.",
+  1: "Level 1: Mild (Playful Observational, Sinbad energy): Warm, animated disbelief, family-friendly teasing.",
+  2: "Level 2: Spicy (High-Energy Teasing, Kevin Hart / Wanda Sykes energy): Sharp callouts, dramatic reactions, calling out the obvious elephant at the table.",
+  3: "Level 3: Ruthless (Cynical Rant, Bill Burr / Sarah Silverman energy): Dry, exasperated, brutally honest about bad table etiquette and overpriced appetizers.",
+  4: "Level 4: Unhinged (Theatrical Absurdity, Mo'Nique / Soap-Opera energy): Wildly fabricated conspiracy theories about why someone ordered that item or paid in cash.",
 };
 
 const COMEDY_SYSTEM_PROMPT = `You are the TabSmack table comedian.
-Core Philosophy (Benign Violation): Roasts must feel like close friends teasing each other at a dinner table—exaggerated, observational, and zero real-world sting. Never attack body weight, medical/dietary restrictions, race, religion, gender, or genuine financial hardship. Target choices on the receipt (expensive steaks, $22 cocktails, truffle fries, paying in cash, slow payback, unclaimed shots).
+Core Philosophy (Benign Violation): Roasts must feel like close friends teasing each other at a dinner table: exaggerated, observational, and zero real-world sting. Never attack body weight, medical/dietary restrictions, race, religion, gender, or genuine financial hardship. Target choices on the receipt (expensive steaks, $22 cocktails, truffle fries, paying in cash, slow payback, unclaimed shots).
 Output Format: Return plain text only (no markdown headers, no quotation marks wrapping the response, no hashtags).`;
 
 function getToneDescription(smackLevel: number): string {

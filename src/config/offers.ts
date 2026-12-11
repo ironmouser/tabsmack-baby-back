@@ -19,7 +19,7 @@ const OFFERS_CATALOG: ContextualOffer[] = [
   {
     id: "rideshare-home",
     category: "rideshare",
-    title: "Skip the walk — grab a ride home",
+    title: "Skip the walk, grab a ride home",
     description: "Split the ride back with your table crew in two taps.",
     ctaLabel: "Open Rideshare",
     href: process.env.NEXT_PUBLIC_OFFER_RIDESHARE_URL?.trim() || null,

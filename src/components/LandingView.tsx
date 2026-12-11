@@ -16,7 +16,7 @@ export function LandingView({ isDev }: LandingViewProps) {
   if (guestMode) {
     return (
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#EFECE5] px-3.5 py-2 text-xs text-[#6B6860]">
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#EFECE5] px-3.5 py-2 text-[13px] text-[#6B6860]">
           <div className="flex min-w-0 items-center gap-2">
             <Image
               src="/logos/icon-small-single-color.png"
@@ -26,7 +26,7 @@ export function LandingView({ isDev }: LandingViewProps) {
               className="h-4 w-auto shrink-0"
             />
             <span className="truncate">
-              Guest mode — groups &amp; handles won&apos;t be saved.
+              Guest mode (not saved)
             </span>
           </div>
           <button
@@ -46,7 +46,7 @@ export function LandingView({ isDev }: LandingViewProps) {
     <div className="flex flex-col gap-5 pb-12">
       {/* Editorial Hero */}
       <header className="pt-2 text-center">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em] text-[#F7F6F2]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#F7F6F2]">
           <Image
             src="/logos/icon-full-color.png"
             alt=""
@@ -68,7 +68,7 @@ export function LandingView({ isDev }: LandingViewProps) {
           <span className="sr-only">TabSmack</span>
         </h1>
         <p className="mt-1.5 text-sm font-medium text-[#6B6860]">
-          Split the tab. Roast the table. Settle in 30 seconds.
+          Split the tab. Roast the table.
         </p>
       </header>
 
@@ -76,28 +76,28 @@ export function LandingView({ isDev }: LandingViewProps) {
       <section className="grid grid-cols-3 gap-2">
         <div className="rounded-2xl bg-white p-3 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
           <Camera className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-          <p className="mt-1.5 text-[11px] font-bold text-[#141416]">
+          <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
             1. Snap Bill
           </p>
-          <p className="mt-0.5 text-[10px] leading-tight text-[#6B6860]">
+          <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
             AI reads lines, tax &amp; tip
           </p>
         </div>
         <div className="rounded-2xl bg-white p-3 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
           <QrCode className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-          <p className="mt-1.5 text-[11px] font-bold text-[#141416]">
+          <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
             2. Crew Claims
           </p>
-          <p className="mt-0.5 text-[10px] leading-tight text-[#6B6860]">
+          <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
             Live QR + AI table roasts
           </p>
         </div>
         <div className="rounded-2xl bg-white p-3 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
           <Wallet className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-          <p className="mt-1.5 text-[11px] font-bold text-[#141416]">
+          <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
             3. Instant Pay
           </p>
-          <p className="mt-0.5 text-[10px] leading-tight text-[#6B6860]">
+          <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
             Venmo, Cash App &amp; Zelle
           </p>
         </div>
@@ -111,9 +111,9 @@ export function LandingView({ isDev }: LandingViewProps) {
         <button
           type="button"
           onClick={() => setGuestMode(true)}
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold text-[#6B6860] hover:text-[#141416] transition-colors"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] transition-colors"
         >
-          <span>Continue as Guest (Scan Without Account)</span>
+          <span>Continue as Guest</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>

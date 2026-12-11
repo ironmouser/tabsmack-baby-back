@@ -9,7 +9,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "TabSmack — Split the Tab. Roast the Table.",
+  title: "TabSmack: Split the Tab. Roast the Table.",
   description:
     "Mobile-first restaurant bill splitting with real-time AI comedic roasts for close-friend groups.",
   manifest: "/favicons/site.webmanifest",

@@ -119,7 +119,7 @@ export async function PATCH(
         smackLevel: nextSmackLevel,
       });
     } catch {
-      roastContent = `Welcome to ${receipt.restaurantName} — time to see who suddenly develops amnesia about that last round.`;
+      roastContent = `Welcome to ${receipt.restaurantName}. Time to see who suddenly develops amnesia about that last round.`;
     }
 
     await db.insert(banterEvents).values({

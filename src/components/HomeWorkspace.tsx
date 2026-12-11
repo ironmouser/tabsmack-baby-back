@@ -46,10 +46,10 @@ export function HomeWorkspace({
             className="h-7 w-auto shrink-0"
           />
           <div className="min-w-0">
-            <p className="truncate text-xs font-bold text-[#141416]">
+            <p className="truncate text-[13px] font-bold text-[#141416]">
               Hey, {user.name}
             </p>
-            <p className="truncate text-[10px] text-[#6B6860]">
+            <p className="truncate text-[11px] text-[#6B6860]">
               {hasAnyHandle
                 ? [
                     handles.venmoHandle && `Venmo @${handles.venmoHandle}`,
@@ -66,7 +66,7 @@ export function HomeWorkspace({
           <button
             type="button"
             onClick={() => setHandlesOpen(true)}
-            className="inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-[#F7F6F2] px-2.5 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
+            className="inline-flex min-h-[34px] items-center gap-1 rounded-xl bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
           >
             <Wallet className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
             <span>{hasAnyHandle ? "Handles" : "Add Handles"}</span>

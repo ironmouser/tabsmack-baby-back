@@ -39,7 +39,7 @@ export async function POST(
     return NextResponse.json({
       demoMode: true,
       message:
-        "Petty Collections ($0.99) preview triggered — add STRIPE_SECRET_KEY to enable live Stripe Checkout.",
+        "Petty Collections ($0.99) preview triggered. Add STRIPE_SECRET_KEY to enable live Stripe Checkout.",
     });
   }
 

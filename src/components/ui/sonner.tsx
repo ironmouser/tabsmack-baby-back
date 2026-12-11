@@ -24,7 +24,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast:
-            "rounded-full px-4 py-2.5 font-sans text-xs font-semibold shadow-lg ring-1 ring-black/10",
+            "rounded-full px-4 py-2.5 font-sans text-[13px] font-semibold shadow-lg ring-1 ring-black/10",
         },
       }}
       {...props}

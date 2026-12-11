@@ -73,14 +73,14 @@ export function PaymentHandlesDrawer({
             <Wallet className="h-4 w-4 text-[#FF4D2E]" />
             YOUR PAYOUT HANDLES
           </DrawerTitle>
-          <DrawerDescription className="text-xs text-[#6B6860]">
+          <DrawerDescription className="text-[13px] text-[#6B6860]">
             Diners tap Venmo, Cash App, or Zelle to pay you directly.
           </DrawerDescription>
         </DrawerHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 px-4 pb-6">
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
               Venmo Username
             </span>
             <input
@@ -94,7 +94,7 @@ export function PaymentHandlesDrawer({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
               Cash App $Cashtag
             </span>
             <input
@@ -108,7 +108,7 @@ export function PaymentHandlesDrawer({
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
               Zelle Phone or Email
             </span>
             <input

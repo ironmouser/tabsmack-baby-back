@@ -130,11 +130,11 @@ export async function sendMagicLinkEmail({
     const htmlBody = `
       <div style="font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif; background:#F7F6F2; padding:32px 16px; color:#141416;">
         <div style="max-width:440px; margin:0 auto; background:#FFFFFF; border-radius:16px; padding:28px; border:1px solid rgba(0,0,0,0.08);">
-          <p style="font-size:12px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#6B6860; margin:0 0 8px;">TABSMACK</p>
+          <p style="font-size:13px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#6B6860; margin:0 0 8px;">TABSMACK</p>
           <h1 style="font-size:20px; font-weight:800; margin:0 0 12px;">One-click sign in</h1>
           <p style="font-size:14px; line-height:1.5; color:#4A4842; margin:0 0 24px;">Click the button below to sign in to your TabSmack account. This link expires in 24 hours.</p>
           <a href="${url}" style="display:inline-block; background:#FF4D2E; color:#FFFFFF; font-weight:700; font-size:14px; text-decoration:none; padding:12px 22px; border-radius:9999px;">Sign in to TabSmack</a>
-          <p style="font-size:12px; color:#6B6860; margin:24px 0 0;">If you didn't request this email, you can safely ignore it.</p>
+          <p style="font-size:13px; color:#6B6860; margin:24px 0 0;">If you didn't request this email, you can safely ignore it.</p>
         </div>
       </div>
     `.trim();

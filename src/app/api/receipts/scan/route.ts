@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
         smackLevel,
       });
     } catch {
-      tableRoast = `Welcome to ${scanned.restaurantName} — time to see who suddenly develops amnesia about that last round.`;
+      tableRoast = `Welcome to ${scanned.restaurantName}. Time to see who suddenly develops amnesia about that last round.`;
     }
 
     const { session } = await getSession();

@@ -138,7 +138,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
             priority
             className="mx-auto h-11 w-auto"
           />
-          <p className="mt-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
+          <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
             SPLIT THE TAB • ROAST THE TABLE
           </p>
         </div>
@@ -158,7 +158,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                   type="button"
                   onClick={handleClearSessionAndRetry}
                   disabled={clearingSession}
-                  className="mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#141416] px-3 py-1.5 text-xs font-semibold text-[#F7F6F2] transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
+                  className="mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#141416] px-3 py-1.5 text-[13px] font-semibold text-[#F7F6F2] transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
                 >
                   {clearingSession ? (
                     <>
@@ -209,8 +209,8 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               <h1 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
                 One Click Login/Sign-up
               </h1>
-              <p className="mt-1 text-xs text-[#6B6860]">
-                New or returning — sign in instantly with zero passwords.
+              <p className="mt-1 text-[13px] text-[#6B6860]">
+                Sign in instantly with zero passwords.
               </p>
             </div>
 
@@ -218,7 +218,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]"
+                  className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]"
                 >
                   Email Address
                 </label>
@@ -256,7 +256,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
 
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-black/[0.08]" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9C988F]">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9C988F]">
                 or
               </span>
               <div className="h-px flex-1 bg-black/[0.08]" />
@@ -325,7 +325,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
           </>
         )}
 
-        <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/[0.06] pt-4 text-xs text-[#6B6860]">
+        <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/[0.06] pt-4 text-[13px] text-[#6B6860]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
           <span>Secure, passwordless authentication</span>
         </div>
