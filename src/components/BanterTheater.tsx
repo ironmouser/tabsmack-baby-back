@@ -576,8 +576,8 @@ export function BanterTheater({
 
   return (
     <>
-      {/* Hybrid Non-Scrolling Inline Preview Card (Tier 2 Raised Interactive Window) */}
-      <section className="elev-2 overflow-hidden rounded-2xl text-[#141416]">
+      {/* Hybrid Non-Scrolling Inline Preview Card (Framed Chat Window) */}
+      <section className="elev-chat overflow-hidden rounded-2xl text-[#141416]">
         {/* iOS Messages-Style Top Chrome Bar */}
         <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] bg-[#F8F8FA] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
