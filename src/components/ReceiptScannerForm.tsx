@@ -445,9 +445,9 @@ export function ReceiptScannerForm({
         <div className="mt-3 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#9C988F]">
           {(
             [
-              { id: "capture", label: "1. Snap" },
-              { id: "review", label: "2. Tip" },
-              { id: "setup", label: "3. Setup" },
+              { id: "capture", label: "1. Snap Receipt" },
+              { id: "review", label: "2. Set Tip" },
+              { id: "setup", label: "3. Add Diners" },
             ] as const
           ).map((item, idx) => (
             <span key={item.id} className="flex items-center gap-2">
