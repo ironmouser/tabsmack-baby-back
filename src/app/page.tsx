@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { getSession } from "@/lib/auth";
 import { getUserGroupsWithMembers } from "@/lib/groups-data";
+import { getUserRecentReceipts } from "@/lib/receipt-data";
 import { HomeWorkspace } from "@/components/HomeWorkspace";
 import { LandingView } from "@/components/LandingView";
 
@@ -29,7 +30,7 @@ export default async function HomePage() {
     );
   }
 
-  const [initialGroups, userRow] = await Promise.all([
+  const [initialGroups, userRow, recentReceipts] = await Promise.all([
     getUserGroupsWithMembers(session.user.id),
     db
       .select({
@@ -40,6 +41,7 @@ export default async function HomePage() {
       .from(users)
       .where(eq(users.id, session.user.id))
       .limit(1),
+    getUserRecentReceipts(session.user.id),
   ]);
 
   const handles = userRow[0] ?? {
@@ -58,6 +60,7 @@ export default async function HomePage() {
         }}
         initialGroups={initialGroups}
         initialHandles={handles}
+        recentReceipts={recentReceipts}
       />
     </main>
   );

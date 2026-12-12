@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { LogOut, Wallet } from "lucide-react";
+import Link from "next/link";
+import NumberFlow from "@number-flow/react";
+import { ArrowRight, LogOut, Receipt, Wallet } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import { ReceiptScannerForm } from "@/components/ReceiptScannerForm";
 import {
@@ -10,6 +12,9 @@ import {
   type PaymentHandlesValue,
 } from "@/components/PaymentHandlesDrawer";
 import type { GroupWithMembers } from "@/lib/groups-data";
+import type { RecentReceiptSummary } from "@/lib/receipt-data";
+
+const CURRENCY_FORMAT = { style: "currency", currency: "USD" } as const;
 
 interface HomeWorkspaceProps {
   user: {
@@ -19,12 +24,14 @@ interface HomeWorkspaceProps {
   };
   initialGroups: GroupWithMembers[];
   initialHandles: PaymentHandlesValue;
+  recentReceipts: RecentReceiptSummary[];
 }
 
 export function HomeWorkspace({
   user,
   initialGroups,
   initialHandles,
+  recentReceipts,
 }: HomeWorkspaceProps) {
   const [handlesOpen, setHandlesOpen] = useState(false);
   const [handles, setHandles] = useState<PaymentHandlesValue>(initialHandles);
@@ -86,6 +93,64 @@ export function HomeWorkspace({
         currentUser={{ id: user.id, name: user.name }}
         initialGroups={initialGroups}
       />
+
+      {recentReceipts.length > 0 && (
+        <section className="rounded-2xl bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+          <div className="flex items-center justify-between">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+              RECENT TABS
+            </span>
+            <span className="text-[12px] font-medium text-[#9C988F]">
+              {recentReceipts.length} recent
+            </span>
+          </div>
+          <div className="mt-2.5 flex flex-col divide-y divide-black/[0.05]">
+            {recentReceipts.map((tab) => {
+              const allSettled =
+                tab.dinerCount > 0 && tab.settledCount >= tab.dinerCount;
+              return (
+                <Link
+                  key={tab.id}
+                  href={`/s/${tab.slug}`}
+                  className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#F7F6F2]/60 active:scale-[0.99]"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F7F6F2] text-[#FF4D2E] ring-1 ring-black/[0.06]">
+                      <Receipt className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-[14px] font-semibold text-[#141416]">
+                        {tab.restaurantName}
+                      </p>
+                      <p className="text-[12px] text-[#6B6860]">
+                        <span
+                          className={
+                            allSettled ? "font-semibold text-[#16A34A]" : ""
+                          }
+                        >
+                          {tab.settledCount}/{tab.dinerCount} settled
+                        </span>
+                        {" • "}
+                        <span>#{tab.slug}</span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#141416]">
+                    <NumberFlow
+                      value={tab.grandTotalCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                    <ArrowRight
+                      className="h-3.5 w-3.5 text-[#9C988F]"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <PaymentHandlesDrawer
         open={handlesOpen}

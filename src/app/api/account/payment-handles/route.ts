@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { getSession } from "@/lib/auth";
+import { resolveRequestUserId } from "@/lib/auth";
 
 const PaymentHandlesSchema = z.object({
   venmoHandle: z.string().trim().max(40).nullable().optional(),
@@ -21,20 +20,8 @@ function normalizeHandle(
   return trimmed.length > 0 ? trimmed : null;
 }
 
-async function resolveUserId(): Promise<number | null> {
-  const { session } = await getSession();
-  if (session) return session.user.id;
-
-  const cookieStore = await cookies();
-  const rawId = cookieStore.get("tabsmack_user_id")?.value;
-  if (rawId && /^\d+$/.test(rawId)) {
-    return Number(rawId);
-  }
-  return null;
-}
-
 export async function GET() {
-  const userId = await resolveUserId();
+  const userId = await resolveRequestUserId();
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -57,7 +44,7 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const userId = await resolveUserId();
+  const userId = await resolveRequestUserId();
   if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }

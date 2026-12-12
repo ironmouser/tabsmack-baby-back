@@ -85,6 +85,8 @@ export function TableSplitView({
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [cheatSheetExpanded, setCheatSheetExpanded] = useState(false);
   const [banterExpanded, setBanterExpanded] = useState(false);
+  const [evenItemsExpanded, setEvenItemsExpanded] = useState(false);
+  const [whoAreYouOpen, setWhoAreYouOpen] = useState(false);
   const [customTipInput, setCustomTipInput] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
@@ -96,6 +98,38 @@ export function TableSplitView({
   const [joinedGroup, setJoinedGroup] = useState(false);
 
   const slug = state.receipt.slug;
+
+  useEffect(() => {
+    if (isHostView) return;
+    try {
+      const saved = window.localStorage.getItem(`tabsmack:diner:${slug}`);
+      const parsedId = saved ? Number(saved) : NaN;
+      if (
+        Number.isInteger(parsedId) &&
+        initialState.diners.some((d) => d.id === parsedId)
+      ) {
+        setActiveDinerId(parsedId);
+        return;
+      }
+    } catch {
+      // ignore storage access issues
+    }
+    if (initialState.diners.length > 0) {
+      setWhoAreYouOpen(true);
+    }
+  }, [isHostView, slug, initialState.diners]);
+
+  function selectActiveDiner(dinerId: number) {
+    setActiveDinerId(dinerId);
+    setWhoAreYouOpen(false);
+    if (!isHostView) {
+      try {
+        window.localStorage.setItem(`tabsmack:diner:${slug}`, String(dinerId));
+      } catch {
+        // ignore storage access issues
+      }
+    }
+  }
 
   useEffect(() => {
     if (collectionsSent) {
@@ -131,7 +165,7 @@ export function TableSplitView({
             toast(`🎤 New table roast dropped`);
           }
         }
-      } else if (sseType === "payment_updated") {
+      } else if (isHostView && sseType === "payment_updated") {
         const changed = next.diners.find((d) => {
           const old = prev.diners.find((p) => p.id === d.id);
           return (
@@ -160,7 +194,7 @@ export function TableSplitView({
       prevStateRef.current = next;
       setState(next);
     },
-    [slug]
+    [slug, isHostView]
   );
 
   useEffect(() => {
@@ -204,7 +238,7 @@ export function TableSplitView({
       if (res.ok) {
         const { diner } = await res.json();
         setNewDinerName("");
-        setActiveDinerId(diner.id);
+        selectActiveDiner(diner.id);
         await refreshState();
       }
     } finally {
@@ -328,6 +362,31 @@ export function TableSplitView({
       });
       if (res.ok) {
         toast.success(`Got Cash ✓ confirmed for ${firstName}`);
+        await refreshState();
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleMarkPaid(
+    dinerId: number,
+    firstName: string,
+    paymentMethod: Exclude<PaymentMethod, null> | null
+  ) {
+    setBusyAction(`mark-paid-${dinerId}`);
+    try {
+      const res = await fetch(`/api/receipts/${slug}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dinerId,
+          paymentMethod: paymentMethod ?? "cash",
+          paymentStatus: "paid",
+        }),
+      });
+      if (res.ok) {
+        toast.success(`${firstName} marked paid`);
         await refreshState();
       }
     } finally {
@@ -572,38 +631,90 @@ export function TableSplitView({
         })}
       </nav>
 
-      {/* ==================== TAB 1: CLAIM & ROAST (PHASES 2 & 3) ==================== */}
-      {activeTab === "claim" && (
-        <>
-          {/* Phase 2 Share Strip (0-cost native SMS + QR) */}
-          <section className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-            <div className="min-w-0">
-              <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-                {isHostView ? "PHASE 2 • SHARE TABLE" : "INVITE OTHERS"}
+      {/* Diner "Who Are You?" Identity Prompt (Non-Host) */}
+      {!isHostView && whoAreYouOpen && (
+        <section className="rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
+                WHO ARE YOU?
               </span>
-              <p className="truncate text-[13px] font-medium text-[#141416]">
-                Send link via Messages or flash QR
+              <p className="mt-0.5 text-[13px] font-medium text-[#F7F6F2]">
+                Tap your name before claiming items or paying
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <a
-                href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
-                onClick={handleSmsShareClick}
-                className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
-              >
-                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Text the Table</span>
-              </a>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {state.diners.map((diner) => (
               <button
+                key={diner.id}
                 type="button"
-                onClick={() => setShareOpen(true)}
-                aria-label="Open Guest QR Drawer"
-                className="flex min-h-[38px] items-center justify-center rounded-xl bg-[#F7F6F2] px-2.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                onClick={() => selectActiveDiner(diner.id)}
+                className="min-h-[38px] rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#141416] active:scale-[0.98] transition-transform"
               >
-                <QrCode className="h-4 w-4" aria-hidden="true" />
+                {diner.firstName}
               </button>
-            </div>
-          </section>
+            ))}
+          </div>
+
+          <form
+            onSubmit={handleJoinDiner}
+            className="mt-3 flex items-center gap-2"
+          >
+            <input
+              type="text"
+              maxLength={32}
+              placeholder="Not listed? Enter your first name..."
+              value={newDinerName}
+              onChange={(e) => setNewDinerName(e.target.value)}
+              className="min-h-[40px] flex-1 rounded-xl bg-white/[0.08] px-3 text-[13px] text-[#F7F6F2] ring-1 ring-white/15 placeholder:text-[#F7F6F2]/45 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={busyAction === "join" || !newDinerName.trim()}
+              className="min-h-[40px] rounded-xl bg-[#FF4D2E] px-3.5 text-[13px] font-bold text-white disabled:opacity-50"
+            >
+              Join
+            </button>
+          </form>
+        </section>
+      )}
+
+      {/* ==================== TAB 1: CLAIM & ROAST ==================== */}
+      {activeTab === "claim" && (
+        <>
+          {/* Share Strip (Host Only — diners still have the QR icon in header) */}
+          {isHostView && (
+            <section className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+              <div className="min-w-0">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+                  SHARE TABLE
+                </span>
+                <p className="truncate text-[13px] font-medium text-[#141416]">
+                  Send link via Messages or flash QR
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <a
+                  href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
+                  onClick={handleSmsShareClick}
+                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Text the Table</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  aria-label="Open Guest QR Drawer"
+                  className="flex min-h-[38px] items-center justify-center rounded-xl bg-[#F7F6F2] px-2.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </section>
+          )}
 
           {/* Pinned Dark Banter Theater (#141416) */}
           <section
@@ -701,7 +812,7 @@ export function TableSplitView({
                   <button
                     key={diner.id}
                     type="button"
-                    onClick={() => setActiveDinerId(diner.id)}
+                    onClick={() => selectActiveDiner(diner.id)}
                     className={`flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                       isSelected
                         ? "bg-[#141416] text-white shadow-xs"
@@ -777,8 +888,27 @@ export function TableSplitView({
                 </div>
               )}
 
+            {/* Even Split Summary Banner or Itemized Rows */}
+            {state.receipt.splitMode === "even" && (
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#F7F6F2] px-3.5 py-2.5 ring-1 ring-black/[0.06]">
+                <span className="text-[13px] font-medium text-[#141416]">
+                  Split evenly across {state.diners.length} diners
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setEvenItemsExpanded((v) => !v)}
+                  className="shrink-0 text-[12px] font-semibold text-[#FF4D2E] hover:underline"
+                >
+                  {evenItemsExpanded
+                    ? "Hide items"
+                    : `View items (${state.items.length})`}
+                </button>
+              </div>
+            )}
+
             {/* 2-Line Receipt Item Rows */}
-            <div className="mt-2 flex flex-col divide-y divide-black/[0.05]">
+            {(state.receipt.splitMode !== "even" || evenItemsExpanded) && (
+              <div className="mt-2 flex flex-col divide-y divide-black/[0.05]">
               {state.items.map((item) => {
                 const isClaimedByActive =
                   item.claimedByDinerIds.includes(activeDinerId);
@@ -875,7 +1005,8 @@ export function TableSplitView({
                   </div>
                 );
               })}
-            </div>
+              </div>
+            )}
 
             {/* Receipt Totals */}
             <div className="mt-2 space-y-1.5 border-t border-black/[0.08] pt-3 text-[13px] text-[#6B6860]">
@@ -899,17 +1030,31 @@ export function TableSplitView({
                 </div>
               )}
               <div className="flex justify-between tabular-nums">
-                <span>Tax &amp; Fees</span>
+                <span>Tax</span>
                 <NumberFlow
-                  value={
-                    (state.receipt.taxCents + state.receipt.surchargeCents) /
-                    100
-                  }
+                  value={state.receipt.taxCents / 100}
                   format={CURRENCY_FORMAT}
                 />
               </div>
+              {state.receipt.surchargeCents > 0 && (
+                <div className="flex justify-between tabular-nums">
+                  <span>
+                    {state.receipt.hasAutoGratuity
+                      ? `Automatic gratuities (${state.split.autoGratuityPercent}%)`
+                      : "Service & Fees"}
+                  </span>
+                  <NumberFlow
+                    value={state.receipt.surchargeCents / 100}
+                    format={CURRENCY_FORMAT}
+                  />
+                </div>
+              )}
               <div className="flex justify-between tabular-nums">
-                <span>Tip ({state.receipt.tipPercent}%)</span>
+                <span>
+                  {state.receipt.hasAutoGratuity
+                    ? "Extra Tip"
+                    : `Tip (${state.receipt.tipPercent}%)`}
+                </span>
                 <NumberFlow
                   value={state.split.tipCents / 100}
                   format={CURRENCY_FORMAT}
@@ -926,13 +1071,23 @@ export function TableSplitView({
             </div>
           </section>
 
-          {/* Proceed to Settle CTA */}
+          {/* Proceed to Settle CTA with Live Running Share */}
           <button
             type="button"
             onClick={() => setActiveTab("settle")}
             className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
           >
-            <span>Proceed to Settle Up</span>
+            <span>
+              Proceed to Settle Up
+              {activeBreakdown ? " (" : ""}
+              {activeBreakdown && (
+                <NumberFlow
+                  value={activeBreakdown.totalWithTipCents / 100}
+                  format={CURRENCY_FORMAT}
+                />
+              )}
+              {activeBreakdown ? ")" : ""}
+            </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
 
@@ -1073,7 +1228,7 @@ export function TableSplitView({
           )}
 
           {/* Host Cash Confirmations ("Got Cash ✓") */}
-          {pendingCashDiners.length > 0 && (
+          {isHostView && pendingCashDiners.length > 0 && (
             <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
               <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                 CASH HANDOFFS TO CONFIRM
@@ -1506,16 +1661,37 @@ export function TableSplitView({
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        disabled={busyAction === `collections-${diner.dinerId}`}
-                        onClick={() => handleTriggerCollections(diner.dinerId)}
-                        className="min-h-[40px] shrink-0 rounded-xl bg-[#FF4D2E] px-3 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
-                      >
-                        {busyAction === `collections-${diner.dinerId}`
-                          ? "Opening..."
-                          : "$0.99 Petty Collections"}
-                      </button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={busyAction === `mark-paid-${diner.dinerId}`}
+                          onClick={() =>
+                            handleMarkPaid(
+                              diner.dinerId,
+                              diner.firstName,
+                              diner.paymentMethod
+                            )
+                          }
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                        >
+                          <Check className="h-3.5 w-3.5 stroke-[3]" />
+                          <span>
+                            {busyAction === `mark-paid-${diner.dinerId}`
+                              ? "Saving..."
+                              : "Paid"}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyAction === `collections-${diner.dinerId}`}
+                          onClick={() => handleTriggerCollections(diner.dinerId)}
+                          className="min-h-[40px] rounded-xl bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                        >
+                          {busyAction === `collections-${diner.dinerId}`
+                            ? "Opening..."
+                            : "$0.99 Collections"}
+                        </button>
+                      </div>
                     </div>
                   ))
                 )}

@@ -4,13 +4,16 @@ import { useState, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeft,
   ArrowRight,
   Camera,
   Check,
   Loader2,
+  Pencil,
   Plus,
   Receipt,
   Sparkles,
+  Trash2,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
@@ -118,6 +121,10 @@ export function ReceiptScannerForm({
 
   const [tipPercent, setTipPercent] = useState<number>(20);
   const [editingTip, setEditingTip] = useState(false);
+  const [editingItems, setEditingItems] = useState(false);
+  const [itemsModified, setItemsModified] = useState(false);
+  const [newItemName, setNewItemName] = useState("");
+  const [newItemDollars, setNewItemDollars] = useState("");
   const [splitMode, setSplitMode] = useState<SplitMode>("itemized");
   const [smackLevel, setSmackLevel] = useState<number>(2);
   const [selectedCrew, setSelectedCrew] = useState<string[]>(() => {
@@ -367,6 +374,14 @@ export function ReceiptScannerForm({
           splitMode,
           smackLevel,
           ...(selectedGroup ? { groupName: selectedGroup.name } : {}),
+          ...(itemsModified
+            ? {
+                items: scanned.items.map((item) => ({
+                  name: item.name,
+                  priceCents: item.priceCents,
+                })),
+              }
+            : {}),
         }),
       });
 
@@ -402,7 +417,7 @@ export function ReceiptScannerForm({
       }
 
       toast.success("Table is live! Share the link with your crew.");
-      router.push(`/s/${scanned.slug}?host=1&share=1`);
+      router.push(`/s/${scanned.slug}?share=1`);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to launch split.";
@@ -412,11 +427,64 @@ export function ReceiptScannerForm({
     }
   }
 
+  function updateScannedItems(
+    updater: (
+      items: ScannedReceiptResponse["items"]
+    ) => ScannedReceiptResponse["items"]
+  ) {
+    setScanned((prev) => {
+      if (!prev) return prev;
+      const nextItems = updater(prev.items);
+      const nextSubtotal = nextItems.reduce((sum, i) => sum + i.priceCents, 0);
+      return {
+        ...prev,
+        items: nextItems,
+        receipt: {
+          ...prev.receipt,
+          subtotalCents: nextSubtotal,
+        },
+      };
+    });
+    setItemsModified(true);
+  }
+
+  function handleAddMissingItem(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = newItemName.trim();
+    const dollars = Number(newItemDollars);
+    if (!trimmed || !Number.isFinite(dollars) || dollars < 0) return;
+    const priceCents = Math.round(dollars * 100);
+    updateScannedItems((items) => [
+      ...items,
+      { id: -Date.now(), name: trimmed, priceCents },
+    ]);
+    setNewItemName("");
+    setNewItemDollars("");
+  }
+
+  function handleRetakePhoto() {
+    setScanned(null);
+    setEditingItems(false);
+    setItemsModified(false);
+    setError(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    setStep("capture");
+  }
+
+  const reviewNetFoodCents = scanned
+    ? Math.max(0, scanned.receipt.subtotalCents - scanned.receipt.discountCents)
+    : 0;
+  const reviewAutoGratPct =
+    scanned && scanned.receipt.hasAutoGratuity && reviewNetFoodCents > 0
+      ? Math.round((scanned.receipt.surchargeCents / reviewNetFoodCents) * 100)
+      : 0;
   const reviewTipCents = scanned
-    ? Math.round((scanned.receipt.subtotalCents * tipPercent) / 100)
+    ? Math.round((reviewNetFoodCents * tipPercent) / 100)
     : 0;
   const reviewGrandTotalCents = scanned
-    ? Math.max(0, scanned.receipt.subtotalCents - scanned.receipt.discountCents) +
+    ? reviewNetFoodCents +
       scanned.receipt.taxCents +
       scanned.receipt.surchargeCents +
       reviewTipCents
@@ -552,33 +620,124 @@ export function ReceiptScannerForm({
 
             {/* Scanned Receipt Summary Card */}
             <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <div className="flex items-center justify-between border-b border-black/[0.08] pb-2.5">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                  {scanned.receipt.restaurantName} &bull; SCANNED ITEMS
+              <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
+                <span className="truncate text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                  {scanned.receipt.restaurantName} &bull; {scanned.items.length} ITEMS
                 </span>
-                <span className="text-[12px] font-semibold text-[#9C988F]">
-                  {scanned.items.length} items
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setEditingItems((v) => !v)}
+                  className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98]"
+                >
+                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                  <span>{editingItems ? "Done" : "Edit Items"}</span>
+                </button>
               </div>
 
-              <div className="mt-2 flex max-h-56 flex-col divide-y divide-black/[0.05] overflow-y-auto">
-                {scanned.items.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-3 py-2.5 text-[14px]"
-                  >
-                    <span className="truncate font-medium text-[#141416]">
-                      {item.name}
-                    </span>
-                    <span className="shrink-0 font-medium tabular-nums text-[#141416]">
-                      <NumberFlow
-                        value={item.priceCents / 100}
-                        format={CURRENCY_FORMAT}
+              <div className="mt-2 flex max-h-60 flex-col divide-y divide-black/[0.05] overflow-y-auto">
+                {scanned.items.map((item) =>
+                  editingItems ? (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-2 py-2"
+                    >
+                      <input
+                        type="text"
+                        maxLength={80}
+                        value={item.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          updateScannedItems((items) =>
+                            items.map((x) =>
+                              x.id === item.id ? { ...x, name: val } : x
+                            )
+                          );
+                        }}
+                        className="min-h-[36px] min-w-0 flex-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[13px] text-[#141416] ring-1 ring-black/[0.08] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
                       />
-                    </span>
-                  </div>
-                ))}
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        inputMode="decimal"
+                        defaultValue={(item.priceCents / 100).toFixed(2)}
+                        onBlur={(e) => {
+                          const parsed = Number(e.target.value);
+                          if (Number.isFinite(parsed) && parsed >= 0) {
+                            const cents = Math.round(parsed * 100);
+                            updateScannedItems((items) =>
+                              items.map((x) =>
+                                x.id === item.id ? { ...x, priceCents: cents } : x
+                              )
+                            );
+                          }
+                        }}
+                        className="min-h-[36px] w-20 rounded-lg bg-[#F7F6F2] px-2 text-right text-[13px] tabular-nums text-[#141416] ring-1 ring-black/[0.08] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={scanned.items.length <= 1}
+                        onClick={() =>
+                          updateScannedItems((items) =>
+                            items.filter((x) => x.id !== item.id)
+                          )
+                        }
+                        aria-label={`Remove ${item.name}`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#9C988F] hover:text-[#FF4D2E] disabled:opacity-30"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 py-2.5 text-[14px]"
+                    >
+                      <span className="truncate font-medium text-[#141416]">
+                        {item.name}
+                      </span>
+                      <span className="shrink-0 font-medium tabular-nums text-[#141416]">
+                        <NumberFlow
+                          value={item.priceCents / 100}
+                          format={CURRENCY_FORMAT}
+                        />
+                      </span>
+                    </div>
+                  )
+                )}
               </div>
+
+              {editingItems && (
+                <form
+                  onSubmit={handleAddMissingItem}
+                  className="mt-2 flex items-center gap-2 border-t border-black/[0.06] pt-2.5"
+                >
+                  <input
+                    type="text"
+                    maxLength={80}
+                    placeholder="Add missing item..."
+                    value={newItemName}
+                    onChange={(e) => setNewItemName(e.target.value)}
+                    className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                  />
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={newItemDollars}
+                    onChange={(e) => setNewItemDollars(e.target.value)}
+                    className="min-h-[38px] w-20 rounded-lg bg-[#F7F6F2] px-2 text-right text-[13px] tabular-nums text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    className="min-h-[38px] rounded-lg bg-[#141416] px-3 text-[12px] font-semibold text-white"
+                  >
+                    Add
+                  </button>
+                </form>
+              )}
 
               <div className="mt-2 space-y-1.5 border-t border-black/[0.08] pt-3 text-[13px] text-[#6B6860]">
                 <div className="flex justify-between tabular-nums">
@@ -601,18 +760,31 @@ export function ReceiptScannerForm({
                   </div>
                 )}
                 <div className="flex justify-between tabular-nums">
-                  <span>Tax &amp; Fees</span>
+                  <span>Tax</span>
                   <NumberFlow
-                    value={
-                      (scanned.receipt.taxCents +
-                        scanned.receipt.surchargeCents) /
-                      100
-                    }
+                    value={scanned.receipt.taxCents / 100}
                     format={CURRENCY_FORMAT}
                   />
                 </div>
+                {scanned.receipt.surchargeCents > 0 && (
+                  <div className="flex justify-between tabular-nums">
+                    <span>
+                      {scanned.receipt.hasAutoGratuity
+                        ? `Automatic gratuities (${reviewAutoGratPct}%)`
+                        : "Service & Fees"}
+                    </span>
+                    <NumberFlow
+                      value={scanned.receipt.surchargeCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                  </div>
+                )}
                 <div className="flex justify-between tabular-nums">
-                  <span>Tip ({tipPercent}%)</span>
+                  <span>
+                    {scanned.receipt.hasAutoGratuity
+                      ? `Extra Tip (${tipPercent}%)`
+                      : `Tip (${tipPercent}%)`}
+                  </span>
                   <NumberFlow
                     value={reviewTipCents / 100}
                     format={CURRENCY_FORMAT}
@@ -665,11 +837,23 @@ export function ReceiptScannerForm({
 
             <button
               type="button"
-              onClick={() => setStep("setup")}
+              onClick={() => {
+                setEditingItems(false);
+                setStep("setup");
+              }}
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] active:scale-[0.98] transition-transform duration-150"
             >
               <span>Confirm Tip &amp; Add Diners</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRetakePhoto}
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Retake Photo</span>
             </button>
           </motion.div>
         )}
@@ -1048,6 +1232,16 @@ export function ReceiptScannerForm({
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              disabled={isLaunching}
+              onClick={() => setStep("review")}
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] disabled:opacity-50 transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Back to Tip &amp; Items</span>
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1071,12 +1265,24 @@ export function ReceiptScannerForm({
               </span>
             </div>
           </div>
-          <a
-            href="#rideshare-ad"
-            className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.12] active:scale-[0.98] transition-transform duration-150"
-          >
-            Book Now
-          </a>
+          {process.env.NEXT_PUBLIC_OFFER_RIDESHARE_URL?.trim() ? (
+            <a
+              href={process.env.NEXT_PUBLIC_OFFER_RIDESHARE_URL.trim()}
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.12] active:scale-[0.98] transition-transform duration-150"
+            >
+              Book Now
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => toast("Rideshare partner link coming soon")}
+              className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-[#6B6860] ring-1 ring-black/[0.12] active:scale-[0.98] transition-transform duration-150"
+            >
+              Book Now
+            </button>
+          )}
         </div>
       </aside>
     </>

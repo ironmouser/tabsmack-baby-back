@@ -9,6 +9,7 @@ import {
   banterEvents,
 } from "@/db/schema";
 import { generateCashRoast } from "@/lib/receipt-ocr";
+import { resolveRequestUserId } from "@/lib/auth";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const UpdatePaymentSchema = z.object({
@@ -68,6 +69,19 @@ export async function POST(
         ? "paid"
         : "pending"
       : diner.paymentStatus);
+
+  if (
+    parsed.data.paymentStatus === "paid" &&
+    nextMethod !== "card"
+  ) {
+    const callerUserId = await resolveRequestUserId();
+    if (callerUserId === null || callerUserId !== receipt.ownerId) {
+      return NextResponse.json(
+        { error: "Only the host can mark non-card payments as paid" },
+        { status: 403 }
+      );
+    }
+  }
 
   let updatedCashCount = 1;
 

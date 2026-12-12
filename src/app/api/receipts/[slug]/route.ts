@@ -10,13 +10,23 @@ import {
 } from "@/db/schema";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { generateTableRoast } from "@/lib/receipt-ocr";
+import { resolveRequestUserId } from "@/lib/auth";
 import { publishTableEvent } from "@/lib/sse-bus";
+
+const PatchItemSchema = z.object({
+  name: z.string().trim().min(1).max(80),
+  priceCents: z.number().int().min(0).max(10_000_000),
+});
 
 const PatchReceiptSchema = z.object({
   tipPercent: z.number().int().min(0).max(100).optional(),
   splitMode: z.enum(["itemized", "even"]).optional(),
   smackLevel: z.number().int().min(1).max(4).optional(),
   groupName: z.string().trim().min(1).max(60).optional(),
+  items: z.array(PatchItemSchema).min(1).max(200).optional(),
+  taxCents: z.number().int().min(0).max(10_000_000).optional(),
+  surchargeCents: z.number().int().min(0).max(10_000_000).optional(),
+  discountCents: z.number().int().min(0).max(10_000_000).optional(),
 });
 
 export async function GET(
@@ -58,7 +68,32 @@ export async function PATCH(
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
   }
 
-  const { tipPercent, splitMode, smackLevel, groupName } = parsed.data;
+  const {
+    tipPercent,
+    splitMode,
+    smackLevel,
+    groupName,
+    items: editedItems,
+    taxCents,
+    surchargeCents,
+    discountCents,
+  } = parsed.data;
+
+  const isEditingLinesOrTotals =
+    editedItems !== undefined ||
+    taxCents !== undefined ||
+    surchargeCents !== undefined ||
+    discountCents !== undefined;
+
+  if (isEditingLinesOrTotals) {
+    const callerUserId = await resolveRequestUserId();
+    if (callerUserId === null || callerUserId !== receipt.ownerId) {
+      return NextResponse.json(
+        { error: "Only the host can edit receipt items or totals" },
+        { status: 403 }
+      );
+    }
+  }
 
   let nextGroupId = receipt.groupId;
   if (groupName) {
@@ -89,15 +124,40 @@ export async function PATCH(
     (splitMode !== undefined && splitMode !== receipt.splitMode) ||
     (smackLevel !== undefined && smackLevel !== receipt.smackLevel);
 
-  await db
-    .update(receipts)
-    .set({
-      tipPercent: nextTipPercent,
-      splitMode: nextSplitMode,
-      smackLevel: nextSmackLevel,
-      groupId: nextGroupId,
-    })
-    .where(eq(receipts.id, receipt.id));
+  const nextSubtotalCents = editedItems
+    ? editedItems.reduce((sum, item) => sum + item.priceCents, 0)
+    : receipt.subtotalCents;
+  const nextTaxCents = taxCents ?? receipt.taxCents;
+  const nextSurchargeCents = surchargeCents ?? receipt.surchargeCents;
+  const nextDiscountCents = discountCents ?? receipt.discountCents;
+
+  await db.transaction(async (tx) => {
+    if (editedItems) {
+      await tx.delete(lineItems).where(eq(lineItems.receiptId, receipt.id));
+      await tx.insert(lineItems).values(
+        editedItems.map((item) => ({
+          receiptId: receipt.id,
+          name: item.name,
+          priceCents: item.priceCents,
+          isSharedEvenly: false,
+        }))
+      );
+    }
+
+    await tx
+      .update(receipts)
+      .set({
+        subtotalCents: nextSubtotalCents,
+        taxCents: nextTaxCents,
+        surchargeCents: nextSurchargeCents,
+        discountCents: nextDiscountCents,
+        tipPercent: nextTipPercent,
+        splitMode: nextSplitMode,
+        smackLevel: nextSmackLevel,
+        groupId: nextGroupId,
+      })
+      .where(eq(receipts.id, receipt.id));
+  });
 
   if (roastNeedsRegen) {
     const items = await db
@@ -114,7 +174,7 @@ export async function PATCH(
           name: i.name,
           priceCents: i.priceCents,
         })),
-        subtotalCents: receipt.subtotalCents,
+        subtotalCents: nextSubtotalCents,
         splitMode: nextSplitMode,
         smackLevel: nextSmackLevel,
       });

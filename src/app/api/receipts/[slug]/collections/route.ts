@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { z } from "zod";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
+import { resolveRequestUserId } from "@/lib/auth";
 
 const CollectionsSchema = z.object({
   dinerId: z.number().int().positive(),
@@ -22,9 +23,19 @@ export async function POST(
     );
   }
 
-  const state = await getReceiptStateBySlug(slug);
+  const [state, callerUserId] = await Promise.all([
+    getReceiptStateBySlug(slug),
+    resolveRequestUserId(),
+  ]);
   if (!state) {
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
+  }
+
+  if (callerUserId === null || callerUserId !== state.receipt.ownerId) {
+    return NextResponse.json(
+      { error: "Only the host can send Petty Collections" },
+      { status: 403 }
+    );
   }
 
   const diner = state.split.diners.find(

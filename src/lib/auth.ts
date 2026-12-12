@@ -480,3 +480,19 @@ export async function signInDevTestUser(): Promise<
     return { ok: true as const, user: toAuthUser(updated) };
   });
 }
+
+/**
+ * Resolves the caller's user ID from the verified JWT session or, for guest hosts,
+ * the `tabsmack_user_id` HTTP-only cookie set when scanning a receipt.
+ */
+export async function resolveRequestUserId(): Promise<number | null> {
+  const { session } = await getSession();
+  if (session) return session.user.id;
+
+  const cookieStore = await cookies();
+  const rawId = cookieStore.get("tabsmack_user_id")?.value;
+  if (rawId && /^\d+$/.test(rawId)) {
+    return Number(rawId);
+  }
+  return null;
+}

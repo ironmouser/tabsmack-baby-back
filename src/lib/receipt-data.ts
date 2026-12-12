@@ -64,6 +64,7 @@ export interface HydratedReceiptState {
   receipt: {
     id: number;
     slug: string;
+    ownerId: number;
     restaurantName: string;
     subtotalCents: number;
     taxCents: number;
@@ -190,6 +191,7 @@ export async function getReceiptStateBySlug(
     receipt: {
       id: receipt.id,
       slug: receipt.slug,
+      ownerId: receipt.ownerId,
       restaurantName: receipt.restaurantName,
       subtotalCents: receipt.subtotalCents,
       taxCents: receipt.taxCents,
@@ -223,4 +225,84 @@ export async function getReceiptStateBySlug(
       zelleContact: ownerHandles?.zelleContact ?? null,
     },
   };
+}
+
+export interface RecentReceiptSummary {
+  id: number;
+  slug: string;
+  restaurantName: string;
+  status: "open" | "settled";
+  dinerCount: number;
+  settledCount: number;
+  grandTotalCents: number;
+  createdAt: string;
+}
+
+/**
+ * Loads the authenticated host's recent tabs with diner settlement counts.
+ */
+export async function getUserRecentReceipts(
+  ownerId: number,
+  limitCount = 6
+): Promise<RecentReceiptSummary[]> {
+  const rows = await db
+    .select({
+      id: receipts.id,
+      slug: receipts.slug,
+      restaurantName: receipts.restaurantName,
+      subtotalCents: receipts.subtotalCents,
+      taxCents: receipts.taxCents,
+      surchargeCents: receipts.surchargeCents,
+      discountCents: receipts.discountCents,
+      tipPercent: receipts.tipPercent,
+      hasAutoGratuity: receipts.hasAutoGratuity,
+      status: receipts.status,
+      createdAt: receipts.createdAt,
+    })
+    .from(receipts)
+    .where(eq(receipts.ownerId, ownerId))
+    .orderBy(desc(receipts.id))
+    .limit(limitCount);
+
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const receiptIds = rows.map((r) => r.id);
+  const dinerRows = await db
+    .select({
+      receiptId: receiptDiners.receiptId,
+      paymentStatus: receiptDiners.paymentStatus,
+    })
+    .from(receiptDiners)
+    .where(inArray(receiptDiners.receiptId, receiptIds));
+
+  const countsByReceipt = new Map<number, { total: number; settled: number }>();
+  for (const d of dinerRows) {
+    const entry = countsByReceipt.get(d.receiptId) ?? { total: 0, settled: 0 };
+    entry.total += 1;
+    if (d.paymentStatus === "paid") {
+      entry.settled += 1;
+    }
+    countsByReceipt.set(d.receiptId, entry);
+  }
+
+  return rows.map((r) => {
+    const netFood = Math.max(0, r.subtotalCents - r.discountCents);
+    const tip = r.hasAutoGratuity
+      ? 0
+      : Math.round((netFood * r.tipPercent) / 100);
+    const grandTotalCents = netFood + r.taxCents + r.surchargeCents + tip;
+    const counts = countsByReceipt.get(r.id) ?? { total: 0, settled: 0 };
+    return {
+      id: r.id,
+      slug: r.slug,
+      restaurantName: r.restaurantName,
+      status: r.status,
+      dinerCount: counts.total,
+      settledCount: counts.settled,
+      grandTotalCents,
+      createdAt: r.createdAt.toISOString(),
+    };
+  });
 }
