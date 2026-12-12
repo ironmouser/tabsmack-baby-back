@@ -1,74 +1,68 @@
 "use client";
 
-import { ArrowRight, Car, CreditCard } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Car, CreditCard, Utensils } from "lucide-react";
 import { toast } from "sonner";
+import type { ContextualOffer } from "@/config/offers";
 
 interface PostSettlementCardProps {
   receiptId: number;
-  grandTotalCents: number;
-  isHostView: boolean;
+  offer: ContextualOffer;
 }
 
 export function PostSettlementCard({
   receiptId,
-  grandTotalCents,
-  isHostView,
+  offer,
 }: PostSettlementCardProps) {
-  const isHighTabOrHost = grandTotalCents >= 15000 || isHostView;
-  const cardType = isHighTabOrHost ? "dining_rewards" : "rideshare";
-  const totalFormatted = `$${(grandTotalCents / 100).toFixed(2)}`;
-
-  const href = isHighTabOrHost
-    ? process.env.NEXT_PUBLIC_OFFER_DINING_CARD_URL?.trim() || null
-    : process.env.NEXT_PUBLIC_OFFER_RIDESHARE_URL?.trim() || null;
-
   function trackClick() {
     void fetch("/api/analytics/affiliate-click", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       keepalive: true,
-      body: JSON.stringify({ receiptId, cardType }),
+      body: JSON.stringify({ receiptId, cardType: offer.category }),
     }).catch(() => {
       // Non-blocking analytics
     });
   }
 
+  const Icon =
+    offer.category === "rideshare"
+      ? Car
+      : offer.category === "cuisine_perk"
+        ? Utensils
+        : CreditCard;
+
   return (
-    <section className="relative rounded-2xl bg-[#EFECE5] p-4 ring-1 ring-black/[0.06]">
-      <span className="absolute top-3 right-3 rounded-full bg-white/80 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
-        Partner
+    <section className="relative rounded-2xl bg-[#F2F0EA] p-4 ring-1 ring-black/[0.06]">
+      <span className="absolute top-3 right-3 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6B6860] ring-1 ring-black/[0.06]">
+        Partner Offer
       </span>
 
-      <div className="flex items-start gap-3 pr-14">
+      <div className="flex items-start gap-3 pr-24">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#FF4D2E] ring-1 ring-black/[0.06]">
-          {isHighTabOrHost ? (
-            <CreditCard className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Car className="h-4 w-4" aria-hidden="true" />
-          )}
+          <Icon className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <p className="text-[13px] font-bold leading-snug text-[#141416]">
-            {isHighTabOrHost
-              ? `You just split a ${totalFormatted} tab. Earn 4x points on dining next time.`
-              : "Ready to head out? Grab a ride from here."}
+            {offer.title}
+          </p>
+          <p className="mt-0.5 text-[12px] leading-snug text-[#6B6860]">
+            {offer.description}
           </p>
         </div>
       </div>
 
-      <div className="mt-3">
-        {href ? (
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        {offer.href ? (
           <a
-            href={href}
+            href={offer.href}
             target="_blank"
             rel="sponsored noopener noreferrer"
             onClick={trackClick}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-[12px] font-bold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-4 text-[12px] font-bold text-[#141416] shadow-[0_1px_4px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
           >
-            <span>
-              {isHighTabOrHost ? "See Top Dining Cards" : "Open Uber / Lyft"}
-            </span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{offer.ctaLabel}</span>
+            <ArrowRight className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
           </a>
         ) : (
           <button
@@ -77,14 +71,19 @@ export function PostSettlementCard({
               trackClick();
               toast("Partner offer link coming soon");
             }}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-white px-3.5 text-[12px] font-bold text-[#6B6860] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-4 text-[12px] font-bold text-[#6B6860] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
           >
-            <span>
-              {isHighTabOrHost ? "See Top Dining Cards" : "Open Uber / Lyft"}
-            </span>
+            <span>{offer.ctaLabel}</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
+
+        <Link
+          href="/privacy#affiliate-disclosure"
+          className="text-[11px] font-medium text-[#9C988F] underline-offset-2 hover:text-[#6B6860] hover:underline"
+        >
+          Sponsored • Disclosure
+        </Link>
       </div>
     </section>
   );

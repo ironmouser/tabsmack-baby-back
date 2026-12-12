@@ -1836,16 +1836,13 @@ export function TableSplitView({
             </section>
           )}
 
-          {/* Post-Settlement Contextual Affiliate Card (Free tables only, after payment selection) */}
-          {state.receipt.tier === "free" &&
-            activeBreakdown &&
-            activeBreakdown.paymentMethod !== null && (
-              <PostSettlementCard
-                receiptId={state.receipt.id}
-                grandTotalCents={state.split.grandTotalCents}
-                isHostView={isHostView}
-              />
-            )}
+          {/* Post-Settlement Contextual Affiliate Card (Free tables only) */}
+          {state.receipt.tier === "free" && (
+            <PostSettlementCard
+              receiptId={state.receipt.id}
+              offer={state.offer}
+            />
+          )}
         </>
       )}
 
@@ -2059,6 +2056,14 @@ export function TableSplitView({
               </form>
             )}
           </section>
+
+          {/* Post-Settlement Contextual Affiliate Card on Summary Tab (Free tables only) */}
+          {state.receipt.tier === "free" && (
+            <PostSettlementCard
+              receiptId={state.receipt.id}
+              offer={state.offer}
+            />
+          )}
         </>
       )}
 

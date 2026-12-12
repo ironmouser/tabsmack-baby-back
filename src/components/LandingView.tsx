@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ArrowRight, Camera, QrCode, Wallet } from "lucide-react";
 import { LoginCard } from "@/components/LoginCard";
 import { ReceiptScannerForm } from "@/components/ReceiptScannerForm";
@@ -117,6 +118,24 @@ export function LandingView({ isDev }: LandingViewProps) {
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
+
+      {/* Legal & FTC Affiliate Disclosure Footer (Required by Affiliate Networks) */}
+      <footer className="border-t border-black/[0.06] pt-3 text-center text-[11px] font-medium text-[#9C988F]">
+        <Link href="/privacy" className="hover:text-[#6B6860] hover:underline">
+          Privacy
+        </Link>
+        {" • "}
+        <Link href="/terms" className="hover:text-[#6B6860] hover:underline">
+          Terms
+        </Link>
+        {" • "}
+        <Link
+          href="/privacy#affiliate-disclosure"
+          className="hover:text-[#6B6860] hover:underline"
+        >
+          Partner Disclosure
+        </Link>
+      </footer>
     </div>
   );
 }

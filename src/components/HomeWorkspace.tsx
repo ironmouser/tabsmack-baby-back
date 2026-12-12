@@ -158,6 +158,23 @@ export function HomeWorkspace({
         initialHandles={handles}
         onSaved={setHandles}
       />
+
+      <footer className="pt-2 text-center text-[11px] font-medium text-[#9C988F]">
+        <Link href="/privacy" className="hover:text-[#6B6860] hover:underline">
+          Privacy
+        </Link>
+        {" • "}
+        <Link href="/terms" className="hover:text-[#6B6860] hover:underline">
+          Terms
+        </Link>
+        {" • "}
+        <Link
+          href="/privacy#affiliate-disclosure"
+          className="hover:text-[#6B6860] hover:underline"
+        >
+          Partner Disclosure
+        </Link>
+      </footer>
     </div>
   );
 }

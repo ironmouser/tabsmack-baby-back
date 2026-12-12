@@ -44,6 +44,16 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable}>
+      <head>
+        <meta
+          name="impact-site-verification"
+          content="dfb8d387-ddb1-4b71-973c-50198a409e9a"
+          {...({ value: "dfb8d387-ddb1-4b71-973c-50198a409e9a" } as Record<
+            string,
+            string
+          >)}
+        />
+      </head>
       <body
         suppressHydrationWarning
         className="min-h-dvh bg-[#F7F6F2] font-sans text-[#141416] antialiased"

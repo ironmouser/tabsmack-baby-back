@@ -5,7 +5,7 @@ import { affiliateClicks } from "@/db/schema";
 
 const AffiliateClickSchema = z.object({
   receiptId: z.number().int().positive(),
-  cardType: z.enum(["dining_rewards", "rideshare"]),
+  cardType: z.enum(["dining_rewards", "rideshare", "cuisine_perk"]),
 });
 
 export async function POST(req: NextRequest) {

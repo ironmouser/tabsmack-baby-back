@@ -192,6 +192,7 @@ export async function getReceiptStateBySlug(
     cuisine: receipt.cuisine,
     hasAlcohol: receipt.hasAlcohol,
     ticketSize: receipt.ticketSize,
+    grandTotalCents: split.grandTotalCents,
   });
 
   return {
