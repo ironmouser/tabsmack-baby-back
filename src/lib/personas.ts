@@ -13,7 +13,7 @@ export const ROAST_PERSONAS: RoastPersonaMeta[] = [
     id: "east_coast",
     name: "The East Coast Rant",
     tagline: "Fast, raspy, zero patience for cheapskates.",
-    previewAudioUrl: "/previews/east_coast.mp3",
+    previewAudioUrl: "/previews/east_coast.mp3?v=2",
     previewScript:
       "Oh, so Dave had four margaritas and suddenly forgot how basic math works? Unbelievable!",
   },
