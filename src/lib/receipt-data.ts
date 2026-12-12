@@ -34,6 +34,7 @@ export interface HydratedDiner {
   firstName: string;
   paymentMethod: PaymentMethod;
   paymentStatus: "unpaid" | "pending" | "paid";
+  tipPercentOverride: number | null;
   clapBackUsed: boolean;
   isMainUser: boolean;
   collectionsNotifiedAt: string | null;
@@ -157,6 +158,7 @@ export async function getReceiptStateBySlug(
     firstName: diner.firstName,
     paymentMethod: diner.paymentMethod,
     paymentStatus: diner.paymentStatus,
+    tipPercentOverride: diner.tipPercentOverride ?? null,
     clapBackUsed: diner.clapBackUsed,
     isMainUser: idx === 0,
     collectionsNotifiedAt: diner.collectionsNotifiedAt

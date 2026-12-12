@@ -29,6 +29,13 @@
       "when": 1797002585311,
       "tag": "0003_chief_stranger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797044250738,
+      "tag": "0004_wet_whistler",
+      "breakpoints": true
     }
   ]
 }

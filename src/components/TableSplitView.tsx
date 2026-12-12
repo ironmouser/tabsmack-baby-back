@@ -18,6 +18,9 @@ import {
   ArrowRight,
   Gavel,
   UserPlus,
+  ChevronDown,
+  ChevronUp,
+  Lock,
 } from "lucide-react";
 import {
   Drawer,
@@ -29,6 +32,7 @@ import {
   DrawerClose,
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
+import { MissingHandlesToast } from "@/components/MissingHandlesToast";
 import type { ContextualOffer } from "@/config/offers";
 import { Separator } from "@/components/ui/separator";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
@@ -79,6 +83,9 @@ export function TableSplitView({
   const [shareOpen, setShareOpen] = useState(initialShareOpen);
   const [clapBackOpen, setClapBackOpen] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
+  const [cheatSheetExpanded, setCheatSheetExpanded] = useState(false);
+  const [banterExpanded, setBanterExpanded] = useState(false);
+  const [customTipInput, setCustomTipInput] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
   // Phase 5 Join Group state
@@ -224,58 +231,84 @@ export function TableSplitView({
     await refreshState();
   }
 
-  async function handleSelectPayment(
-    method: Exclude<PaymentMethod, null>,
-    amountCents?: number
+  async function handleLaunchPaymentApp(
+    method: "venmo" | "cashapp" | "zelle",
+    amountCents: number
   ) {
+    const amountDecimal = (amountCents / 100).toFixed(2);
+    const handles = state.hostPaymentHandles;
+
+    if (method === "venmo") {
+      if (handles.venmoHandle) {
+        const note = encodeURIComponent(
+          `TabSmack: ${state.receipt.restaurantName}`
+        );
+        const recipient = encodeURIComponent(handles.venmoHandle);
+        window.location.href = `venmo://paycharge?txn=pay&recipients=${recipient}&amount=${amountDecimal}&note=${note}`;
+      } else {
+        toast("Host hasn't added a Venmo handle yet.");
+      }
+      return;
+    }
+
+    if (method === "cashapp") {
+      if (handles.cashappHandle) {
+        const tag = encodeURIComponent(handles.cashappHandle);
+        window.open(
+          `https://cash.app/$${tag}/${amountDecimal}`,
+          "_blank",
+          "noopener,noreferrer"
+        );
+      } else {
+        toast("Host hasn't added a Cash App tag yet.");
+      }
+      return;
+    }
+
+    const formatted = `$${amountDecimal}`;
+    try {
+      await navigator.clipboard.writeText(formatted);
+      toast.success(
+        handles.zelleContact
+          ? `Copied ${formatted}. Send via Zelle to ${handles.zelleContact}`
+          : `Copied ${formatted} for Zelle!`
+      );
+    } catch {
+      // ignore clipboard denial
+    }
+  }
+
+  async function handleSelectPayment(method: Exclude<PaymentMethod, null>) {
     if (!activeDinerId) return;
     setBusyAction(`pay-${method}`);
     try {
-      const amountDecimal =
-        amountCents !== undefined ? (amountCents / 100).toFixed(2) : undefined;
-      const handles = state.hostPaymentHandles;
-
-      if (method === "venmo" && amountDecimal !== undefined) {
-        if (handles.venmoHandle) {
-          const note = encodeURIComponent(
-            `TabSmack: ${state.receipt.restaurantName}`
-          );
-          const recipient = encodeURIComponent(handles.venmoHandle);
-          window.location.href = `venmo://paycharge?txn=pay&recipients=${recipient}&amount=${amountDecimal}&note=${note}`;
-        } else {
-          toast("Host hasn't added a Venmo handle yet. Marked as Venmo.");
-        }
-      } else if (method === "cashapp" && amountDecimal !== undefined) {
-        if (handles.cashappHandle) {
-          const tag = encodeURIComponent(handles.cashappHandle);
-          window.open(
-            `https://cash.app/$${tag}/${amountDecimal}`,
-            "_blank",
-            "noopener,noreferrer"
-          );
-        } else {
-          toast("Host hasn't added a Cash App tag yet. Marked as Cash App.");
-        }
-      } else if (method === "zelle" && amountDecimal !== undefined) {
-        const formatted = `$${amountDecimal}`;
-        try {
-          await navigator.clipboard.writeText(formatted);
-          toast.success(
-            handles.zelleContact
-              ? `Copied ${formatted}. Send via Zelle to ${handles.zelleContact}`
-              : `Copied ${formatted} for Zelle!`
-          );
-        } catch {
-          // ignore clipboard denial
-        }
-      }
-
       await fetch(`/api/receipts/${slug}/payment`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dinerId: activeDinerId, paymentMethod: method }),
       });
       await refreshState();
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  async function handleUpdateDinerTip(tipPercentOverride: number | null) {
+    if (!activeDinerId) return;
+    setBusyAction("update-tip");
+    try {
+      const res = await fetch(`/api/receipts/${slug}/payment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dinerId: activeDinerId,
+          tipPercentOverride,
+        }),
+      });
+      if (res.ok) {
+        setCustomTipInput("");
+        await refreshState();
+      }
     } finally {
       setBusyAction(null);
     }
@@ -393,13 +426,56 @@ export function TableSplitView({
     }
   }
 
-  async function handleCopyLink() {
+  const hasHostPaymentHandles = Boolean(
+    state.hostPaymentHandles.venmoHandle ||
+      state.hostPaymentHandles.cashappHandle ||
+      state.hostPaymentHandles.zelleContact
+  );
+
+  async function executeShareAction(action: "sms" | "copy") {
+    if (action === "sms") {
+      window.location.href = buildSmsHref(
+        shareUrl,
+        state.receipt.restaurantName
+      );
+      return;
+    }
     try {
       await navigator.clipboard.writeText(shareUrl);
       toast.success("Table link copied!");
     } catch {
       toast.error("Could not copy link");
     }
+  }
+
+  function promptHandlesThenShare(action: "sms" | "copy") {
+    toast.custom(
+      (t) => (
+        <MissingHandlesToast
+          toastId={t}
+          onSaved={refreshState}
+          onResume={() => executeShareAction(action)}
+        />
+      ),
+      { duration: Infinity }
+    );
+  }
+
+  function handleSmsShareClick(e: React.MouseEvent<HTMLAnchorElement>) {
+    if (isHostView && !hasHostPaymentHandles) {
+      e.preventDefault();
+      setShareOpen(false);
+      promptHandlesThenShare("sms");
+    }
+  }
+
+  async function handleCopyLink() {
+    if (isHostView && !hasHostPaymentHandles) {
+      setShareOpen(false);
+      promptHandlesThenShare("copy");
+      return;
+    }
+    await executeShareAction("copy");
   }
 
   const cardPayers = state.split.diners.filter(
@@ -512,6 +588,7 @@ export function TableSplitView({
             <div className="flex shrink-0 items-center gap-1.5">
               <a
                 href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
+                onClick={handleSmsShareClick}
                 className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
               >
                 <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
@@ -529,23 +606,51 @@ export function TableSplitView({
           </section>
 
           {/* Pinned Dark Banter Theater (#141416) */}
-          <section className="sticky top-2 z-30 rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10">
-            <div className="flex items-center gap-1.5">
-              <Image
-                src="/logos/icon-full-color.png"
-                alt=""
-                width={436}
-                height={412}
-                className="h-3.5 w-auto"
-              />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
-                TABLE ROAST
-              </span>
+          <section
+            className={`${
+              banterExpanded ? "" : "sticky top-2 z-30"
+            } rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <Image
+                  src="/logos/icon-full-color.png"
+                  alt=""
+                  width={436}
+                  height={412}
+                  className="h-3.5 w-auto"
+                />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
+                  TABLE ROAST
+                </span>
+              </div>
+
+              {state.banter.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setBanterExpanded((v) => !v)}
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-white/[0.08] px-2.5 text-[11px] font-semibold text-[#F7F6F2]/85 transition-colors hover:bg-white/[0.14] active:scale-[0.98]"
+                >
+                  <span>
+                    {banterExpanded
+                      ? "Collapse"
+                      : `Show all (${state.banter.length})`}
+                  </span>
+                  {banterExpanded ? (
+                    <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                  )}
+                </button>
+              )}
             </div>
 
             <div className="mt-2 flex flex-col gap-2">
               <AnimatePresence initial={false}>
-                {state.banter.slice(0, 2).map((event, index) => (
+                {(banterExpanded
+                  ? state.banter
+                  : state.banter.slice(0, 2)
+                ).map((event, index) => (
                   <motion.div
                     key={event.id}
                     layout
@@ -859,83 +964,113 @@ export function TableSplitView({
       {/* ==================== TAB 2: SETTLE UP (PHASE 4) ==================== */}
       {activeTab === "settle" && (
         <>
-          {/* SERVER CHEAT SHEET Card (#FFFFFF) */}
-          <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
-                  SERVER CHEAT SHEET
-                </h2>
-                <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                  Hand cards to server for exact amounts:
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCheatSheetOpen(true)}
-                className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-              >
-                <Maximize2 className="h-3 w-3" aria-hidden="true" />
-                <span>Full View</span>
-              </button>
-            </div>
+          {/* SERVER CHEAT SHEET Card (#FFFFFF) - Host Only */}
+          {isHostView && (
+            <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
+                    SERVER CHEAT SHEET
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                    {cheatSheetExpanded
+                      ? "Hand cards to server for exact amounts:"
+                      : "Show the server the exact amount to charge on each card"}
+                  </p>
+                </div>
 
-            <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
-              {cardPayers.length === 0 ? (
-                <p className="py-2 text-[13px] text-[#6B6860]">
-                  Tap &ldquo;Card at Table&rdquo; below to add a card to the
-                  server split.
-                </p>
-              ) : (
-                cardPayers.map((diner, idx) => {
-                  const isMain = idx === 0;
-                  const amount = isMain
-                    ? state.split.mainUserCardRemainderCents
-                    : diner.cardAtTableCents;
-                  return (
-                    <div
-                      key={diner.dinerId}
-                      className="flex items-start justify-between py-2.5"
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {cheatSheetExpanded && (
+                    <button
+                      type="button"
+                      onClick={() => setCheatSheetOpen(true)}
+                      className="flex min-h-[36px] items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
                     >
-                      <div>
-                        <p className="text-[14px] font-semibold text-[#141416]">
-                          {isMain
-                            ? `Main Card (${diner.firstName} - Remainder)`
-                            : `${diner.firstName} (Card)`}
-                        </p>
-                        {isMain && (
-                          <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">
-                            <Check className="h-3 w-3 stroke-[3]" />
-                            PAID
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[14px] font-bold tabular-nums text-[#141416]">
-                        <NumberFlow
-                          value={amount / 100}
-                          format={CURRENCY_FORMAT}
-                        />
+                      <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                      <span>Full View</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setCheatSheetExpanded((v) => !v)}
+                    aria-expanded={cheatSheetExpanded}
+                    className="flex min-h-[36px] items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                  >
+                    <span>
+                      {cheatSheetExpanded
+                        ? "Hide"
+                        : `Show (${cardPayers.length})`}
+                    </span>
+                    {cheatSheetExpanded ? (
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {cheatSheetExpanded && (
+                <>
+                  <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
+                    {cardPayers.length === 0 ? (
+                      <p className="py-2 text-[13px] text-[#6B6860]">
+                        Tap &ldquo;Card at Table&rdquo; below to add a card to
+                        the server split.
+                      </p>
+                    ) : (
+                      cardPayers.map((diner, idx) => {
+                        const isMain = idx === 0;
+                        const amount = isMain
+                          ? state.split.mainUserCardRemainderCents
+                          : diner.cardAtTableCents;
+                        return (
+                          <div
+                            key={diner.dinerId}
+                            className="flex items-start justify-between py-2.5"
+                          >
+                            <div>
+                              <p className="text-[14px] font-semibold text-[#141416]">
+                                {isMain
+                                  ? `Main Card (${diner.firstName} - Remainder)`
+                                  : `${diner.firstName} (Card)`}
+                              </p>
+                              {isMain && (
+                                <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">
+                                  <Check className="h-3 w-3 stroke-[3]" />
+                                  PAID
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[14px] font-bold tabular-nums text-[#141416]">
+                              <NumberFlow
+                                value={amount / 100}
+                                format={CURRENCY_FORMAT}
+                              />
+                            </span>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] text-[#9C988F]">
+                    Cards cover food &amp; tax. Server tips on slips.
+                  </p>
+
+                  {state.split.cardLimitWarning && (
+                    <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
+                      <AlertTriangle className="h-4 w-4 shrink-0" />
+                      <span>
+                        {state.split.cardPayerCount} cards at the table. Many
+                        restaurants cap split cards at 4!
                       </span>
                     </div>
-                  );
-                })
+                  )}
+                </>
               )}
-            </div>
-
-            <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] text-[#9C988F]">
-              Cards cover food &amp; tax. Server tips on slips.
-            </p>
-
-            {state.split.cardLimitWarning && (
-              <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                <span>
-                  {state.split.cardPayerCount} cards at the table. Many
-                  restaurants cap split cards at 4!
-                </span>
-              </div>
-            )}
-          </section>
+            </section>
+          )}
 
           {/* Host Cash Confirmations ("Got Cash ✓") */}
           {pendingCashDiners.length > 0 && (
@@ -979,29 +1114,31 @@ export function TableSplitView({
             </section>
           )}
 
-          {/* Active Diner Selector for Settlement */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            {state.diners.map((diner) => {
-              const isSelected = diner.id === activeDinerId;
-              return (
-                <button
-                  key={diner.id}
-                  type="button"
-                  onClick={() => setActiveDinerId(diner.id)}
-                  className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
-                    isSelected
-                      ? "bg-[#141416] text-white shadow-xs"
-                      : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
-                  }`}
-                >
-                  <span>{diner.firstName}</span>
-                  {diner.paymentStatus === "paid" && (
-                    <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          {/* Active Diner Selector for Settlement (Host Only) */}
+          {isHostView && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {state.diners.map((diner) => {
+                const isSelected = diner.id === activeDinerId;
+                return (
+                  <button
+                    key={diner.id}
+                    type="button"
+                    onClick={() => setActiveDinerId(diner.id)}
+                    className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+                      isSelected
+                        ? "bg-[#141416] text-white shadow-xs"
+                        : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
+                    }`}
+                  >
+                    <span>{diner.firstName}</span>
+                    {diner.paymentStatus === "paid" && (
+                      <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* SETTLE UP WITH HOST */}
           {activeBreakdown && (
@@ -1019,13 +1156,33 @@ export function TableSplitView({
                 </span>
               </div>
 
+              {state.receipt.hasAutoGratuity && (
+                <div className="flex items-center justify-between rounded-xl bg-[#EFECE5] px-3.5 py-2.5 text-[12px] ring-1 ring-black/[0.06]">
+                  <div className="flex items-center gap-1.5 font-semibold text-[#141416]">
+                    <Lock className="h-3.5 w-3.5 text-[#6B6860]" aria-hidden="true" />
+                    <span>
+                      Automatic gratuities ({state.split.autoGratuityPercent}%)
+                    </span>
+                  </div>
+                  <span className="font-bold tabular-nums text-[#141416]">
+                    <NumberFlow
+                      value={activeBreakdown.autoGratuityCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                  </span>
+                </div>
+              )}
+
               <div className="flex flex-col gap-2">
                 {(
                   [
                     {
                       id: "venmo",
                       label: "Venmo",
-                      sub: null,
+                      sub: state.hostPaymentHandles.venmoHandle
+                        ? `@${state.hostPaymentHandles.venmoHandle}`
+                        : "Host handle not set",
+                      missingHandle: !state.hostPaymentHandles.venmoHandle,
                       badge: "V",
                       badgeClass: "bg-[#008CFF] text-white",
                       amountCents: activeBreakdown.totalWithTipCents,
@@ -1034,7 +1191,10 @@ export function TableSplitView({
                     {
                       id: "cashapp",
                       label: "Cash App",
-                      sub: null,
+                      sub: state.hostPaymentHandles.cashappHandle
+                        ? `$${state.hostPaymentHandles.cashappHandle}`
+                        : "Host handle not set",
+                      missingHandle: !state.hostPaymentHandles.cashappHandle,
                       badge: "$",
                       badgeClass: "bg-[#00D632] text-white",
                       amountCents: activeBreakdown.totalWithTipCents,
@@ -1043,7 +1203,10 @@ export function TableSplitView({
                     {
                       id: "zelle",
                       label: "Zelle",
-                      sub: "Tap to copy exact amount",
+                      sub: state.hostPaymentHandles.zelleContact
+                        ? "Tap to copy exact amount"
+                        : "Host handle not set",
+                      missingHandle: !state.hostPaymentHandles.zelleContact,
                       badge: "Z",
                       badgeClass: "bg-[#6D1ED4] text-white",
                       amountCents: activeBreakdown.totalWithTipCents,
@@ -1053,6 +1216,7 @@ export function TableSplitView({
                       id: "cash",
                       label: "Paying Cash",
                       sub: "Triggers cash roast",
+                      missingHandle: false,
                       badge: "💵",
                       badgeClass: "bg-[#EAE8E1] text-[#141416]",
                       amountCents: activeBreakdown.totalWithTipCents,
@@ -1062,6 +1226,7 @@ export function TableSplitView({
                       id: "card",
                       label: "Card at Table",
                       sub: "Pre-tip server split",
+                      missingHandle: false,
                       badge: "💳",
                       badgeClass: "bg-[#EAE8E1] text-[#141416]",
                       amountCents: activeBreakdown.cardAtTableCents,
@@ -1070,62 +1235,218 @@ export function TableSplitView({
                   ] as const
                 ).map((option) => {
                   const isSelected = activeBreakdown.paymentMethod === option.id;
+                  const isDisabled =
+                    option.missingHandle || busyAction === `pay-${option.id}`;
+                  const tipPresets = state.receipt.hasAutoGratuity
+                    ? [0, 2, 5, 10]
+                    : [0, 15, 18, 20, 25];
+
                   return (
-                    <button
+                    <div
                       key={option.id}
-                      type="button"
-                      disabled={busyAction === `pay-${option.id}`}
-                      onClick={() =>
-                        handleSelectPayment(option.id, option.amountCents)
-                      }
-                      className={`flex min-h-[50px] w-full items-center justify-between rounded-xl bg-white px-3.5 py-2.5 text-left shadow-[0_1px_6px_rgba(0,0,0,0.03)] transition-all duration-150 active:scale-[0.98] ${
-                        isSelected
-                          ? "ring-2 ring-[#141416]"
-                          : "ring-1 ring-black/[0.06]"
+                      className={`rounded-xl transition-all duration-150 ${
+                        option.missingHandle
+                          ? "bg-[#F2F0EA] opacity-45 ring-1 ring-black/[0.04]"
+                          : isSelected
+                            ? "bg-white shadow-[0_1px_6px_rgba(0,0,0,0.03)] ring-2 ring-[#141416]"
+                            : "bg-white shadow-[0_1px_6px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.06]"
                       }`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-extrabold ${option.badgeClass}`}
-                        >
-                          {option.badge}
-                        </span>
-                        <div>
-                          <p className="text-[14px] font-semibold text-[#141416]">
-                            {option.label}
-                            {option.showAmountInTitle && (
-                              <span className="ml-1 font-medium tabular-nums text-[#6B6860]">
-                                (
+                      <button
+                        type="button"
+                        disabled={isDisabled}
+                        onClick={() => handleSelectPayment(option.id)}
+                        className={`flex min-h-[50px] w-full items-center justify-between px-3.5 py-2.5 text-left ${
+                          option.missingHandle
+                            ? "cursor-not-allowed"
+                            : "active:scale-[0.99] transition-transform duration-150"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-extrabold ${option.badgeClass} ${
+                              option.missingHandle ? "grayscale" : ""
+                            }`}
+                          >
+                            {option.badge}
+                          </span>
+                          <div>
+                            <p className="text-[14px] font-semibold text-[#141416]">
+                              {option.label}
+                              {option.showAmountInTitle && (
+                                <span className="ml-1 font-medium tabular-nums text-[#6B6860]">
+                                  (
+                                  <NumberFlow
+                                    value={option.amountCents / 100}
+                                    format={CURRENCY_FORMAT}
+                                  />
+                                  )
+                                </span>
+                              )}
+                            </p>
+                            {option.sub && (
+                              <p className="text-[12px] text-[#6B6860]">
+                                {option.sub}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        {isSelected ? (
+                          <Badge className="gap-1 rounded-full bg-[#16A34A] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#16A34A]">
+                            <Check className="h-3 w-3 stroke-[3]" />
+                            Selected
+                          </Badge>
+                        ) : (
+                          <span className="text-[13px] font-medium tabular-nums text-[#9C988F]">
+                            <NumberFlow
+                              value={option.amountCents / 100}
+                              format={CURRENCY_FORMAT}
+                            />
+                          </span>
+                        )}
+                      </button>
+
+                      {isSelected && (
+                        <div className="border-t border-black/[0.06] px-3.5 pt-2.5 pb-3">
+                          {state.receipt.hasAutoGratuity && (
+                            <div className="mb-2 flex items-center justify-between text-[12px] text-[#6B6860]">
+                              <span className="inline-flex items-center gap-1">
+                                <Lock className="h-3 w-3" aria-hidden="true" />
+                                Automatic gratuities ({state.split.autoGratuityPercent}%)
+                              </span>
+                              <span className="font-semibold tabular-nums text-[#141416]">
+                                <NumberFlow
+                                  value={activeBreakdown.autoGratuityCents / 100}
+                                  format={CURRENCY_FORMAT}
+                                />
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="flex items-center justify-between text-[12px]">
+                            <span className="font-semibold text-[#141416]">
+                              {state.receipt.hasAutoGratuity
+                                ? "Add extra tip"
+                                : "Tip"}
+                              :{" "}
+                              <span className="tabular-nums">
+                                {state.receipt.hasAutoGratuity
+                                  ? `+${activeBreakdown.effectiveTipPercent}%`
+                                  : `${activeBreakdown.effectiveTipPercent}%`}
+                              </span>{" "}
+                              (
+                              <NumberFlow
+                                value={activeBreakdown.tipCents / 100}
+                                format={CURRENCY_FORMAT}
+                              />
+                              )
+                            </span>
+                            {!state.receipt.hasAutoGratuity &&
+                              (activeBreakdown.isTipOverridden ? (
+                                <button
+                                  type="button"
+                                  disabled={busyAction === "update-tip"}
+                                  onClick={() => handleUpdateDinerTip(null)}
+                                  className="font-semibold text-[#FF4D2E] hover:underline"
+                                >
+                                  Reset ({state.receipt.tipPercent}%)
+                                </button>
+                              ) : (
+                                <span className="text-[11px] font-medium text-[#6B6860]">
+                                  Host default
+                                </span>
+                              ))}
+                          </div>
+
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {tipPresets.map((pct) => {
+                              const activePct =
+                                activeBreakdown.effectiveTipPercent === pct;
+                              return (
+                                <button
+                                  key={pct}
+                                  type="button"
+                                  disabled={busyAction === "update-tip"}
+                                  onClick={() => handleUpdateDinerTip(pct)}
+                                  className={`min-h-[34px] rounded-lg px-2.5 text-[12px] font-semibold tabular-nums transition-colors active:scale-[0.98] ${
+                                    activePct
+                                      ? "bg-[#FF4D2E] text-white"
+                                      : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.08]"
+                                  }`}
+                                >
+                                  {state.receipt.hasAutoGratuity && pct > 0
+                                    ? `+${pct}%`
+                                    : `${pct}%`}
+                                </button>
+                              );
+                            })}
+                            <form
+                              onSubmit={(e) => {
+                                e.preventDefault();
+                                const parsed = Number(customTipInput);
+                                if (
+                                  Number.isFinite(parsed) &&
+                                  parsed >= 0 &&
+                                  parsed <= 100
+                                ) {
+                                  handleUpdateDinerTip(Math.round(parsed));
+                                }
+                              }}
+                              className="flex items-center gap-1"
+                            >
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                inputMode="numeric"
+                                placeholder="%"
+                                value={customTipInput}
+                                onChange={(e) => setCustomTipInput(e.target.value)}
+                                className="h-[34px] w-14 rounded-lg bg-[#F7F6F2] px-2 text-center text-[12px] tabular-nums text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                              />
+                              {customTipInput.trim() !== "" && (
+                                <button
+                                  type="submit"
+                                  disabled={busyAction === "update-tip"}
+                                  className="h-[34px] rounded-lg bg-[#141416] px-2.5 text-[12px] font-semibold text-white"
+                                >
+                                  Set
+                                </button>
+                              )}
+                            </form>
+                          </div>
+
+                          {(option.id === "venmo" ||
+                            option.id === "cashapp" ||
+                            option.id === "zelle") && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleLaunchPaymentApp(
+                                  option.id,
+                                  option.amountCents
+                                )
+                              }
+                              className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#141416] px-3 text-[13px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
+                            >
+                              <span>
+                                {option.id === "zelle"
+                                  ? "Copy"
+                                  : `Open ${option.label}`}
+                                {" ("}
                                 <NumberFlow
                                   value={option.amountCents / 100}
                                   format={CURRENCY_FORMAT}
                                 />
-                                )
+                                {")"}
                               </span>
-                            )}
-                          </p>
-                          {option.sub && (
-                            <p className="text-[12px] text-[#6B6860]">
-                              {option.sub}
-                            </p>
+                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
                           )}
                         </div>
-                      </div>
-
-                      {isSelected ? (
-                        <Badge className="gap-1 rounded-full bg-[#16A34A] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#16A34A]">
-                          <Check className="h-3 w-3 stroke-[3]" />
-                          Settled
-                        </Badge>
-                      ) : (
-                        <span className="text-[13px] font-medium tabular-nums text-[#9C988F]">
-                          <NumberFlow
-                            value={option.amountCents / 100}
-                            format={CURRENCY_FORMAT}
-                          />
-                        </span>
                       )}
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -1140,65 +1461,123 @@ export function TableSplitView({
       {/* ==================== TAB 3: SUMMARY & RETENTION (PHASE 5) ==================== */}
       {activeTab === "summary" && (
         <>
-          {/* Unpaid Balances & $0.99 Petty Collections (Host Tracking) */}
-          <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
-                  POST-DINNER BALANCES
-                </h2>
-                <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                  Unpaid balances. Send a $0.99 Petty Collections notice after 48h.
-                </p>
-              </div>
-              <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
-            </div>
-
-            <div className="mt-4 flex flex-col gap-2.5">
-              {unpaidDiners.length === 0 ? (
-                <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
-                  <Check className="h-4 w-4 stroke-[3]" />
-                  <span>Everyone at the table is settled!</span>
+          {/* Unpaid Balances & $0.99 Petty Collections (Host Only) vs Diner Summary */}
+          {isHostView ? (
+            <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
+                    POST-DINNER BALANCES
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                    Unpaid balances. Send a $0.99 Petty Collections notice after 48h.
+                  </p>
                 </div>
-              ) : (
-                unpaidDiners.map((diner) => (
-                  <div
-                    key={diner.dinerId}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-3 ring-1 ring-black/[0.06]"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-[14px] font-bold text-[#141416]">
-                          {diner.firstName}
-                        </p>
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
-                          {diner.paymentStatus}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-[13px] tabular-nums text-[#6B6860]">
-                        Owes{" "}
-                        <NumberFlow
-                          value={diner.totalWithTipCents / 100}
-                          format={CURRENCY_FORMAT}
-                        />
-                      </p>
-                    </div>
+                <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
+              </div>
 
-                    <button
-                      type="button"
-                      disabled={busyAction === `collections-${diner.dinerId}`}
-                      onClick={() => handleTriggerCollections(diner.dinerId)}
-                      className="min-h-[40px] shrink-0 rounded-xl bg-[#FF4D2E] px-3 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
-                    >
-                      {busyAction === `collections-${diner.dinerId}`
-                        ? "Opening..."
-                        : "$0.99 Petty Collections"}
-                    </button>
+              <div className="mt-4 flex flex-col gap-2.5">
+                {unpaidDiners.length === 0 ? (
+                  <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
+                    <Check className="h-4 w-4 stroke-[3]" />
+                    <span>Everyone at the table is settled!</span>
                   </div>
-                ))
+                ) : (
+                  unpaidDiners.map((diner) => (
+                    <div
+                      key={diner.dinerId}
+                      className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-3 ring-1 ring-black/[0.06]"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <p className="text-[14px] font-bold text-[#141416]">
+                            {diner.firstName}
+                          </p>
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
+                            {diner.paymentStatus}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[13px] tabular-nums text-[#6B6860]">
+                          Owes{" "}
+                          <NumberFlow
+                            value={diner.totalWithTipCents / 100}
+                            format={CURRENCY_FORMAT}
+                          />
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        disabled={busyAction === `collections-${diner.dinerId}`}
+                        onClick={() => handleTriggerCollections(diner.dinerId)}
+                        className="min-h-[40px] shrink-0 rounded-xl bg-[#FF4D2E] px-3 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                      >
+                        {busyAction === `collections-${diner.dinerId}`
+                          ? "Opening..."
+                          : "$0.99 Petty Collections"}
+                      </button>
+                    </div>
+                  ))
+                )}
+              </div>
+            </section>
+          ) : (
+            <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
+                    YOUR TAB SUMMARY
+                  </h2>
+                  <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                    {settledCount} of {state.diners.length} diners settled
+                  </p>
+                </div>
+                {activeDiner && (
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
+                      activeDiner.paymentStatus === "paid"
+                        ? "bg-[#16A34A]/15 text-[#16A34A]"
+                        : "bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.06]"
+                    }`}
+                  >
+                    {activeDiner.paymentStatus}
+                  </span>
+                )}
+              </div>
+
+              {activeBreakdown && (
+                <div className="mt-4 flex items-center justify-between rounded-xl bg-[#F7F6F2] px-4 py-3 ring-1 ring-black/[0.06]">
+                  <div>
+                    <p className="text-[14px] font-bold text-[#141416]">
+                      {activeBreakdown.firstName}
+                    </p>
+                    <p className="text-[12px] text-[#6B6860]">
+                      {activeBreakdown.paymentMethod
+                        ? `Method: ${activeBreakdown.paymentMethod}`
+                        : "No payment method selected yet"}
+                    </p>
+                  </div>
+                  <span className="text-[16px] font-extrabold tabular-nums text-[#141416]">
+                    <NumberFlow
+                      value={activeAmountCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                  </span>
+                </div>
               )}
-            </div>
-          </section>
+
+              {(!activeDiner || activeDiner.paymentStatus === "unpaid") && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("settle")}
+                  className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                >
+                  <span>Go to Settle Up</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </section>
+          )}
 
           {/* 1-Field "Join Group" Diner Opt-In */}
           <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
@@ -1306,6 +1685,7 @@ export function TableSplitView({
             <div className="flex w-full gap-2">
               <a
                 href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
+                onClick={handleSmsShareClick}
                 className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-sm font-bold text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />

@@ -95,3 +95,36 @@ test("calculateSplit flags cardLimitWarning when 5+ diners pick card", () => {
   assert.equal(result.cardPayerCount, 5);
   assert.equal(result.cardLimitWarning, true);
 });
+
+test("calculateSplit supports per-diner tip override and extra tip on auto-gratuity", () => {
+  const result = calculateSplit(
+    {
+      subtotalCents: 10000,
+      taxCents: 800,
+      surchargeCents: 1800,
+      discountCents: 0,
+      tipPercent: 0,
+      hasAutoGratuity: true,
+      splitMode: "even",
+    },
+    [],
+    [
+      { id: 1, firstName: "Host", paymentMethod: "card", isMainUser: true },
+      { id: 2, firstName: "Sam", paymentMethod: "venmo", tipPercentOverride: 5 },
+    ]
+  );
+
+  assert.equal(result.autoGratuityPercent, 18);
+  assert.equal(result.diners[0].autoGratuityCents, 900);
+  assert.equal(result.diners[0].tipCents, 0);
+  assert.equal(result.diners[0].effectiveTipPercent, 0);
+  assert.equal(result.diners[0].isTipOverridden, false);
+
+  assert.equal(result.diners[1].autoGratuityCents, 900);
+  assert.equal(result.diners[1].tipCents, 250); // 5% of $50.00 = $2.50
+  assert.equal(result.diners[1].effectiveTipPercent, 5);
+  assert.equal(result.diners[1].isTipOverridden, true);
+  assert.equal(result.diners[1].totalWithTipCents, 5000 + 400 + 900 + 250);
+  assert.equal(result.tipCents, 250);
+  assert.equal(result.grandTotalCents, 10000 + 800 + 1800 + 250);
+});

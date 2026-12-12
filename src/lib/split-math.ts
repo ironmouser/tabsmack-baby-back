@@ -24,6 +24,7 @@ export interface SplitDinerInput {
   firstName: string;
   paymentMethod: PaymentMethod;
   isMainUser?: boolean;
+  tipPercentOverride?: number | null;
 }
 
 export interface ReceiptMathInput {
@@ -44,7 +45,10 @@ export interface DinerSplitBreakdown {
   discountCents: number;
   taxCents: number;
   surchargeCents: number;
+  autoGratuityCents: number;
   tipCents: number;
+  effectiveTipPercent: number;
+  isTipOverridden: boolean;
   /** Full amount owed via P2P/Cash (Food - Discount + Tax + Surcharge + Tip) */
   totalWithTipCents: number;
   /** Pre-tip card amount (Food - Discount + Tax + Surcharge; includes tip only if hasAutoGratuity) */
@@ -54,6 +58,7 @@ export interface DinerSplitBreakdown {
 export interface SplitCalculationResult {
   netFoodCents: number;
   tipCents: number;
+  autoGratuityPercent: number;
   grandTotalCents: number;
   preTipGrandTotalCents: number;
   unclaimedItemIds: number[];
@@ -149,18 +154,23 @@ export function calculateSplit(
   diners: SplitDinerInput[]
 ): SplitCalculationResult {
   const netFoodCents = Math.max(0, receipt.subtotalCents - receipt.discountCents);
-  const tipCents = receipt.hasAutoGratuity
+  const autoGratuityPercent =
+    receipt.hasAutoGratuity && netFoodCents > 0
+      ? Math.round((receipt.surchargeCents / netFoodCents) * 100)
+      : 0;
+  const defaultTipTotalCents = receipt.hasAutoGratuity
     ? 0
     : Math.round((netFoodCents * receipt.tipPercent) / 100);
   const preTipGrandTotalCents =
     netFoodCents + receipt.taxCents + receipt.surchargeCents;
-  const grandTotalCents = preTipGrandTotalCents + tipCents;
+  const grandTotalCents = preTipGrandTotalCents + defaultTipTotalCents;
 
   if (diners.length === 0) {
     const unclaimedFoodCents = items.reduce((sum, i) => sum + i.priceCents, 0);
     return {
       netFoodCents,
-      tipCents,
+      tipCents: defaultTipTotalCents,
+      autoGratuityPercent,
       grandTotalCents,
       preTipGrandTotalCents,
       unclaimedItemIds: items.map((i) => i.id),
@@ -262,18 +272,40 @@ export function calculateSplit(
     isFullyAllocated
   );
 
-  const tipByDiner = distributeProportionally(
-    tipCents,
+  const defaultTipByDiner = distributeProportionally(
+    defaultTipTotalCents,
     netFoodByDiner,
     netFoodCents,
     mainUserIndex,
     isFullyAllocated
   );
 
+  const tipByDiner = diners.map((diner, idx) => {
+    if (
+      diner.tipPercentOverride !== null &&
+      diner.tipPercentOverride !== undefined
+    ) {
+      const pct = Math.max(0, Math.min(100, Math.round(diner.tipPercentOverride)));
+      return Math.round((netFoodByDiner[idx] * pct) / 100);
+    }
+    return defaultTipByDiner[idx];
+  });
+
+  const totalTipCents = tipByDiner.reduce((sum, t) => sum + t, 0);
+  const effectiveGrandTotalCents = preTipGrandTotalCents + totalTipCents;
+
   const breakdown: DinerSplitBreakdown[] = diners.map((diner, idx) => {
     const preTip =
       netFoodByDiner[idx] + taxByDiner[idx] + surchargeByDiner[idx];
     const totalWithTip = preTip + tipByDiner[idx];
+    const isTipOverridden =
+      diner.tipPercentOverride !== null &&
+      diner.tipPercentOverride !== undefined;
+    const effectiveTipPercent = isTipOverridden
+      ? Math.max(0, Math.min(100, Math.round(diner.tipPercentOverride!)))
+      : receipt.hasAutoGratuity
+        ? 0
+        : receipt.tipPercent;
 
     return {
       dinerId: diner.id,
@@ -283,7 +315,10 @@ export function calculateSplit(
       discountCents: discountByDiner[idx],
       taxCents: taxByDiner[idx],
       surchargeCents: surchargeByDiner[idx],
+      autoGratuityCents: receipt.hasAutoGratuity ? surchargeByDiner[idx] : 0,
       tipCents: tipByDiner[idx],
+      effectiveTipPercent,
+      isTipOverridden,
       totalWithTipCents: totalWithTip,
       cardAtTableCents: preTip,
     };
@@ -305,8 +340,9 @@ export function calculateSplit(
 
   return {
     netFoodCents,
-    tipCents,
-    grandTotalCents,
+    tipCents: totalTipCents,
+    autoGratuityPercent,
+    grandTotalCents: effectiveGrandTotalCents,
     preTipGrandTotalCents,
     unclaimedItemIds,
     unclaimedFoodCents,

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
@@ -20,9 +21,21 @@ function normalizeHandle(
   return trimmed.length > 0 ? trimmed : null;
 }
 
-export async function GET() {
+async function resolveUserId(): Promise<number | null> {
   const { session } = await getSession();
-  if (!session) {
+  if (session) return session.user.id;
+
+  const cookieStore = await cookies();
+  const rawId = cookieStore.get("tabsmack_user_id")?.value;
+  if (rawId && /^\d+$/.test(rawId)) {
+    return Number(rawId);
+  }
+  return null;
+}
+
+export async function GET() {
+  const userId = await resolveUserId();
+  if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -33,7 +46,7 @@ export async function GET() {
       zelleContact: users.zelleContact,
     })
     .from(users)
-    .where(eq(users.id, session.user.id))
+    .where(eq(users.id, userId))
     .limit(1);
 
   return NextResponse.json({
@@ -44,8 +57,8 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
-  const { session } = await getSession();
-  if (!session) {
+  const userId = await resolveUserId();
+  if (!userId) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -72,7 +85,7 @@ export async function PATCH(req: NextRequest) {
       cashappHandle,
       zelleContact,
     })
-    .where(eq(users.id, session.user.id))
+    .where(eq(users.id, userId))
     .returning({
       venmoHandle: users.venmoHandle,
       cashappHandle: users.cashappHandle,

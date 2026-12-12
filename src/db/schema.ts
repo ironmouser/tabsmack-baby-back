@@ -153,6 +153,7 @@ export const receiptDiners = pgTable("receipt_diners", {
   firstName: text("first_name").notNull(),
   paymentMethod: paymentMethodEnum("payment_method"),
   paymentStatus: paymentStatusEnum("payment_status").default("unpaid").notNull(),
+  tipPercentOverride: integer("tip_percent_override"),
   clapBackUsed: boolean("clap_back_used").default(false).notNull(),
   collectionsNotifiedAt: timestamp("collections_notified_at", {
     withTimezone: true,

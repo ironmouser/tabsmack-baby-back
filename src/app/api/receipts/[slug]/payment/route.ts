@@ -13,8 +13,11 @@ import { publishTableEvent } from "@/lib/sse-bus";
 
 const UpdatePaymentSchema = z.object({
   dinerId: z.number().int().positive(),
-  paymentMethod: z.enum(["venmo", "cashapp", "zelle", "cash", "card"]),
+  paymentMethod: z
+    .enum(["venmo", "cashapp", "zelle", "cash", "card"])
+    .optional(),
   paymentStatus: z.enum(["unpaid", "pending", "paid"]).optional(),
+  tipPercentOverride: z.number().int().min(0).max(100).nullable().optional(),
 });
 
 export async function POST(
@@ -57,9 +60,14 @@ export async function POST(
     return NextResponse.json({ error: "Diner not found" }, { status: 404 });
   }
 
+  const nextMethod = parsed.data.paymentMethod ?? diner.paymentMethod;
   const nextStatus =
     parsed.data.paymentStatus ??
-    (parsed.data.paymentMethod === "card" ? "paid" : "pending");
+    (parsed.data.paymentMethod
+      ? parsed.data.paymentMethod === "card"
+        ? "paid"
+        : "pending"
+      : diner.paymentStatus);
 
   let updatedCashCount = 1;
 
@@ -70,8 +78,11 @@ export async function POST(
     await tx
       .update(receiptDiners)
       .set({
-        paymentMethod: parsed.data.paymentMethod,
+        paymentMethod: nextMethod,
         paymentStatus: nextStatus,
+        ...(parsed.data.tipPercentOverride !== undefined
+          ? { tipPercentOverride: parsed.data.tipPercentOverride }
+          : {}),
       })
       .where(eq(receiptDiners.id, diner.id));
 

@@ -1,0 +1,1 @@
+ALTER TABLE "receipt_diners" ADD COLUMN "tip_percent_override" integer;
