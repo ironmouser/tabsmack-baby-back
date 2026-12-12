@@ -144,7 +144,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
         </div>
       )}
 
-      <div className="w-full rounded-2xl bg-[#FFFFFF] p-6 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+      <div className="elev-3 w-full rounded-2xl p-6">
         {bannerMessage && (
           <div
             role="alert"

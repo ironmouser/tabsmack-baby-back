@@ -41,9 +41,9 @@ export function HomeWorkspace({
   );
 
   return (
-    <div className="flex flex-col gap-3">
-      {/* Compact Host Bar */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3.5 py-2 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+    <div className="flex flex-col gap-5">
+      {/* Compact Host Bar (Tier 1 Grounded Utility Toolbar) */}
+      <div className="elev-1 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Image
             src="/logos/icon-full-color.png"
@@ -95,16 +95,17 @@ export function HomeWorkspace({
       />
 
       {recentReceipts.length > 0 && (
-        <section className="rounded-2xl bg-white p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-              RECENT TABS
-            </span>
-            <span className="text-[12px] font-medium text-[#9C988F]">
-              {recentReceipts.length} recent
-            </span>
-          </div>
-          <div className="mt-2.5 flex flex-col divide-y divide-black/[0.05]">
+        <>
+          <div aria-hidden="true" className="section-band" />
+          <section className="flex flex-col gap-2.5">
+            <div className="flex items-baseline justify-between gap-2 px-0.5">
+              <h2 className="section-title">Recent tabs</h2>
+              <span className="text-[12px] font-medium text-[#6B6860]">
+                {recentReceipts.length} recent
+              </span>
+            </div>
+            <div className="elev-1 rounded-2xl px-4 py-3">
+              <div className="flex flex-col divide-y divide-black/[0.06]">
             {recentReceipts.map((tab) => {
               const allSettled =
                 tab.dinerCount > 0 && tab.settledCount >= tab.dinerCount;
@@ -148,8 +149,10 @@ export function HomeWorkspace({
                 </Link>
               );
             })}
-          </div>
-        </section>
+              </div>
+            </div>
+          </section>
+        </>
       )}
 
       <PaymentHandlesDrawer

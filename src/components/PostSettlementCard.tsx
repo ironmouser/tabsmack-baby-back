@@ -33,7 +33,7 @@ export function PostSettlementCard({
         : CreditCard;
 
   return (
-    <section className="relative rounded-2xl bg-[#F2F0EA] p-4 ring-1 ring-black/[0.06]">
+    <section className="surface-recessed relative rounded-2xl p-4">
       <span className="absolute top-3 right-3 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6B6860] ring-1 ring-black/[0.06]">
         Partner Offer
       </span>

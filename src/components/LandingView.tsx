@@ -73,39 +73,47 @@ export function LandingView({ isDev }: LandingViewProps) {
         </p>
       </header>
 
-      {/* 3-Step Value Strip */}
-      <section className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-white p-3 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-          <Camera className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-          <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
-            1. Snap Bill
-          </p>
-          <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
-            AI reads lines, tax &amp; tip
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white p-3 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-          <QrCode className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-          <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
-            2. Crew Claims
-          </p>
-          <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
-            Live QR + AI table roasts
-          </p>
-        </div>
-        <div className="rounded-2xl bg-white p-3 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-          <Wallet className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-          <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
-            3. Instant Pay
-          </p>
-          <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
-            Venmo, Cash App &amp; Zelle
-          </p>
+      {/* 3-Step Value Strip (Uber-style Section Title + Tier 1 Grounded Info Tiles) */}
+      <section className="flex flex-col gap-2.5">
+        <h2 className="section-title px-0.5">How TabSmack works</h2>
+        <div className="grid grid-cols-3 gap-2.5">
+          <div className="elev-1 rounded-2xl p-3 text-center">
+            <Camera className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
+            <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
+              1. Snap Bill
+            </p>
+            <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
+              AI reads lines, tax &amp; tip
+            </p>
+          </div>
+          <div className="elev-1 rounded-2xl p-3 text-center">
+            <QrCode className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
+            <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
+              2. Crew Claims
+            </p>
+            <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
+              Live QR + AI table roasts
+            </p>
+          </div>
+          <div className="elev-1 rounded-2xl p-3 text-center">
+            <Wallet className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
+            <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
+              3. Instant Pay
+            </p>
+            <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
+              Venmo, Cash App &amp; Zelle
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* Sign In Card */}
-      <LoginCard isDev={isDev} embedded />
+      <div aria-hidden="true" className="section-band" />
+
+      {/* Sign In Card (Uber-style Section Title + Tier 3 Focal Hero Card) */}
+      <section className="flex flex-col gap-2.5">
+        <h2 className="section-title px-0.5">Get started</h2>
+        <LoginCard isDev={isDev} embedded />
+      </section>
 
       {/* Guest Fallback */}
       <div className="text-center">

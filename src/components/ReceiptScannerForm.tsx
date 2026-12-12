@@ -556,10 +556,11 @@ export function ReceiptScannerForm({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-2.5"
           >
-            <section className="rounded-2xl bg-[#FFFFFF] p-6 text-center shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F7F6F2] text-[#FF4D2E] ring-1 ring-black/[0.06]">
+            <h2 className="section-title px-0.5">Start a new split</h2>
+            <section className="elev-3 rounded-2xl p-6 text-center">
+              <div className="surface-recessed mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-[#FF4D2E]">
                 <Receipt className="h-7 w-7" aria-hidden="true" />
               </div>
 
@@ -622,7 +623,7 @@ export function ReceiptScannerForm({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-5"
           >
             {/* Auto-Gratuity Alert */}
             {scanned.receipt.hasAutoGratuity && (
@@ -634,8 +635,15 @@ export function ReceiptScannerForm({
               </div>
             )}
 
-            {/* Scanned Receipt Summary Card */}
-            <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+            {/* Scanned Receipt Summary Card (Uber-style Section Title + Tier 3 Hero Receipt) */}
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-baseline justify-between gap-2 px-0.5">
+                <h2 className="section-title">Verify receipt</h2>
+                <span className="text-[12px] font-medium text-[#6B6860]">
+                  {scanned.items.length} items
+                </span>
+              </div>
+              <section className="elev-3 rounded-2xl p-4.5">
               <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
                 <span className="truncate text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                   {scanned.receipt.restaurantName} &bull; {scanned.items.length} ITEMS
@@ -755,7 +763,7 @@ export function ReceiptScannerForm({
                 </form>
               )}
 
-              <div className="mt-2 space-y-1.5 border-t border-black/[0.08] pt-3 text-[13px] text-[#6B6860]">
+              <div className="mt-3 space-y-1.5 border-t border-dashed border-black/[0.14] pt-3.5 text-[13px] text-[#6B6860]">
                 <div className="flex justify-between tabular-nums">
                   <span>Subtotal</span>
                   <NumberFlow
@@ -815,41 +823,43 @@ export function ReceiptScannerForm({
                   />
                 </div>
               </div>
-            </section>
+              </section>
+            </div>
 
-            {/* Tip Selector */}
-            <section>
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                  SELECT TIP
-                </span>
-                <span className="text-[12px] font-semibold text-[#6B6860]">
+            <div aria-hidden="true" className="section-band" />
+
+            {/* Tip Selector (Uber-style Title + Tier 1 Grounded Control Group) */}
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-baseline justify-between gap-2 px-0.5">
+                <h2 className="section-title">Default table tip</h2>
+                <span className="text-[12px] font-medium text-[#6B6860]">
                   {scanned.receipt.hasAutoGratuity
-                    ? "0% recommended (included)"
+                    ? "0% recommended"
                     : "20% standard"}
                 </span>
               </div>
-
-              <div className="mt-2 grid grid-cols-5 gap-1.5">
-                {TIP_OPTIONS.map((tip) => {
-                  const isSelected = tipPercent === tip;
-                  return (
-                    <button
-                      key={tip}
-                      type="button"
-                      onClick={() => setTipPercent(tip)}
-                      className={`min-h-[44px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
-                        isSelected
-                          ? "bg-[#FF4D2E] text-white shadow-xs"
-                          : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
-                      }`}
-                    >
-                      {tip}%
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
+              <section className="elev-1 rounded-2xl p-4">
+                <div className="grid grid-cols-5 gap-1.5">
+                  {TIP_OPTIONS.map((tip) => {
+                    const isSelected = tipPercent === tip;
+                    return (
+                      <button
+                        key={tip}
+                        type="button"
+                        onClick={() => setTipPercent(tip)}
+                        className={`min-h-[44px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
+                          isSelected
+                            ? "bg-[#FF4D2E] text-white shadow-sm"
+                            : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
+                        }`}
+                      >
+                        {tip}%
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
 
             <button
               type="button"
@@ -883,342 +893,369 @@ export function ReceiptScannerForm({
             transition={{ duration: 0.18 }}
             className="flex flex-col gap-5"
           >
-            {/* SELECT GROUP */}
-            <section>
-              <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                SELECT GROUP
-              </span>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {groups.map((group) => {
-                  const isSelected = selectedGroupId === group.id;
-                  return (
-                    <button
-                      key={group.id}
-                      type="button"
-                      disabled={isLaunching}
-                      onClick={() => handleSelectGroup(group)}
-                      className={`min-h-[40px] rounded-full px-4 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
-                        isSelected
-                          ? "bg-[#FF4D2E] text-white shadow-xs"
-                          : "bg-white text-[#141416] ring-1 ring-black/[0.1]"
-                      }`}
-                    >
-                      {group.name}
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  disabled={isLaunching || savingGroup}
-                  onClick={() => setShowNewGroup((v) => !v)}
-                  className="flex min-h-[40px] items-center gap-1 rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.1] active:scale-[0.98] transition-transform duration-150"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  New Group
-                </button>
-              </div>
-              {groups.length === 0 && !showNewGroup && (
-                <p className="mt-2 text-[13px] text-[#6B6860]">
-                  No groups yet. Tap <span className="font-semibold text-[#141416]">+ New Group</span> to create one.
-                </p>
-              )}
-
-              <AnimatePresence>
-                {showNewGroup && (
-                  <motion.form
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    onSubmit={handleAddGroup}
-                    className="mt-2.5 flex gap-2 overflow-hidden"
-                  >
-                    <input
-                      type="text"
-                      maxLength={28}
-                      placeholder="Group name (e.g. Supper Club)..."
-                      value={newGroupName}
-                      onChange={(e) => setNewGroupName(e.target.value)}
-                      className="min-h-[44px] flex-1 rounded-xl bg-white px-3 text-sm text-[#141416] ring-1 ring-black/[0.1] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={savingGroup}
-                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
-                    >
-                      {savingGroup ? "Saving..." : "Add"}
-                    </button>
-                  </motion.form>
-                )}
-              </AnimatePresence>
-            </section>
-
-            {/* WHO'S HERE TONIGHT? */}
-            <section>
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                  WHO&apos;S HERE TONIGHT? ({selectedCrew.length} PRESENT)
+            {/* Grouped Card 1: THE CREW (Uber-style Section Title + Tier 2 Raised Card) */}
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-baseline justify-between gap-2 px-0.5">
+                <h2 className="section-title">Who&apos;s at the table</h2>
+                <span className="text-[12px] font-medium text-[#6B6860]">
+                  {selectedCrew.length} present
                 </span>
               </div>
 
-              <div className="mt-1 flex items-start gap-3 overflow-x-auto px-1 pt-2 pb-1">
-                {allCrew.map((friend) => {
-                  const isSelected = selectedCrew.includes(friend.name);
-                  return (
-                    <motion.button
-                      key={friend.id}
-                      type="button"
-                      disabled={isLaunching}
-                      onClick={() => toggleCrewMember(friend.name)}
-                      whileTap={{ scale: 0.94 }}
-                      className="flex min-h-[44px] shrink-0 flex-col items-center gap-1.5 focus:outline-none"
-                    >
-                      <motion.div
-                        animate={{ scale: isSelected ? 1 : 0.96 }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 500,
-                          damping: 26,
-                        }}
-                        className={`relative flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold tracking-tight transition-colors ${
-                          isSelected
-                            ? "bg-white text-[#141416] ring-2 ring-[#141416]"
-                            : "bg-white/60 text-[#9C988F] ring-1 ring-black/15"
-                        }`}
-                      >
-                        {friend.initials}
-                        <AnimatePresence>
-                          {isSelected && (
-                            <motion.span
-                              initial={{ scale: 0, opacity: 0 }}
-                              animate={{ scale: 1, opacity: 1 }}
-                              exit={{ scale: 0, opacity: 0 }}
-                              transition={{
-                                type: "spring",
-                                stiffness: 550,
-                                damping: 24,
-                              }}
-                              className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#141416] text-white ring-2 ring-[#F7F6F2]"
-                            >
-                              <Check className="h-2.5 w-2.5 stroke-[3]" />
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
-                      </motion.div>
-                      <span
-                        className={`text-[12px] font-medium ${
-                          isSelected ? "text-[#141416]" : "text-[#9C988F]"
-                        }`}
-                      >
-                        {friend.name}
-                      </span>
-                    </motion.button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  disabled={isLaunching}
-                  onClick={() => setShowAddFriend((v) => !v)}
-                  className="flex min-h-[44px] shrink-0 flex-col items-center gap-1.5 active:scale-[0.98] transition-transform duration-150"
-                >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white/60 text-[#6B6860] ring-1 ring-dashed ring-black/20">
-                    <Plus className="h-4 w-4" />
+              <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
+                {/* SELECT GROUP */}
+                <section>
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                    SELECT GROUP
                   </span>
-                  <span className="text-[12px] font-medium text-[#6B6860]">
-                    Add
-                  </span>
-                </button>
-              </div>
-
-              <AnimatePresence>
-                {showAddFriend && (
-                  <motion.form
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    onSubmit={handleAddCustomFriend}
-                    className="mt-2 flex gap-2 overflow-hidden"
-                  >
-                    <input
-                      type="text"
-                      maxLength={24}
-                      placeholder="Friend's first name..."
-                      value={newFriendName}
-                      onChange={(e) => setNewFriendName(e.target.value)}
-                      className="min-h-[44px] flex-1 rounded-xl bg-white px-3 text-sm text-[#141416] ring-1 ring-black/[0.1] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={savingFriend}
-                      className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
-                    >
-                      {savingFriend ? "Saving..." : "Tag"}
-                    </button>
-                  </motion.form>
-                )}
-              </AnimatePresence>
-            </section>
-
-            {/* CHOSEN TIP SUMMARY WITH OPTIONAL UPDATE */}
-            <section>
-              <div className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 ring-1 ring-black/[0.06]">
-                <div className="flex items-center gap-2">
-                  <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                    CHOSEN TIP
-                  </span>
-                  <span className="text-sm font-bold tabular-nums text-[#141416]">
-                    {tipPercent}% (
-                    <NumberFlow
-                      value={reviewTipCents / 100}
-                      format={CURRENCY_FORMAT}
-                    />
-                    )
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={isLaunching}
-                  onClick={() => setEditingTip((v) => !v)}
-                  className="min-h-[32px] rounded-lg bg-[#F7F6F2] px-2.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-                >
-                  {editingTip ? "Done" : "Update"}
-                </button>
-              </div>
-
-              <AnimatePresence>
-                {editingTip && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="overflow-hidden"
-                  >
-                    <div className="mt-2 grid grid-cols-5 gap-1.5">
-                      {TIP_OPTIONS.map((tip) => (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {groups.map((group) => {
+                      const isSelected = selectedGroupId === group.id;
+                      return (
                         <button
-                          key={tip}
+                          key={group.id}
                           type="button"
                           disabled={isLaunching}
-                          onClick={() => {
-                            setTipPercent(tip);
-                            setEditingTip(false);
-                          }}
-                          className={`min-h-[44px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
-                            tipPercent === tip
-                              ? "bg-[#141416] text-white"
-                              : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
+                          onClick={() => handleSelectGroup(group)}
+                          className={`min-h-[38px] rounded-full px-3.5 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+                            isSelected
+                              ? "bg-[#FF4D2E] text-white shadow-xs"
+                              : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.08]"
                           }`}
                         >
-                          {tip}%
+                          {group.name}
                         </button>
-                      ))}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </section>
-
-            {/* SPLIT MODE */}
-            <section>
-              <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                SPLIT MODE
-              </span>
-              <div className="mt-2 grid grid-cols-2 rounded-full bg-[#EAE8E1] p-1">
-                {(
-                  [
-                    { id: "itemized", label: "Itemized" },
-                    { id: "even", label: "Split Evenly" },
-                  ] as const
-                ).map((option) => {
-                  const isActive = splitMode === option.id;
-                  return (
+                      );
+                    })}
                     <button
-                      key={option.id}
+                      type="button"
+                      disabled={isLaunching || savingGroup}
+                      onClick={() => setShowNewGroup((v) => !v)}
+                      className="flex min-h-[38px] items-center gap-1 rounded-full bg-[#F7F6F2] px-3.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                      New Group
+                    </button>
+                  </div>
+                  {groups.length === 0 && !showNewGroup && (
+                    <p className="mt-2 text-[13px] text-[#6B6860]">
+                      No groups yet. Tap{" "}
+                      <span className="font-semibold text-[#141416]">
+                        + New Group
+                      </span>{" "}
+                      to create one.
+                    </p>
+                  )}
+
+                  <AnimatePresence>
+                    {showNewGroup && (
+                      <motion.form
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        onSubmit={handleAddGroup}
+                        className="mt-2.5 flex gap-2 overflow-hidden"
+                      >
+                        <input
+                          type="text"
+                          maxLength={28}
+                          placeholder="Group name (e.g. Supper Club)..."
+                          value={newGroupName}
+                          onChange={(e) => setNewGroupName(e.target.value)}
+                          className="min-h-[44px] flex-1 rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.1] placeholder:text-[#9C988F] focus:bg-white focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingGroup}
+                          className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
+                        >
+                          {savingGroup ? "Saving..." : "Add"}
+                        </button>
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
+                </section>
+
+                {/* WHO'S HERE TONIGHT? */}
+                <section className="border-t border-black/[0.07] pt-3.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                      WHO&apos;S HERE TONIGHT? ({selectedCrew.length} PRESENT)
+                    </span>
+                  </div>
+
+                  <div className="mt-1 flex items-start gap-3 overflow-x-auto px-1 pt-2 pb-1">
+                    {allCrew.map((friend) => {
+                      const isSelected = selectedCrew.includes(friend.name);
+                      return (
+                        <motion.button
+                          key={friend.id}
+                          type="button"
+                          disabled={isLaunching}
+                          onClick={() => toggleCrewMember(friend.name)}
+                          whileTap={{ scale: 0.94 }}
+                          className="flex min-h-[44px] shrink-0 flex-col items-center gap-1.5 focus:outline-none"
+                        >
+                          <motion.div
+                            animate={{ scale: isSelected ? 1 : 0.96 }}
+                            transition={{
+                              type: "spring",
+                              stiffness: 500,
+                              damping: 26,
+                            }}
+                            className={`relative flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold tracking-tight transition-colors ${
+                              isSelected
+                                ? "bg-[#F7F6F2] text-[#141416] ring-2 ring-[#141416]"
+                                : "bg-[#F7F6F2]/60 text-[#9C988F] ring-1 ring-black/12"
+                            }`}
+                          >
+                            {friend.initials}
+                            <AnimatePresence>
+                              {isSelected && (
+                                <motion.span
+                                  initial={{ scale: 0, opacity: 0 }}
+                                  animate={{ scale: 1, opacity: 1 }}
+                                  exit={{ scale: 0, opacity: 0 }}
+                                  transition={{
+                                    type: "spring",
+                                    stiffness: 550,
+                                    damping: 24,
+                                  }}
+                                  className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#141416] text-white ring-2 ring-white"
+                                >
+                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
+                                </motion.span>
+                              )}
+                            </AnimatePresence>
+                          </motion.div>
+                          <span
+                            className={`text-[12px] font-medium ${
+                              isSelected ? "text-[#141416]" : "text-[#9C988F]"
+                            }`}
+                          >
+                            {friend.name}
+                          </span>
+                        </motion.button>
+                      );
+                    })}
+
+                    <button
                       type="button"
                       disabled={isLaunching}
-                      onClick={() => setSplitMode(option.id)}
-                      className="relative z-10 flex min-h-[40px] items-center justify-center rounded-full px-3 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]"
+                      onClick={() => setShowAddFriend((v) => !v)}
+                      className="flex min-h-[44px] shrink-0 flex-col items-center gap-1.5 active:scale-[0.98] transition-transform duration-150"
                     >
-                      {isActive && (
-                        <motion.span
-                          layoutId="split-mode-pill"
-                          transition={{
-                            type: "spring",
-                            stiffness: 420,
-                            damping: 32,
-                          }}
-                          className="absolute inset-0 -z-10 rounded-full bg-[#FF4D2E] shadow-xs"
-                        />
-                      )}
-                      <span
-                        className={isActive ? "text-white" : "text-[#141416]"}
-                      >
-                        {option.label}
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F7F6F2] text-[#6B6860] ring-1 ring-dashed ring-black/20">
+                        <Plus className="h-4 w-4" />
+                      </span>
+                      <span className="text-[12px] font-medium text-[#6B6860]">
+                        Add
                       </span>
                     </button>
-                  );
-                })}
+                  </div>
+
+                  <AnimatePresence>
+                    {showAddFriend && (
+                      <motion.form
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        onSubmit={handleAddCustomFriend}
+                        className="mt-2 flex gap-2 overflow-hidden"
+                      >
+                        <input
+                          type="text"
+                          maxLength={24}
+                          placeholder="Friend's first name..."
+                          value={newFriendName}
+                          onChange={(e) => setNewFriendName(e.target.value)}
+                          className="min-h-[44px] flex-1 rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.1] placeholder:text-[#9C988F] focus:bg-white focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingFriend}
+                          className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
+                        >
+                          {savingFriend ? "Saving..." : "Tag"}
+                        </button>
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
+                </section>
               </div>
-            </section>
+            </div>
 
-            {/* SMACK SLIDER */}
-            <section>
-              <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                SMACK SLIDER
-              </span>
+            <div aria-hidden="true" className="section-band" />
 
-              <div className="mt-3 px-2">
-                <Slider
-                  min={1}
-                  max={4}
-                  step={1}
-                  disabled={isLaunching}
-                  value={[smackLevel]}
-                  onValueChange={(val) => {
-                    const next = Array.isArray(val) ? val[0] : val;
-                    if (typeof next === "number") setSmackLevel(next);
-                  }}
-                  aria-label="Smack Slider level"
-                  className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#FF4D2E] [&_[data-slot=slider-thumb]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#FF4D2E]/20"
-                />
+            {/* Grouped Card 2: SPLIT & ROAST SETTINGS (Uber-style Section Title + Tier 2 Raised Card) */}
+            <div className="flex flex-col gap-2.5">
+              <div className="px-0.5">
+                <h2 className="section-title">Split &amp; roast style</h2>
               </div>
 
-              <div className="mt-2 grid grid-cols-4 gap-1">
-                {SMACK_LEVELS.map((item) => {
-                  const isSelected = smackLevel === item.level;
-                  return (
+              <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
+                {/* CHOSEN TIP SUMMARY WITH OPTIONAL UPDATE */}
+                <section>
+                  <div className="surface-recessed flex items-center justify-between rounded-xl px-3.5 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                        CHOSEN TIP
+                      </span>
+                      <span className="text-sm font-bold tabular-nums text-[#141416]">
+                        {tipPercent}% (
+                        <NumberFlow
+                          value={reviewTipCents / 100}
+                          format={CURRENCY_FORMAT}
+                        />
+                        )
+                      </span>
+                    </div>
                     <button
-                      key={item.level}
                       type="button"
                       disabled={isLaunching}
-                      onClick={() => setSmackLevel(item.level)}
-                      className={`min-h-[36px] text-center text-[13px] transition-colors active:scale-[0.98] ${
-                        isSelected
-                          ? "font-bold text-[#FF4D2E]"
-                          : "font-medium text-[#6B6860]"
-                      }`}
+                      onClick={() => setEditingTip((v) => !v)}
+                      className="min-h-[30px] rounded-lg bg-white px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
                     >
-                      {item.label}
+                      {editingTip ? "Done" : "Update"}
                     </button>
-                  );
-                })}
-              </div>
+                  </div>
 
-              <div className="mt-1 min-h-[24px] text-center">
-                <AnimatePresence mode="wait">
-                  <motion.p
-                    key={activeSmack.level}
-                    initial={{ opacity: 0, y: 3 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -3 }}
-                    transition={{ duration: 0.16 }}
-                    className="text-[12px] leading-snug text-[#6B6860]"
-                  >
-                    {activeSmack.vibe}
-                  </motion.p>
-                </AnimatePresence>
+                  <AnimatePresence>
+                    {editingTip && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="mt-2 grid grid-cols-5 gap-1.5">
+                          {TIP_OPTIONS.map((tip) => (
+                            <button
+                              key={tip}
+                              type="button"
+                              disabled={isLaunching}
+                              onClick={() => {
+                                setTipPercent(tip);
+                                setEditingTip(false);
+                              }}
+                              className={`min-h-[42px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
+                                tipPercent === tip
+                                  ? "bg-[#141416] text-white"
+                                  : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.08]"
+                              }`}
+                            >
+                              {tip}%
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </section>
+
+                {/* SPLIT MODE */}
+                <section className="border-t border-black/[0.07] pt-3.5">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                    SPLIT MODE
+                  </span>
+                  <div className="surface-recessed mt-2 grid grid-cols-2 rounded-full p-1">
+                    {(
+                      [
+                        { id: "itemized", label: "Itemized" },
+                        { id: "even", label: "Split Evenly" },
+                      ] as const
+                    ).map((option) => {
+                      const isActive = splitMode === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          disabled={isLaunching}
+                          onClick={() => setSplitMode(option.id)}
+                          className="relative z-10 flex min-h-[40px] items-center justify-center rounded-full px-3 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]"
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="split-mode-pill"
+                              transition={{
+                                type: "spring",
+                                stiffness: 420,
+                                damping: 32,
+                              }}
+                              className="absolute inset-0 -z-10 rounded-full bg-[#FF4D2E] shadow-xs"
+                            />
+                          )}
+                          <span
+                            className={isActive ? "text-white" : "text-[#141416]"}
+                          >
+                            {option.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* SMACK SLIDER */}
+                <section className="border-t border-black/[0.07] pt-3.5">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                    SMACK SLIDER
+                  </span>
+
+                  <div className="mt-3 px-2">
+                    <Slider
+                      min={1}
+                      max={4}
+                      step={1}
+                      disabled={isLaunching}
+                      value={[smackLevel]}
+                      onValueChange={(val) => {
+                        const next = Array.isArray(val) ? val[0] : val;
+                        if (typeof next === "number") setSmackLevel(next);
+                      }}
+                      aria-label="Smack Slider level"
+                      className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#FF4D2E] [&_[data-slot=slider-thumb]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#FF4D2E]/20"
+                    />
+                  </div>
+
+                  <div className="mt-2 grid grid-cols-4 gap-1">
+                    {SMACK_LEVELS.map((item) => {
+                      const isSelected = smackLevel === item.level;
+                      return (
+                        <button
+                          key={item.level}
+                          type="button"
+                          disabled={isLaunching}
+                          onClick={() => setSmackLevel(item.level)}
+                          className={`min-h-[36px] text-center text-[13px] transition-colors active:scale-[0.98] ${
+                            isSelected
+                              ? "font-bold text-[#FF4D2E]"
+                              : "font-medium text-[#6B6860]"
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="mt-1 min-h-[24px] text-center">
+                    <AnimatePresence mode="wait">
+                      <motion.p
+                        key={activeSmack.level}
+                        initial={{ opacity: 0, y: 3 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -3 }}
+                        transition={{ duration: 0.16 }}
+                        className="text-[12px] leading-snug text-[#6B6860]"
+                      >
+                        {activeSmack.vibe}
+                      </motion.p>
+                    </AnimatePresence>
+                  </div>
+                </section>
               </div>
-            </section>
+            </div>
 
             {error && (
               <p
@@ -1235,7 +1272,7 @@ export function ReceiptScannerForm({
                 type="button"
                 disabled={isLaunching}
                 onClick={() => setUpgradeOpen(true)}
-                className="flex min-h-[46px] w-full items-center justify-between rounded-2xl bg-[#141416] px-4 py-3 text-left text-[#F7F6F2] ring-1 ring-white/10 active:scale-[0.98] transition-transform duration-150"
+                className="elev-floating-dark flex min-h-[46px] w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-[#F7F6F2] active:scale-[0.98] transition-transform duration-150"
               >
                 <div className="flex items-center gap-2.5">
                   <Flame className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />

@@ -654,41 +654,42 @@ export function TableSplitView({
     : 0;
 
   return (
-    <main className="flex flex-col gap-4 pb-12">
-      {/* Editorial Top Breadcrumb Bar */}
-      <header className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <Image
-            src="/logos/icon-small-single-color.png"
-            alt="TabSmack"
-            width={436}
-            height={412}
-            className="h-4 w-auto shrink-0"
-          />
-          <span className="truncate text-[12px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-            TABSMACK &bull;{" "}
-            {activeTab === "settle"
-              ? "SETTLE UP"
-              : activeTab === "summary"
-                ? "SUMMARY"
-                : `${state.receipt.restaurantName} • #${slug}`}
-          </span>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShareOpen(true)}
-          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-        >
-          <QrCode className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
-          <span>+ Guest QR</span>
-        </button>
-      </header>
+    <main className="flex flex-col gap-5 pb-14">
+      {/* Top Chrome Group (Breadcrumb + Recessed Phase Switcher) */}
+      <div className="flex flex-col gap-3">
+        <header className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Image
+              src="/logos/icon-small-single-color.png"
+              alt="TabSmack"
+              width={436}
+              height={412}
+              className="h-4 w-auto shrink-0"
+            />
+            <span className="truncate text-[12px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+              TABSMACK &bull;{" "}
+              {activeTab === "settle"
+                ? "SETTLE UP"
+                : activeTab === "summary"
+                  ? "SUMMARY"
+                  : `${state.receipt.restaurantName} • #${slug}`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShareOpen(true)}
+            className="elev-1 flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
+          >
+            <QrCode className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
+            <span>+ Guest QR</span>
+          </button>
+        </header>
 
-      {/* 3-Tab Phase Switcher */}
-      <nav
-        aria-label="Table phases"
-        className="grid grid-cols-3 rounded-full bg-[#EAE8E1] p-1"
-      >
+        {/* 3-Tab Phase Switcher (Tier 0 Recessed Track) */}
+        <nav
+          aria-label="Table phases"
+          className="surface-recessed grid grid-cols-3 rounded-full p-1"
+        >
         {(
           [
             { id: "claim", label: "Claim & Roast" },
@@ -721,11 +722,44 @@ export function TableSplitView({
             </button>
           );
         })}
-      </nav>
+        </nav>
 
-      {/* Diner "Who Are You?" Identity Prompt (Non-Host) */}
+        {/* Host Share Utility Toolbar (Tier 1 Grounded) */}
+        {activeTab === "claim" && isHostView && (
+          <section className="elev-1 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
+            <div className="min-w-0">
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
+                SHARE TABLE
+              </span>
+              <p className="truncate text-[12.5px] font-medium text-[#141416]">
+                Send link via Messages or flash QR
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <a
+                href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
+                onClick={handleSmsShareClick}
+                className="flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[12.5px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+              >
+                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Text the Table</span>
+              </a>
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                aria-label="Open Guest QR Drawer"
+                className="surface-recessed flex min-h-[36px] items-center justify-center rounded-xl px-2.5 text-[13px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
+              >
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* Diner "Who Are You?" Identity Prompt (Floating Dark Elevation) */}
       {!isHostView && whoAreYouOpen && (
-        <section className="rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10">
+        <section className="elev-floating-dark rounded-2xl p-4 text-[#F7F6F2]">
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
@@ -776,113 +810,110 @@ export function TableSplitView({
       {/* ==================== TAB 1: CLAIM & ROAST ==================== */}
       {activeTab === "claim" && (
         <>
-          {/* Share Strip (Host Only — diners still have the QR icon in header) */}
-          {isHostView && (
-            <section className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <div className="min-w-0">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-                  SHARE TABLE
-                </span>
-                <p className="truncate text-[13px] font-medium text-[#141416]">
-                  Send link via Messages or flash QR
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <a
-                  href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
-                  onClick={handleSmsShareClick}
-                  className="flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
-                >
-                  <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Text the Table</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setShareOpen(true)}
-                  aria-label="Open Guest QR Drawer"
-                  className="flex min-h-[38px] items-center justify-center rounded-xl bg-[#F7F6F2] px-2.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-                >
-                  <QrCode className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </section>
-          )}
-
-          {/* Hybrid Banter Theater (2-Message Chronological Preview + Vaul Chat Drawer) */}
-          <BanterTheater
-            slug={slug}
-            tier={state.receipt.tier}
-            selectedPersona={state.receipt.selectedPersona}
-            upgradedByName={state.receipt.upgradedByName}
-            roastAudioUrl={state.receipt.roastAudioUrl}
-            superlatives={state.receipt.superlatives}
-            banter={state.banter}
-            activeDiner={activeDiner}
-            isHostView={isHostView}
-            isPlayingRoast={isPlayingRoast}
-            sharingAudio={sharingAudio}
-            generatingRoast={generatingRoast}
-            onToggleRoastAudio={handleToggleRoastAudio}
-            onShareAudio={handleShareAudio}
-            onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
-            onOpenUpgrade={() => setUpgradeOpen(true)}
-            onPromptSelectDiner={() => setWhoAreYouOpen(true)}
-            onRefreshState={async () => {
-              await refreshState();
-            }}
-          />
-
-          {/* Active Diner Selector / Join */}
-          <section className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {state.diners.map((diner) => {
-                const isSelected = diner.id === activeDinerId;
-                return (
-                  <button
-                    key={diner.id}
-                    type="button"
-                    onClick={() => selectActiveDiner(diner.id)}
-                    className={`flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
-                      isSelected
-                        ? "bg-[#141416] text-white shadow-xs"
-                        : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
-                    }`}
-                  >
-                    <span>{diner.firstName}</span>
-                    {diner.paymentStatus === "paid" && (
-                      <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
-                    )}
-                  </button>
-                );
-              })}
-
-              <form
-                onSubmit={handleJoinDiner}
-                className="flex items-center gap-1.5"
-              >
-                <input
-                  type="text"
-                  maxLength={32}
-                  placeholder="+ Add diner..."
-                  value={newDinerName}
-                  onChange={(e) => setNewDinerName(e.target.value)}
-                  className="min-h-[38px] w-28 rounded-full bg-white px-3 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:w-36 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none transition-all"
-                />
-                {newDinerName.trim() && (
-                  <button
-                    type="submit"
-                    disabled={busyAction === "join"}
-                    className="min-h-[38px] rounded-full bg-[#FF4D2E] px-3 text-[13px] font-semibold text-white active:scale-[0.98] transition-transform duration-150"
-                  >
-                    Join
-                  </button>
-                )}
-              </form>
+          {/* Section 1: Table Chat (Uber-style Section Title + Tier 2 Raised Window) */}
+          <section className="flex flex-col gap-2.5 pt-1">
+            <div className="flex items-baseline justify-between gap-2 px-0.5">
+              <h2 className="section-title">Table chat</h2>
+              <span className="text-[12px] font-medium text-[#6B6860]">
+                Roasts &amp; clap backs
+              </span>
             </div>
+
+            <BanterTheater
+              slug={slug}
+              tier={state.receipt.tier}
+              selectedPersona={state.receipt.selectedPersona}
+              upgradedByName={state.receipt.upgradedByName}
+              roastAudioUrl={state.receipt.roastAudioUrl}
+              superlatives={state.receipt.superlatives}
+              banter={state.banter}
+              activeDiner={activeDiner}
+              isHostView={isHostView}
+              isPlayingRoast={isPlayingRoast}
+              sharingAudio={sharingAudio}
+              generatingRoast={generatingRoast}
+              onToggleRoastAudio={handleToggleRoastAudio}
+              onShareAudio={handleShareAudio}
+              onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
+              onOpenUpgrade={() => setUpgradeOpen(true)}
+              onPromptSelectDiner={() => setWhoAreYouOpen(true)}
+              onRefreshState={async () => {
+                await refreshState();
+              }}
+            />
           </section>
 
-          {/* Itemized Receipt Card (#FFFFFF) */}
-          <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
+          <div aria-hidden="true" className="section-band" />
+
+          {/* Section 2: Receipt Claiming Zone (Uber-style Title + Recessed Diner Tray + Tier 3 Hero Receipt) */}
+          <section className="flex flex-col gap-3">
+            <div className="flex items-baseline justify-between gap-2 px-0.5">
+              <h2 className="section-title">
+                {state.receipt.splitMode === "even"
+                  ? "Bill breakdown"
+                  : "Claim your items"}
+              </h2>
+              <span className="truncate text-[12px] font-medium text-[#6B6860]">
+                {state.receipt.restaurantName}
+              </span>
+            </div>
+
+            {/* Active Diner Selector / Join (Tier 0 Recessed Control Tray) */}
+            <div className="surface-recessed flex flex-col gap-2 rounded-2xl p-2.5">
+              <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B6860]">
+                {state.receipt.splitMode === "even"
+                  ? "Diners at the Table"
+                  : `Claiming as: ${activeDiner?.firstName ?? "Select your name"}`}
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {state.diners.map((diner) => {
+                  const isSelected = diner.id === activeDinerId;
+                  return (
+                    <button
+                      key={diner.id}
+                      type="button"
+                      onClick={() => selectActiveDiner(diner.id)}
+                      className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+                        isSelected
+                          ? "bg-[#141416] text-white shadow-sm"
+                          : "bg-white/90 text-[#141416] ring-1 ring-black/[0.07]"
+                      }`}
+                    >
+                      <span>{diner.firstName}</span>
+                      {diner.paymentStatus === "paid" && (
+                        <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
+                      )}
+                    </button>
+                  );
+                })}
+
+                <form
+                  onSubmit={handleJoinDiner}
+                  className="flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    maxLength={32}
+                    placeholder="+ Add diner..."
+                    value={newDinerName}
+                    onChange={(e) => setNewDinerName(e.target.value)}
+                    className="min-h-[36px] w-28 rounded-full bg-white/90 px-3 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:w-36 focus:bg-white focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none transition-all"
+                  />
+                  {newDinerName.trim() && (
+                    <button
+                      type="submit"
+                      disabled={busyAction === "join"}
+                      className="min-h-[36px] rounded-full bg-[#FF4D2E] px-3 text-[13px] font-semibold text-white active:scale-[0.98] transition-transform duration-150"
+                    >
+                      Join
+                    </button>
+                  )}
+                </form>
+              </div>
+            </div>
+
+            {/* Itemized Receipt Card (Tier 3 Focal Hero Elevation) */}
+            <div className="elev-3 rounded-2xl p-4.5">
             <div className="border-b border-black/[0.08] pb-2.5">
               <h1 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                 {state.receipt.restaurantName} &bull;{" "}
@@ -1037,8 +1068,8 @@ export function TableSplitView({
               </div>
             )}
 
-            {/* Receipt Totals */}
-            <div className="mt-2 space-y-1.5 border-t border-black/[0.08] pt-3 text-[13px] text-[#6B6860]">
+            {/* Receipt Totals (Dashed Receipt Perforation) */}
+            <div className="mt-3 space-y-1.5 border-t border-dashed border-black/[0.14] pt-3.5 text-[13px] text-[#6B6860]">
               <div className="flex justify-between tabular-nums">
                 <span>Subtotal</span>
                 <NumberFlow
@@ -1098,13 +1129,14 @@ export function TableSplitView({
                 />
               </div>
             </div>
+            </div>
           </section>
 
           {/* Proceed to Settle CTA with Live Running Share */}
           <button
             type="button"
             onClick={() => setActiveTab("settle")}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
+            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_20px_-6px_rgba(20,20,22,0.32)] active:scale-[0.98] transition-transform duration-150"
           >
             <span>
               Proceed to Settle Up
@@ -1125,216 +1157,242 @@ export function TableSplitView({
       {/* ==================== TAB 2: SETTLE UP (PHASE 4) ==================== */}
       {activeTab === "settle" && (
         <>
-          {/* SERVER CHEAT SHEET Card (#FFFFFF) - Host Only */}
+          {/* Section 1: Host At-Table Tools (Cheat Sheet & Cash Handoffs) */}
           {isHostView && (
-            <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
-                    SERVER CHEAT SHEET
-                  </h2>
+            <>
+              <section className="flex flex-col gap-3 pt-1">
+                <div className="px-0.5">
+                  <h2 className="section-title">At-table host tools</h2>
                   <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                    {cheatSheetExpanded
-                      ? "Hand cards to server for exact amounts:"
-                      : "Show the server the exact amount to charge on each card"}
+                    Confirm cash handoffs or split cards with your server
                   </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {cheatSheetExpanded && (
-                    <button
-                      type="button"
-                      onClick={() => setCheatSheetOpen(true)}
-                      className="flex min-h-[36px] items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-                    >
-                      <Maximize2 className="h-3 w-3" aria-hidden="true" />
-                      <span>Full View</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setCheatSheetExpanded((v) => !v)}
-                    aria-expanded={cheatSheetExpanded}
-                    className="flex min-h-[36px] items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-                  >
-                    <span>
+                {/* Host Cash Confirmations ("Got Cash ✓") — Tier 3 Urgent Action Card */}
+                {pendingCashDiners.length > 0 && (
+                  <div className="elev-3 rounded-2xl p-4">
+                  <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#16A34A]">
+                    CASH HANDOFFS TO CONFIRM
+                  </span>
+                  <div className="mt-2.5 flex flex-col gap-2">
+                    {pendingCashDiners.map((diner) => (
+                      <div
+                        key={diner.dinerId}
+                        className="surface-recessed flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+                      >
+                        <div>
+                          <p className="text-[14px] font-semibold text-[#141416]">
+                            {diner.firstName}
+                          </p>
+                          <p className="text-[13px] tabular-nums text-[#6B6860]">
+                            Paying{" "}
+                            <NumberFlow
+                              value={diner.totalWithTipCents / 100}
+                              format={CURRENCY_FORMAT}
+                            />{" "}
+                            cash
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busyAction === `confirm-cash-${diner.dinerId}`}
+                          onClick={() =>
+                            handleConfirmCash(diner.dinerId, diner.firstName)
+                          }
+                          className="flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-3.5 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                        >
+                          <span>Got Cash</span>
+                          <Check className="h-3.5 w-3.5 stroke-[3]" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  </div>
+                )}
+
+                {/* SERVER CHEAT SHEET Card — Tier 2 Raised Interactive Card */}
+                <div className="elev-2 rounded-2xl p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="text-[16px] font-extrabold tracking-tight text-[#141416]">
+                        Server cheat sheet
+                      </h3>
+                    <p className="mt-0.5 text-[13px] text-[#6B6860]">
                       {cheatSheetExpanded
-                        ? "Hide"
-                        : `Show (${cardPayers.length})`}
-                    </span>
-                    {cheatSheetExpanded ? (
-                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {cheatSheetExpanded && (
-                <>
-                  <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
-                    {cardPayers.length === 0 ? (
-                      <p className="py-2 text-[13px] text-[#6B6860]">
-                        Tap &ldquo;Card at Table&rdquo; below to add a card to
-                        the server split.
-                      </p>
-                    ) : (
-                      cardPayers.map((diner, idx) => {
-                        const isMain = idx === 0;
-                        const amount = isMain
-                          ? state.split.mainUserCardRemainderCents
-                          : diner.cardAtTableCents;
-                        return (
-                          <div
-                            key={diner.dinerId}
-                            className="flex items-start justify-between py-2.5"
-                          >
-                            <div>
-                              <p className="text-[14px] font-semibold text-[#141416]">
-                                {isMain
-                                  ? `Main Card (${diner.firstName} - Remainder)`
-                                  : `${diner.firstName} (Card)`}
-                              </p>
-                              {isMain && (
-                                <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">
-                                  <Check className="h-3 w-3 stroke-[3]" />
-                                  PAID
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-[14px] font-bold tabular-nums text-[#141416]">
-                              <NumberFlow
-                                value={amount / 100}
-                                format={CURRENCY_FORMAT}
-                              />
-                            </span>
-                          </div>
-                        );
-                      })
-                    )}
+                        ? "Hand cards to server for exact amounts:"
+                        : "Show the server the exact amount to charge on each card"}
+                    </p>
                   </div>
 
-                  <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] text-[#9C988F]">
-                    Cards cover food &amp; tax. Server tips on slips.
-                  </p>
-
-                  {state.split.cardLimitWarning && (
-                    <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
-                      <AlertTriangle className="h-4 w-4 shrink-0" />
-                      <span>
-                        {state.split.cardPayerCount} cards at the table. Many
-                        restaurants cap split cards at 4!
-                      </span>
-                    </div>
-                  )}
-                </>
-              )}
-            </section>
-          )}
-
-          {/* Host Cash Confirmations ("Got Cash ✓") */}
-          {isHostView && pendingCashDiners.length > 0 && (
-            <section className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                CASH HANDOFFS TO CONFIRM
-              </span>
-              <div className="mt-2.5 flex flex-col gap-2">
-                {pendingCashDiners.map((diner) => (
-                  <div
-                    key={diner.dinerId}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-2.5 ring-1 ring-black/[0.06]"
-                  >
-                    <div>
-                      <p className="text-[14px] font-semibold text-[#141416]">
-                        {diner.firstName}
-                      </p>
-                      <p className="text-[13px] tabular-nums text-[#6B6860]">
-                        Paying{" "}
-                        <NumberFlow
-                          value={diner.totalWithTipCents / 100}
-                          format={CURRENCY_FORMAT}
-                        />{" "}
-                        cash
-                      </p>
-                    </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {cheatSheetExpanded && (
+                      <button
+                        type="button"
+                        onClick={() => setCheatSheetOpen(true)}
+                        className="surface-recessed flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
+                      >
+                        <Maximize2 className="h-3 w-3" aria-hidden="true" />
+                        <span>Full View</span>
+                      </button>
+                    )}
                     <button
                       type="button"
-                      disabled={busyAction === `confirm-cash-${diner.dinerId}`}
-                      onClick={() =>
-                        handleConfirmCash(diner.dinerId, diner.firstName)
-                      }
-                      className="flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-3.5 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                      onClick={() => setCheatSheetExpanded((v) => !v)}
+                      aria-expanded={cheatSheetExpanded}
+                      className="surface-recessed flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
                     >
-                      <span>Got Cash</span>
-                      <Check className="h-3.5 w-3.5 stroke-[3]" />
+                      <span>
+                        {cheatSheetExpanded
+                          ? "Hide"
+                          : `Show (${cardPayers.length})`}
+                      </span>
+                      {cheatSheetExpanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
                     </button>
                   </div>
-                ))}
-              </div>
-            </section>
-          )}
+                </div>
 
-          {/* Active Diner Selector for Settlement (Host Only) */}
-          {isHostView && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              {state.diners.map((diner) => {
-                const isSelected = diner.id === activeDinerId;
-                return (
-                  <button
-                    key={diner.id}
-                    type="button"
-                    onClick={() => setActiveDinerId(diner.id)}
-                    className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
-                      isSelected
-                        ? "bg-[#141416] text-white shadow-xs"
-                        : "bg-white text-[#141416] ring-1 ring-black/[0.08]"
-                    }`}
-                  >
-                    <span>{diner.firstName}</span>
-                    {diner.paymentStatus === "paid" && (
-                      <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
+                {cheatSheetExpanded && (
+                  <>
+                    <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
+                      {cardPayers.length === 0 ? (
+                        <p className="py-2 text-[13px] text-[#6B6860]">
+                          Tap &ldquo;Card at Table&rdquo; below to add a card to
+                          the server split.
+                        </p>
+                      ) : (
+                        cardPayers.map((diner, idx) => {
+                          const isMain = idx === 0;
+                          const amount = isMain
+                            ? state.split.mainUserCardRemainderCents
+                            : diner.cardAtTableCents;
+                          return (
+                            <div
+                              key={diner.dinerId}
+                              className="flex items-start justify-between py-2.5"
+                            >
+                              <div>
+                                <p className="text-[14px] font-semibold text-[#141416]">
+                                  {isMain
+                                    ? `Main Card (${diner.firstName} - Remainder)`
+                                    : `${diner.firstName} (Card)`}
+                                </p>
+                                {isMain && (
+                                  <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">
+                                    <Check className="h-3 w-3 stroke-[3]" />
+                                    PAID
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[14px] font-bold tabular-nums text-[#141416]">
+                                <NumberFlow
+                                  value={amount / 100}
+                                  format={CURRENCY_FORMAT}
+                                />
+                              </span>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] text-[#9C988F]">
+                      Cards cover food &amp; tax. Server tips on slips.
+                    </p>
+
+                    {state.split.cardLimitWarning && (
+                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
+                        <AlertTriangle className="h-4 w-4 shrink-0" />
+                        <span>
+                          {state.split.cardPayerCount} cards at the table. Many
+                          restaurants cap split cards at 4!
+                        </span>
+                      </div>
                     )}
-                  </button>
-                );
-              })}
-            </div>
+                  </>
+                )}
+                </div>
+              </section>
+
+              <div aria-hidden="true" className="section-band" />
+            </>
           )}
 
-          {/* SETTLE UP WITH HOST */}
-          {activeBreakdown && (
-            <section className="flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                  SETTLE UP WITH {(hostDiner?.firstName ?? "HOST").toUpperCase()}
-                </span>
-                <span className="text-[13px] font-bold tabular-nums text-[#141416]">
-                  {activeBreakdown.firstName}:{" "}
+          {/* Section 2: Individual Settlement Zone */}
+          <section className="flex flex-col gap-3 pt-1">
+            <div className="flex items-baseline justify-between gap-2 px-0.5">
+              <h2 className="section-title">
+                Pay {hostDiner?.firstName ?? "Host"}
+              </h2>
+              {activeBreakdown && (
+                <span className="text-[15px] font-extrabold tabular-nums text-[#141416]">
                   <NumberFlow
                     value={activeAmountCents / 100}
                     format={CURRENCY_FORMAT}
                   />
                 </span>
-              </div>
+              )}
+            </div>
 
-              {state.receipt.hasAutoGratuity && (
-                <div className="flex items-center justify-between rounded-xl bg-[#EFECE5] px-3.5 py-2.5 text-[12px] ring-1 ring-black/[0.06]">
-                  <div className="flex items-center gap-1.5 font-semibold text-[#141416]">
-                    <Lock className="h-3.5 w-3.5 text-[#6B6860]" aria-hidden="true" />
-                    <span>
-                      Automatic gratuities ({state.split.autoGratuityPercent}%)
+            {/* Active Diner Selector for Settlement (Host Only — Recessed Tray) */}
+            {isHostView && (
+              <div className="surface-recessed flex flex-col gap-1.5 rounded-2xl p-2.5">
+                <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B6860]">
+                  Viewing share for:
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {state.diners.map((diner) => {
+                    const isSelected = diner.id === activeDinerId;
+                    return (
+                      <button
+                        key={diner.id}
+                        type="button"
+                        onClick={() => setActiveDinerId(diner.id)}
+                        className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+                          isSelected
+                            ? "bg-[#141416] text-white shadow-sm"
+                            : "bg-white/90 text-[#141416] ring-1 ring-black/[0.07]"
+                        }`}
+                      >
+                        <span>{diner.firstName}</span>
+                        {diner.paymentStatus === "paid" && (
+                          <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* SETTLE UP WITH HOST */}
+            {activeBreakdown && (
+              <div className="flex flex-col gap-2.5">
+                <p className="px-0.5 text-[13px] text-[#6B6860]">
+                  Choose how {activeBreakdown.firstName} is settling their share
+                </p>
+
+                {state.receipt.hasAutoGratuity && (
+                  <div className="surface-recessed flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[12px]">
+                    <div className="flex items-center gap-1.5 font-semibold text-[#141416]">
+                      <Lock className="h-3.5 w-3.5 text-[#6B6860]" aria-hidden="true" />
+                      <span>
+                        Automatic gratuities ({state.split.autoGratuityPercent}%)
+                      </span>
+                    </div>
+                    <span className="font-bold tabular-nums text-[#141416]">
+                      <NumberFlow
+                        value={activeBreakdown.autoGratuityCents / 100}
+                        format={CURRENCY_FORMAT}
+                      />
                     </span>
                   </div>
-                  <span className="font-bold tabular-nums text-[#141416]">
-                    <NumberFlow
-                      value={activeBreakdown.autoGratuityCents / 100}
-                      format={CURRENCY_FORMAT}
-                    />
-                  </span>
-                </div>
-              )}
+                )}
 
-              <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2.5">
                 {(
                   [
                     {
@@ -1405,12 +1463,12 @@ export function TableSplitView({
                   return (
                     <div
                       key={option.id}
-                      className={`rounded-xl transition-all duration-150 ${
+                      className={`rounded-2xl transition-all duration-150 ${
                         option.missingHandle
-                          ? "bg-[#F2F0EA] opacity-45 ring-1 ring-black/[0.04]"
+                          ? "surface-recessed opacity-50"
                           : isSelected
-                            ? "bg-white shadow-[0_1px_6px_rgba(0,0,0,0.03)] ring-2 ring-[#141416]"
-                            : "bg-white shadow-[0_1px_6px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.06]"
+                            ? "elev-3 ring-2 ring-[#141416]"
+                            : "elev-1 hover:bg-white"
                       }`}
                     >
                       <button
@@ -1611,15 +1669,27 @@ export function TableSplitView({
                   );
                 })}
               </div>
-            </section>
+            </div>
           )}
+          </section>
 
-          {/* Post-Settlement Contextual Affiliate Card (Free tables only) */}
+          {/* Section 3: Post-Settlement Contextual Affiliate Card (Tier 0 Recessed) */}
           {state.receipt.tier === "free" && (
-            <PostSettlementCard
-              receiptId={state.receipt.id}
-              offer={state.offer}
-            />
+            <>
+              <div aria-hidden="true" className="section-band" />
+              <section className="flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between gap-2 px-0.5">
+                  <h2 className="section-title">Tonight&apos;s perk</h2>
+                  <span className="text-[12px] font-medium text-[#9C988F]">
+                    Sponsored
+                  </span>
+                </div>
+                <PostSettlementCard
+                  receiptId={state.receipt.id}
+                  offer={state.offer}
+                />
+              </section>
+            </>
           )}
         </>
       )}
@@ -1627,20 +1697,30 @@ export function TableSplitView({
       {/* ==================== TAB 3: SUMMARY & RETENTION (PHASE 5) ==================== */}
       {activeTab === "summary" && (
         <>
-          {/* Unpaid Balances & $0.99 Petty Collections (Host Only) vs Diner Summary */}
-          {isHostView ? (
-            <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
-                    POST-DINNER BALANCES
-                  </h2>
-                  <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                    Unpaid balances. Send a free Petty Collections text reminder anytime.
-                  </p>
+          {/* Section 1: Primary Balance Summary (Tier 3 Hero Card) */}
+          <section className="flex flex-col gap-2.5 pt-1">
+            <div className="flex items-baseline justify-between gap-2 px-0.5">
+              <h2 className="section-title">
+                {isHostView ? "Table balances" : "Your tab summary"}
+              </h2>
+              <span className="text-[12px] font-medium text-[#6B6860]">
+                {settledCount} of {state.diners.length} settled
+              </span>
+            </div>
+
+            {isHostView ? (
+              <div className="elev-3 rounded-2xl p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-[15px] font-bold text-[#141416]">
+                      Unpaid diners
+                    </h3>
+                    <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                      Mark paid or send a free Petty Collections text reminder.
+                    </p>
+                  </div>
+                  <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
                 </div>
-                <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
-              </div>
 
               <div className="mt-4 flex flex-col gap-2.5">
                 {unpaidDiners.length === 0 ? (
@@ -1716,18 +1796,18 @@ export function TableSplitView({
                   ))
                 )}
               </div>
-            </section>
-          ) : (
-            <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
-                    YOUR TAB SUMMARY
-                  </h2>
-                  <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                    {settledCount} of {state.diners.length} diners settled
-                  </p>
-                </div>
+              </div>
+            ) : (
+              <div className="elev-3 rounded-2xl p-5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 className="text-[15px] font-bold text-[#141416]">
+                      Your share status
+                    </h3>
+                    <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                      Live table progress across {state.diners.length} diners
+                    </p>
+                  </div>
                 {activeDiner && (
                   <span
                     className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
@@ -1772,23 +1852,27 @@ export function TableSplitView({
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
-            </section>
-          )}
+              </div>
+            )}
+          </section>
 
-          {/* 1-Field "Join Group" Diner Opt-In */}
-          <section className="rounded-2xl bg-[#FFFFFF] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-            <div className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                JOIN GROUP FOR FUTURE DINNERS
-              </span>
+          <div aria-hidden="true" className="section-band" />
+
+          {/* Section 2: 1-Field "Join Group" Diner Opt-In (Tier 1 Grounded Utility Card) */}
+          <section className="flex flex-col gap-2.5">
+            <div className="px-0.5">
+              <h2 className="section-title">Save for future dinners</h2>
+              <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                Skip typing your info next time this group goes out
+              </p>
             </div>
-            <h3 className="mt-1 text-base font-extrabold tracking-tight text-[#141416]">
-              Skip typing next time
-            </h3>
-            <p className="mt-0.5 text-[13px] text-[#6B6860]">
-              Save your info for 1-tap tagging next time.
-            </p>
+            <div className="elev-1 rounded-2xl p-5">
+              <div className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                  1-TAP GROUP OPT-IN
+                </span>
+              </div>
 
             {joinedGroup ? (
               <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
@@ -1833,14 +1917,26 @@ export function TableSplitView({
                 </button>
               </form>
             )}
+            </div>
           </section>
 
-          {/* Post-Settlement Contextual Affiliate Card on Summary Tab (Free tables only) */}
+          {/* Section 3: Post-Settlement Contextual Affiliate Card on Summary Tab (Tier 0 Recessed) */}
           {state.receipt.tier === "free" && (
-            <PostSettlementCard
-              receiptId={state.receipt.id}
-              offer={state.offer}
-            />
+            <>
+              <div aria-hidden="true" className="section-band" />
+              <section className="flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between gap-2 px-0.5">
+                  <h2 className="section-title">Tonight&apos;s perk</h2>
+                  <span className="text-[12px] font-medium text-[#9C988F]">
+                    Sponsored
+                  </span>
+                </div>
+                <PostSettlementCard
+                  receiptId={state.receipt.id}
+                  offer={state.offer}
+                />
+              </section>
+            </>
           )}
         </>
       )}

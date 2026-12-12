@@ -576,13 +576,14 @@ export function BanterTheater({
 
   return (
     <>
-      {/* Hybrid Non-Scrolling Inline Preview Card (iPhone Light Mode Messages Window) */}
-      <section className="overflow-hidden rounded-2xl bg-white text-[#141416] shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.07]">
+      {/* Hybrid Non-Scrolling Inline Preview Card (Tier 2 Raised Interactive Window) */}
+      <section className="elev-2 overflow-hidden rounded-2xl text-[#141416]">
         {/* iOS Messages-Style Top Chrome Bar */}
         <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] bg-[#F8F8FA] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6E6E73]">
-              TABLE CHAT
+            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" aria-hidden="true" />
+            <span className="text-[12px] font-semibold text-[#6E6E73]">
+              Live roast feed
             </span>
             {personaName && (
               <span className="inline-flex items-center gap-1 truncate rounded-full bg-[#E9E9EB] px-2 py-0.5 text-[10px] font-medium text-[#3A3A3C]">
