@@ -8,6 +8,7 @@ import {
   ArrowRight,
   Camera,
   Check,
+  Flame,
   Loader2,
   Pencil,
   Plus,
@@ -20,6 +21,8 @@ import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
+import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
+import { getPersonaMetaById, type TableTier } from "@/lib/personas";
 import type { SplitMode } from "@/lib/split-math";
 import type { GroupWithMembers } from "@/lib/groups-data";
 
@@ -139,6 +142,9 @@ export function ReceiptScannerForm({
   const [savingFriend, setSavingFriend] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [isLaunching, setIsLaunching] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [tableTier, setTableTier] = useState<TableTier>("free");
+  const [selectedPersonaId, setSelectedPersonaId] = useState<string>("east_coast");
   const [error, setError] = useState<string | null>(null);
 
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null;
@@ -414,6 +420,16 @@ export function ReceiptScannerForm({
             })
           )
         );
+      }
+
+      if (tableTier !== "free") {
+        await fetch("/api/roast/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ slug: scanned.slug }),
+        }).catch(() => {
+          // Non-blocking: table page can also retry if needed
+        });
       }
 
       toast.success("Table is live! Share the link with your crew.");
@@ -1213,6 +1229,48 @@ export function ReceiptScannerForm({
               </p>
             )}
 
+            {/* Optional Two-Tier Table Roast Upgrade Trigger */}
+            {tableTier === "free" ? (
+              <button
+                type="button"
+                disabled={isLaunching}
+                onClick={() => setUpgradeOpen(true)}
+                className="flex min-h-[46px] w-full items-center justify-between rounded-2xl bg-[#141416] px-4 py-3 text-left text-[#F7F6F2] ring-1 ring-white/10 active:scale-[0.98] transition-transform duration-150"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Flame className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
+                  <div>
+                    <p className="text-[13px] font-bold">
+                      Spice Up This Tab
+                    </p>
+                    <p className="text-[11px] text-[#F7F6F2]/70">
+                      Unlock AI Voice Roast ($3.99) or Text Personas ($1.99)
+                    </p>
+                  </div>
+                </div>
+                <span className="rounded-full bg-[#FF4D2E] px-2.5 py-1 text-[11px] font-bold text-white">
+                  Upgrade
+                </span>
+              </button>
+            ) : (
+              <div className="flex items-center justify-between rounded-2xl bg-[#141416] px-4 py-3 text-[#F7F6F2] ring-1 ring-[#FF4D2E]/50">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
+                  <div>
+                    <p className="text-[13px] font-bold">
+                      {tableTier === "audio_upgrade"
+                        ? "Unhinged Audio + Text Unlocked"
+                        : "Unhinged Text Roast Unlocked"}
+                    </p>
+                    <p className="text-[11px] text-[#F7F6F2]/70">
+                      Persona: {getPersonaMetaById(selectedPersonaId).name}
+                    </p>
+                  </div>
+                </div>
+                <Check className="h-4 w-4 text-[#16A34A] stroke-[3]" />
+              </div>
+            )}
+
             {/* Primary LAUNCH SPLIT CTA */}
             <button
               type="button"
@@ -1246,45 +1304,21 @@ export function ReceiptScannerForm({
         )}
       </AnimatePresence>
 
-      {/* Sticky 320x50 Bottom Ad Container */}
-      <aside
-        aria-label="Sponsored rideshare offer"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.06] bg-[#F7F6F2]/95 px-4 py-2 backdrop-blur-md"
-      >
-        <div className="mx-auto flex h-[50px] w-full max-w-md items-center justify-between gap-2 px-1">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAE8E1] text-sm">
-              🚕
-            </span>
-            <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
-                AD
-              </span>
-              <span className="block truncate text-[13px] font-medium text-[#141416]">
-                Need a ride home? Get 20% off
-              </span>
-            </div>
-          </div>
-          {process.env.NEXT_PUBLIC_OFFER_RIDESHARE_URL?.trim() ? (
-            <a
-              href={process.env.NEXT_PUBLIC_OFFER_RIDESHARE_URL.trim()}
-              target="_blank"
-              rel="noopener noreferrer sponsored"
-              className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.12] active:scale-[0.98] transition-transform duration-150"
-            >
-              Book Now
-            </a>
-          ) : (
-            <button
-              type="button"
-              onClick={() => toast("Rideshare partner link coming soon")}
-              className="shrink-0 rounded-lg bg-white px-3 py-1.5 text-[12px] font-semibold text-[#6B6860] ring-1 ring-black/[0.12] active:scale-[0.98] transition-transform duration-150"
-            >
-              Book Now
-            </button>
-          )}
-        </div>
-      </aside>
+      {scanned && (
+        <TableUpgradeDrawer
+          open={upgradeOpen}
+          onOpenChange={setUpgradeOpen}
+          slug={scanned.slug}
+          hostName={hostDisplayName}
+          currentTier={tableTier}
+          initialPersonaId={selectedPersonaId}
+          onUpgraded={({ tier, personaId }) => {
+            setTableTier(tier);
+            setSelectedPersonaId(personaId);
+            setSmackLevel(4);
+          }}
+        />
+      )}
     </>
   );
 }

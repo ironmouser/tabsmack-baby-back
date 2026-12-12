@@ -43,7 +43,7 @@ export function LandingView({ isDev }: LandingViewProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5 pb-12">
+    <div className="flex flex-col gap-5 pb-8">
       {/* Editorial Hero */}
       <header className="pt-2 text-center">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#F7F6F2]">

@@ -1,0 +1,81 @@
+import { NextRequest, NextResponse } from "next/server";
+import Stripe from "stripe";
+import { eq } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/db";
+import { receipts } from "@/db/schema";
+import { publishTableEvent } from "@/lib/sse-bus";
+
+const ConfirmIntentSchema = z.object({
+  paymentIntentId: z.string().trim().min(1),
+});
+
+export async function POST(req: NextRequest) {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!secretKey) {
+    return NextResponse.json(
+      { error: "Stripe is not configured" },
+      { status: 503 }
+    );
+  }
+
+  const body = await req.json();
+  const parsed = ConfirmIntentSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "paymentIntentId is required" },
+      { status: 400 }
+    );
+  }
+
+  const stripe = new Stripe(secretKey);
+  const paymentIntent = await stripe.paymentIntents.retrieve(
+    parsed.data.paymentIntentId
+  );
+
+  if (paymentIntent.status !== "succeeded") {
+    return NextResponse.json(
+      { error: `Payment is ${paymentIntent.status}, not succeeded` },
+      { status: 402 }
+    );
+  }
+
+  const receiptId = Number(paymentIntent.metadata?.receiptId);
+  const slug = paymentIntent.metadata?.slug;
+  const tier = paymentIntent.metadata?.tier;
+  const personaId = paymentIntent.metadata?.personaId || "east_coast";
+  const hostName = paymentIntent.metadata?.hostName || "Host";
+
+  if (
+    !Number.isInteger(receiptId) ||
+    receiptId <= 0 ||
+    !slug ||
+    (tier !== "text_upgrade" && tier !== "audio_upgrade")
+  ) {
+    return NextResponse.json(
+      { error: "Invalid PaymentIntent metadata" },
+      { status: 400 }
+    );
+  }
+
+  await db
+    .update(receipts)
+    .set({
+      tier,
+      selectedPersona: personaId,
+      stripePaymentIntentId: paymentIntent.id,
+      upgradedByName: hostName,
+      smackLevel: 4,
+    })
+    .where(eq(receipts.id, receiptId));
+
+  publishTableEvent(slug, "table_upgraded");
+
+  return NextResponse.json({
+    ok: true,
+    slug,
+    tier,
+    personaId,
+    upgradedByName: hostName,
+  });
+}

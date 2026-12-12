@@ -21,6 +21,13 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
+  Flame,
+  Headphones,
+  Pause,
+  Share2,
+  Sparkles,
+  Trophy,
+  Volume2,
 } from "lucide-react";
 import {
   Drawer,
@@ -33,7 +40,9 @@ import {
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
 import { MissingHandlesToast } from "@/components/MissingHandlesToast";
-import type { ContextualOffer } from "@/config/offers";
+import { PostSettlementCard } from "@/components/PostSettlementCard";
+import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
+import { getPersonaMetaById } from "@/lib/personas";
 import { Separator } from "@/components/ui/separator";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
@@ -42,8 +51,14 @@ type TableTab = "claim" | "settle" | "summary";
 
 const CURRENCY_FORMAT = { style: "currency", currency: "USD" } as const;
 
-function buildSmsHref(shareUrl: string, restaurantName: string): string {
-  const body = `Claim your items on the ${restaurantName} tab before TabSmack roasts you: ${shareUrl}`;
+function buildSmsHref(
+  shareUrl: string,
+  restaurantName: string,
+  customBody?: string
+): string {
+  const body =
+    customBody ??
+    `Claim your items on the ${restaurantName} tab before TabSmack roasts you: ${shareUrl}`;
   const encoded = encodeURIComponent(body);
   if (
     typeof navigator !== "undefined" &&
@@ -87,8 +102,13 @@ export function TableSplitView({
   const [banterExpanded, setBanterExpanded] = useState(false);
   const [evenItemsExpanded, setEvenItemsExpanded] = useState(false);
   const [whoAreYouOpen, setWhoAreYouOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [isPlayingRoast, setIsPlayingRoast] = useState(false);
+  const [sharingAudio, setSharingAudio] = useState(false);
+  const [generatingRoast, setGeneratingRoast] = useState(false);
   const [customTipInput, setCustomTipInput] = useState("");
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const roastAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Phase 5 Join Group state
   const [joinFirstName, setJoinFirstName] = useState(
@@ -181,6 +201,15 @@ export function TableSplitView({
         } else if (changed?.paymentMethod) {
           toast(`✅ ${changed.firstName} chose ${changed.paymentMethod}`);
         }
+      } else if (sseType === "table_upgraded") {
+        const upgrader = next.receipt.upgradedByName || "The host";
+        const tierLabel =
+          next.receipt.tier === "audio_upgrade"
+            ? "Unhinged Audio"
+            : "Unhinged Text";
+        toast(`🔥 ${upgrader} just upgraded the table to ${tierLabel}!`);
+      } else if (sseType === "roast_ready") {
+        toast("🔥 Custom table roast is ready!");
       } else if (
         sseType === "diner_joined" &&
         next.diners.length > prev.diners.length
@@ -457,7 +486,11 @@ export function TableSplitView({
     }
   }
 
-  async function handleTriggerCollections(dinerId: number) {
+  async function handleTriggerCollections(
+    dinerId: number,
+    dinerFirstName: string,
+    owedCents: number
+  ) {
     setBusyAction(`collections-${dinerId}`);
     try {
       const res = await fetch(`/api/receipts/${slug}/collections`, {
@@ -467,21 +500,106 @@ export function TableSplitView({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Could not trigger Petty Collections");
+        throw new Error(data.error || "Could not send reminder");
       }
-      if (data.url) {
-        window.location.href = data.url;
-        return;
-      }
-      toast(data.message || "Petty Collections ($0.99) triggered");
+      const owedFormatted = `$${(owedCents / 100).toFixed(2)}`;
+      const reminderBody = `Hey ${dinerFirstName}, quick TabSmack reminder: you still owe ${owedFormatted} for ${state.receipt.restaurantName}. Settle up here: ${shareUrl}`;
+      window.location.href = buildSmsHref(
+        shareUrl,
+        state.receipt.restaurantName,
+        reminderBody
+      );
+      await refreshState();
     } catch (err) {
       toast.error(
-        err instanceof Error
-          ? err.message
-          : "Failed to trigger Petty Collections"
+        err instanceof Error ? err.message : "Failed to send reminder"
       );
     } finally {
       setBusyAction(null);
+    }
+  }
+
+  async function handleGenerateUpgradedRoast() {
+    setGeneratingRoast(true);
+    try {
+      const res = await fetch("/api/roast/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Could not generate roast");
+      }
+      await refreshState();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not generate roast"
+      );
+    } finally {
+      setGeneratingRoast(false);
+    }
+  }
+
+  function handleToggleRoastAudio() {
+    const audioUrl = state.receipt.roastAudioUrl;
+    if (!audioUrl) return;
+
+    if (isPlayingRoast && roastAudioRef.current) {
+      roastAudioRef.current.pause();
+      setIsPlayingRoast(false);
+      return;
+    }
+
+    if (!roastAudioRef.current || roastAudioRef.current.src !== audioUrl) {
+      const audio = new Audio(audioUrl);
+      roastAudioRef.current = audio;
+      audio.onended = () => setIsPlayingRoast(false);
+      audio.onerror = () => {
+        setIsPlayingRoast(false);
+        toast.error("Could not play roast audio");
+      };
+    }
+
+    setIsPlayingRoast(true);
+    void roastAudioRef.current.play().catch(() => {
+      setIsPlayingRoast(false);
+      toast.error("Tap again to play audio");
+    });
+  }
+
+  async function handleShareAudio() {
+    const audioUrl = state.receipt.roastAudioUrl;
+    if (!audioUrl) return;
+    setSharingAudio(true);
+    try {
+      const res = await fetch(audioUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `tabsmack-${slug}.mp3`, {
+        type: "audio/mpeg",
+      });
+      if (
+        typeof navigator !== "undefined" &&
+        navigator.canShare &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          files: [file],
+          title: `TabSmack Roast: ${state.receipt.restaurantName}`,
+        });
+        return;
+      }
+    } catch {
+      // Fallback to clipboard below
+    } finally {
+      setSharingAudio(false);
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success("Roast link copied to share!");
+    } catch {
+      toast.error("Could not share roast");
     }
   }
 
@@ -756,6 +874,126 @@ export function TableSplitView({
               )}
             </div>
 
+            {/* Upgraded Table Social Credit, Audio Player & Superlatives */}
+            {state.receipt.tier !== "free" && (
+              <div className="mt-2.5 flex flex-col gap-2.5 border-b border-white/10 pb-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF4D2E]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#FF4D2E]">
+                    <Sparkles className="h-3 w-3" aria-hidden="true" />
+                    {getPersonaMetaById(state.receipt.selectedPersona).name}
+                  </span>
+                  {state.receipt.upgradedByName && (
+                    <span className="text-[11px] font-medium text-[#F7F6F2]/70">
+                      Upgraded by {state.receipt.upgradedByName}
+                    </span>
+                  )}
+                </div>
+
+                {state.receipt.tier === "audio_upgrade" &&
+                  state.receipt.roastAudioUrl && (
+                    <div className="flex flex-col gap-2">
+                      {isHostView ? (
+                        <button
+                          type="button"
+                          onClick={handleToggleRoastAudio}
+                          className={`flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-md active:scale-[0.98] transition-transform ${
+                            isPlayingRoast ? "" : "animate-pulse"
+                          }`}
+                        >
+                          {isPlayingRoast ? (
+                            <>
+                              <Pause className="h-4 w-4 fill-current" />
+                              <span>Pause Table Roast</span>
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="h-4 w-4" />
+                              <span>Play Table Roast (Turn Volume Up)</span>
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleToggleRoastAudio}
+                          className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-[13px] font-semibold text-[#F7F6F2] ring-1 ring-white/15 active:scale-[0.98] transition-transform"
+                        >
+                          {isPlayingRoast ? (
+                            <>
+                              <Pause className="h-4 w-4 fill-current" />
+                              <span>Pause Audio</span>
+                            </>
+                          ) : (
+                            <>
+                              <Headphones className="h-4 w-4" />
+                              <span>Listen on My Phone</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={sharingAudio}
+                        onClick={handleShareAudio}
+                        className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-3 text-[12px] font-semibold text-[#F7F6F2]/90 ring-1 ring-white/10 active:scale-[0.98] transition-transform"
+                      >
+                        <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>
+                          {sharingAudio ? "Preparing MP3..." : "Drop in Group Chat"}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+
+                {state.receipt.tier === "audio_upgrade" &&
+                  !state.receipt.roastAudioUrl &&
+                  isHostView && (
+                    <button
+                      type="button"
+                      disabled={generatingRoast}
+                      onClick={handleGenerateUpgradedRoast}
+                      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white disabled:opacity-60"
+                    >
+                      <Volume2 className="h-4 w-4" />
+                      <span>
+                        {generatingRoast
+                          ? "Generating Voice Roast..."
+                          : "Generate Voice Roast"}
+                      </span>
+                    </button>
+                  )}
+
+                {state.receipt.roastScript && (
+                  <p className="rounded-xl bg-white/[0.05] p-3 text-[13px] leading-relaxed text-[#F7F6F2]">
+                    {state.receipt.roastScript}
+                  </p>
+                )}
+
+                {state.receipt.superlatives.length > 0 && (
+                  <div className="flex flex-col gap-1.5">
+                    {state.receipt.superlatives.map((award, idx) => (
+                      <div
+                        key={`${award.dinerName}-${idx}`}
+                        className="flex items-start gap-2 rounded-xl bg-white/[0.06] px-3 py-2 text-[12px]"
+                      >
+                        <Trophy
+                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF4D2E]"
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="font-bold text-[#F7F6F2]">
+                            {award.awardTitle}: {award.dinerName}
+                          </p>
+                          <p className="text-[#F7F6F2]/75">{award.reason}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="mt-2 flex flex-col gap-2">
               <AnimatePresence initial={false}>
                 {(banterExpanded
@@ -790,8 +1028,21 @@ export function TableSplitView({
               </AnimatePresence>
             </div>
 
-            {activeDiner && !activeDiner.clapBackUsed && (
-              <div className="mt-3 flex justify-end">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              {isHostView && state.receipt.tier === "free" ? (
+                <button
+                  type="button"
+                  onClick={() => setUpgradeOpen(true)}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-white/10 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#F7F6F2] ring-1 ring-white/15 active:scale-[0.98]"
+                >
+                  <Flame className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
+                  <span>Spice Up Tab</span>
+                </button>
+              ) : (
+                <span />
+              )}
+
+              {activeDiner && !activeDiner.clapBackUsed && (
                 <button
                   type="button"
                   onClick={() => setClapBackOpen(true)}
@@ -799,8 +1050,8 @@ export function TableSplitView({
                 >
                   1 CLAP BACK LEFT
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </section>
 
           {/* Active Diner Selector / Join */}
@@ -1090,29 +1341,6 @@ export function TableSplitView({
             </span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
-
-          {/* SPONSORED Native Ad Card */}
-          <section className="flex items-center gap-3 rounded-2xl bg-[#FFFFFF] p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.06]">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EAE8E1] text-lg">
-              🍰
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#9C988F]">
-                  SPONSORED
-                </span>
-                <span className="rounded bg-[#F7F6F2] px-1.5 py-0.5 text-[10px] font-medium text-[#9C988F] ring-1 ring-black/[0.06]">
-                  Ad
-                </span>
-              </div>
-              <p className="mt-0.5 truncate text-[13px] font-semibold text-[#141416]">
-                {state.offer.title}
-              </p>
-              <p className="truncate text-[12px] text-[#6B6860]">
-                {state.offer.description}
-              </p>
-            </div>
-          </section>
         </>
       )}
 
@@ -1608,8 +1836,16 @@ export function TableSplitView({
             </section>
           )}
 
-          {/* PARTNER OFFER Card */}
-          <ContextualOfferCard offer={state.offer} />
+          {/* Post-Settlement Contextual Affiliate Card (Free tables only, after payment selection) */}
+          {state.receipt.tier === "free" &&
+            activeBreakdown &&
+            activeBreakdown.paymentMethod !== null && (
+              <PostSettlementCard
+                receiptId={state.receipt.id}
+                grandTotalCents={state.split.grandTotalCents}
+                isHostView={isHostView}
+              />
+            )}
         </>
       )}
 
@@ -1625,7 +1861,7 @@ export function TableSplitView({
                     POST-DINNER BALANCES
                   </h2>
                   <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                    Unpaid balances. Send a $0.99 Petty Collections notice after 48h.
+                    Unpaid balances. Send a free Petty Collections text reminder anytime.
                   </p>
                 </div>
                 <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
@@ -1684,12 +1920,21 @@ export function TableSplitView({
                         <button
                           type="button"
                           disabled={busyAction === `collections-${diner.dinerId}`}
-                          onClick={() => handleTriggerCollections(diner.dinerId)}
-                          className="min-h-[40px] rounded-xl bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                          onClick={() =>
+                            handleTriggerCollections(
+                              diner.dinerId,
+                              diner.firstName,
+                              diner.totalWithTipCents
+                            )
+                          }
+                          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
                         >
-                          {busyAction === `collections-${diner.dinerId}`
-                            ? "Opening..."
-                            : "$0.99 Collections"}
+                          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {busyAction === `collections-${diner.dinerId}`
+                              ? "Opening..."
+                              : "Remind"}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -1814,9 +2059,6 @@ export function TableSplitView({
               </form>
             )}
           </section>
-
-          {/* Contextual Partner Offer on Receipt Summary */}
-          <ContextualOfferCard offer={state.offer} />
         </>
       )}
 
@@ -2020,49 +2262,19 @@ export function TableSplitView({
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
+      {/* Vaul Drawer: Two-Tier Table Roast Upgrade */}
+      <TableUpgradeDrawer
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        slug={slug}
+        hostName={hostDiner?.firstName ?? "Host"}
+        currentTier={state.receipt.tier}
+        initialPersonaId={state.receipt.selectedPersona}
+        onUpgraded={async () => {
+          await refreshState();
+          await handleGenerateUpgradedRoast();
+        }}
+      />
     </main>
-  );
-}
-
-function ContextualOfferCard({ offer }: { offer: ContextualOffer }) {
-  const categoryLabel =
-    offer.category === "rideshare"
-      ? "🚗 RIDESHARE PERK"
-      : offer.category === "cuisine_perk"
-        ? "🍽️ DINING PERK"
-        : "💳 PARTNER OFFER";
-
-  return (
-    <section className="flex items-center justify-between gap-3 rounded-2xl bg-[#EFECE5] p-3.5 ring-1 ring-black/[0.05]">
-      <div className="min-w-0">
-        <span className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-          {categoryLabel}
-        </span>
-        <p className="mt-0.5 text-[13px] font-semibold leading-snug text-[#141416]">
-          {offer.title}
-        </p>
-        <p className="mt-0.5 text-[12px] text-[#6B6860]">{offer.description}</p>
-      </div>
-      {offer.href ? (
-        <a
-          href={offer.href}
-          target="_blank"
-          rel="noopener noreferrer sponsored"
-          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-        >
-          <span>{offer.ctaLabel}</span>
-          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-        </a>
-      ) : (
-        <button
-          type="button"
-          onClick={() => toast("Partner offer link coming soon")}
-          className="flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#6B6860] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
-        >
-          <span>{offer.ctaLabel}</span>
-          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-        </button>
-      )}
-    </section>
   );
 }

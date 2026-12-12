@@ -16,7 +16,7 @@ export default async function HomePage() {
 
   if (!session) {
     return (
-      <main className="flex flex-col gap-5 pb-20">
+      <main className="flex flex-col gap-5 pb-8">
         <Suspense
           fallback={
             <div className="flex min-h-[calc(100dvh-3rem)] items-center justify-center text-sm text-[#6B6860]">

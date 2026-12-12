@@ -7,7 +7,20 @@ import {
   timestamp,
   uniqueIndex,
   pgEnum,
+  jsonb,
 } from "drizzle-orm/pg-core";
+
+export interface TableSuperlative {
+  dinerName: string;
+  awardTitle: string;
+  reason: string;
+}
+
+export const tableTierEnum = pgEnum("table_tier", [
+  "free",
+  "text_upgrade",
+  "audio_upgrade",
+]);
 
 export const splitModeEnum = pgEnum("split_mode", ["itemized", "even"]);
 
@@ -139,6 +152,14 @@ export const receipts = pgTable("receipts", {
   cuisine: text("cuisine"),
   hasAlcohol: boolean("has_alcohol").default(false).notNull(),
   ticketSize: text("ticket_size"),
+  // Two-tier Table Roast Upgrade ($1.99 Text / $3.99 Audio)
+  tier: tableTierEnum("tier").default("free").notNull(),
+  selectedPersona: text("selected_persona").default("east_coast").notNull(),
+  stripePaymentIntentId: text("stripe_payment_intent_id"),
+  roastScript: text("roast_script"),
+  roastAudioUrl: text("roast_audio_url"),
+  superlativesJson: jsonb("superlatives_json").$type<TableSuperlative[]>(),
+  upgradedByName: text("upgraded_by_name"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -198,5 +219,14 @@ export const banterEvents = pgTable("banter_events", {
   type: banterEventTypeEnum("type").notNull(),
   authorName: text("author_name").notNull(),
   content: text("content").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const affiliateClicks = pgTable("affiliate_clicks", {
+  id: serial("id").primaryKey(),
+  receiptId: integer("receipt_id")
+    .notNull()
+    .references(() => receipts.id, { onDelete: "cascade" }),
+  cardType: text("card_type").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

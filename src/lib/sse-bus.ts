@@ -7,7 +7,9 @@ export type TableEventType =
   | "item_shared_toggled"
   | "diner_joined"
   | "payment_updated"
-  | "banter_posted";
+  | "banter_posted"
+  | "table_upgraded"
+  | "roast_ready";
 
 export interface TableSseEvent {
   type: TableEventType;

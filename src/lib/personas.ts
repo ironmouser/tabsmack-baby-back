@@ -1,0 +1,58 @@
+export type TableTier = "free" | "text_upgrade" | "audio_upgrade";
+
+export interface RoastPersonaMeta {
+  id: string;
+  name: string;
+  tagline: string;
+  previewAudioUrl: string;
+  previewScript: string;
+}
+
+export const ROAST_PERSONAS: RoastPersonaMeta[] = [
+  {
+    id: "east_coast",
+    name: "The East Coast Rant",
+    tagline: "Fast, raspy, zero patience for cheapskates.",
+    previewAudioUrl: "/previews/east_coast.mp3",
+    previewScript:
+      "Oh, so Dave had four margaritas and suddenly forgot how basic math works? Unbelievable!",
+  },
+  {
+    id: "hype_man",
+    name: "The High-Energy Hype-Man",
+    tagline: "Loud, animated, dramatic call-outs.",
+    previewAudioUrl: "/previews/hype_man.mp3",
+    previewScript:
+      "Hold up, hold up! Who ordered two steaks and a water with lemon?! Expose them right now!",
+  },
+  {
+    id: "auntie",
+    name: "The Unfiltered Auntie",
+    tagline: "Warm, sharp, brutally honest about bad tippers.",
+    previewAudioUrl: "/previews/auntie.mp3",
+    previewScript:
+      "Baby, you ordered top-shelf tequila and left a twelve percent tip? Go sit in the car.",
+  },
+  {
+    id: "sommelier",
+    name: "The Snobby Sommelier",
+    tagline: "Posh, dry, passive-aggressive judgment.",
+    previewAudioUrl: "/previews/sommelier.mp3",
+    previewScript:
+      "Ah, yes... chicken tenders paired with a well vodka soda. Truly, a triumph of bad taste.",
+  },
+  {
+    id: "announcer",
+    name: "The Sports Announcer",
+    tagline: "Booming play-by-play of a blown fourth quarter.",
+    previewAudioUrl: "/previews/announcer.mp3",
+    previewScript:
+      "And the check hits the table! Look at Marcus faking a phone call in the fourth quarter!",
+  },
+];
+
+export function getPersonaMetaById(
+  id: string | null | undefined
+): RoastPersonaMeta {
+  return ROAST_PERSONAS.find((p) => p.id === id) || ROAST_PERSONAS[0];
+}

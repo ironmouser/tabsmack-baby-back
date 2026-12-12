@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { banterEvents, receiptDiners } from "@/db/schema";
+import { banterEvents, receiptDiners, receipts } from "@/db/schema";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 export async function POST(req: NextRequest) {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
 
   if (!secretKey || !webhookSecret) {
     return NextResponse.json(
@@ -35,7 +35,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
-  if (event.type === "checkout.session.completed") {
+  if (event.type === "payment_intent.succeeded") {
+    const paymentIntent = event.data.object as Stripe.PaymentIntent;
+    const receiptId = Number(paymentIntent.metadata?.receiptId);
+    const slug = paymentIntent.metadata?.slug;
+    const tier = paymentIntent.metadata?.tier;
+    const personaId = paymentIntent.metadata?.personaId || "east_coast";
+    const hostName = paymentIntent.metadata?.hostName || "Host";
+
+    if (
+      Number.isInteger(receiptId) &&
+      receiptId > 0 &&
+      slug &&
+      (tier === "text_upgrade" || tier === "audio_upgrade")
+    ) {
+      await db
+        .update(receipts)
+        .set({
+          tier,
+          selectedPersona: personaId,
+          stripePaymentIntentId: paymentIntent.id,
+          upgradedByName: hostName,
+          smackLevel: 4,
+        })
+        .where(eq(receipts.id, receiptId));
+
+      publishTableEvent(slug, "table_upgraded");
+    }
+  } else if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const receiptId = Number(session.metadata?.receiptId);
     const dinerId = Number(session.metadata?.dinerId);
@@ -68,7 +95,7 @@ export async function POST(req: NextRequest) {
             receiptId,
             type: "collections_notice",
             authorName: "TabSmack Collections",
-            content: `Official $0.99 Petty Collections Notice filed against ${diner.firstName}. Pay up before the table starts charging interest.`,
+            content: `Official Petty Collections Notice filed against ${diner.firstName}.`,
           });
         }
       });

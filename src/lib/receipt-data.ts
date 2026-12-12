@@ -9,6 +9,7 @@ import {
   itemClaims,
   receiptDiners,
   banterEvents,
+  type TableSuperlative,
 } from "@/db/schema";
 import {
   calculateSplit,
@@ -79,6 +80,12 @@ export interface HydratedReceiptState {
     cuisine: string | null;
     hasAlcohol: boolean;
     ticketSize: string | null;
+    tier: "free" | "text_upgrade" | "audio_upgrade";
+    selectedPersona: string;
+    roastScript: string | null;
+    roastAudioUrl: string | null;
+    superlatives: TableSuperlative[];
+    upgradedByName: string | null;
     createdAt: string;
   };
   items: HydratedLineItem[];
@@ -206,6 +213,12 @@ export async function getReceiptStateBySlug(
       cuisine: receipt.cuisine,
       hasAlcohol: receipt.hasAlcohol,
       ticketSize: receipt.ticketSize,
+      tier: receipt.tier,
+      selectedPersona: receipt.selectedPersona,
+      roastScript: receipt.roastScript,
+      roastAudioUrl: receipt.roastAudioUrl,
+      superlatives: receipt.superlativesJson ?? [],
+      upgradedByName: receipt.upgradedByName,
       createdAt: receipt.createdAt.toISOString(),
     },
     items: hydratedItems,
