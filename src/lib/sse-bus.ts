@@ -8,6 +8,7 @@ export type TableEventType =
   | "diner_joined"
   | "payment_updated"
   | "banter_posted"
+  | "banter_reacted"
   | "table_upgraded"
   | "roast_ready";
 

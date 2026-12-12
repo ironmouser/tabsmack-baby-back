@@ -43,6 +43,13 @@
       "when": 1797053987404,
       "tag": "0005_noisy_kitty_pryde",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797104048437,
+      "tag": "0006_peaceful_wendigo",
+      "breakpoints": true
     }
   ]
 }

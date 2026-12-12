@@ -21,13 +21,6 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
-  Flame,
-  Headphones,
-  Pause,
-  Share2,
-  Sparkles,
-  Trophy,
-  Volume2,
 } from "lucide-react";
 import {
   Drawer,
@@ -39,10 +32,10 @@ import {
   DrawerClose,
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
+import { BanterTheater } from "@/components/BanterTheater";
 import { MissingHandlesToast } from "@/components/MissingHandlesToast";
 import { PostSettlementCard } from "@/components/PostSettlementCard";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
-import { getPersonaMetaById } from "@/lib/personas";
 import { Separator } from "@/components/ui/separator";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
@@ -94,12 +87,9 @@ export function TableSplitView({
     initialState.diners[0]?.id ?? 0
   );
   const [newDinerName, setNewDinerName] = useState("");
-  const [clapBackText, setClapBackText] = useState("");
   const [shareOpen, setShareOpen] = useState(initialShareOpen);
-  const [clapBackOpen, setClapBackOpen] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [cheatSheetExpanded, setCheatSheetExpanded] = useState(false);
-  const [banterExpanded, setBanterExpanded] = useState(false);
   const [evenItemsExpanded, setEvenItemsExpanded] = useState(false);
   const [whoAreYouOpen, setWhoAreYouOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
@@ -171,19 +161,26 @@ export function TableSplitView({
       const next: HydratedReceiptState = await res.json();
       const prev = prevStateRef.current;
 
+      const prevLatest = prev.banter[prev.banter.length - 1];
+      const nextLatest = next.banter[next.banter.length - 1];
+
       if (
         sseType === "banter_posted" &&
-        next.banter[0]?.id !== prev.banter[0]?.id
+        nextLatest &&
+        nextLatest.id !== prevLatest?.id
       ) {
-        const latest = next.banter[0];
-        if (latest) {
-          if (latest.type === "clap_back") {
-            toast(`🔥 ${latest.authorName} just clapped back`);
-          } else if (latest.type === "cash_roast") {
-            toast(`💵 ${latest.authorName} triggered a cash roast`);
-          } else {
-            toast(`🎤 New table roast dropped`);
-          }
+        const newEvents = prevLatest
+          ? next.banter.filter((b) => b.id > prevLatest.id)
+          : [nextLatest];
+        const clapBackEvent = newEvents.find((b) => b.type === "clap_back");
+        if (clapBackEvent) {
+          toast(`🔥 ${clapBackEvent.authorName} clapped back — AI dropped a Mic Drop`);
+        } else if (nextLatest.type === "cash_roast") {
+          toast(`💵 ${nextLatest.authorName} triggered a cash roast`);
+        } else if (nextLatest.type === "unclaimed_interrogation") {
+          toast("👀 TabSmack AI is interrogating unclaimed items");
+        } else {
+          toast("🎤 New table roast dropped");
         }
       } else if (isHostView && sseType === "payment_updated") {
         const changed = next.diners.find((d) => {
@@ -428,29 +425,6 @@ export function TableSplitView({
     try {
       await fetch(`/api/receipts/${slug}/interrogate`, { method: "POST" });
       await refreshState();
-    } finally {
-      setBusyAction(null);
-    }
-  }
-
-  async function handleClapBack(e: React.FormEvent) {
-    e.preventDefault();
-    if (!activeDinerId || !clapBackText.trim()) return;
-    setBusyAction("clapback");
-    try {
-      const res = await fetch(`/api/receipts/${slug}/clapback`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          dinerId: activeDinerId,
-          content: clapBackText.trim(),
-        }),
-      });
-      if (res.ok) {
-        setClapBackText("");
-        setClapBackOpen(false);
-        await refreshState();
-      }
     } finally {
       setBusyAction(null);
     }
@@ -834,225 +808,29 @@ export function TableSplitView({
             </section>
           )}
 
-          {/* Pinned Dark Banter Theater (#141416) */}
-          <section
-            className={`${
-              banterExpanded ? "" : "sticky top-2 z-30"
-            } rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] shadow-lg ring-1 ring-white/10`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <Image
-                  src="/logos/icon-full-color.png"
-                  alt=""
-                  width={436}
-                  height={412}
-                  className="h-3.5 w-auto"
-                />
-                <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#9C988F]">
-                  TABLE ROAST
-                </span>
-              </div>
-
-              {state.banter.length > 2 && (
-                <button
-                  type="button"
-                  onClick={() => setBanterExpanded((v) => !v)}
-                  className="inline-flex min-h-[28px] items-center gap-1 rounded-full bg-white/[0.08] px-2.5 text-[11px] font-semibold text-[#F7F6F2]/85 transition-colors hover:bg-white/[0.14] active:scale-[0.98]"
-                >
-                  <span>
-                    {banterExpanded
-                      ? "Collapse"
-                      : `Show all (${state.banter.length})`}
-                  </span>
-                  {banterExpanded ? (
-                    <ChevronUp className="h-3 w-3" aria-hidden="true" />
-                  ) : (
-                    <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                  )}
-                </button>
-              )}
-            </div>
-
-            {/* Upgraded Table Social Credit, Audio Player & Superlatives */}
-            {state.receipt.tier !== "free" && (
-              <div className="mt-2.5 flex flex-col gap-2.5 border-b border-white/10 pb-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-[#FF4D2E]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#FF4D2E]">
-                    <Sparkles className="h-3 w-3" aria-hidden="true" />
-                    {getPersonaMetaById(state.receipt.selectedPersona).name}
-                  </span>
-                  {state.receipt.upgradedByName && (
-                    <span className="text-[11px] font-medium text-[#F7F6F2]/70">
-                      Upgraded by {state.receipt.upgradedByName}
-                    </span>
-                  )}
-                </div>
-
-                {state.receipt.tier === "audio_upgrade" &&
-                  state.receipt.roastAudioUrl && (
-                    <div className="flex flex-col gap-2">
-                      {isHostView ? (
-                        <button
-                          type="button"
-                          onClick={handleToggleRoastAudio}
-                          className={`flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-md active:scale-[0.98] transition-transform ${
-                            isPlayingRoast ? "" : "animate-pulse"
-                          }`}
-                        >
-                          {isPlayingRoast ? (
-                            <>
-                              <Pause className="h-4 w-4 fill-current" />
-                              <span>Pause Table Roast</span>
-                            </>
-                          ) : (
-                            <>
-                              <Volume2 className="h-4 w-4" />
-                              <span>Play Table Roast (Turn Volume Up)</span>
-                            </>
-                          )}
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={handleToggleRoastAudio}
-                          className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-[13px] font-semibold text-[#F7F6F2] ring-1 ring-white/15 active:scale-[0.98] transition-transform"
-                        >
-                          {isPlayingRoast ? (
-                            <>
-                              <Pause className="h-4 w-4 fill-current" />
-                              <span>Pause Audio</span>
-                            </>
-                          ) : (
-                            <>
-                              <Headphones className="h-4 w-4" />
-                              <span>Listen on My Phone</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-
-                      <button
-                        type="button"
-                        disabled={sharingAudio}
-                        onClick={handleShareAudio}
-                        className="flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-white/[0.06] px-3 text-[12px] font-semibold text-[#F7F6F2]/90 ring-1 ring-white/10 active:scale-[0.98] transition-transform"
-                      >
-                        <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>
-                          {sharingAudio ? "Preparing MP3..." : "Drop in Group Chat"}
-                        </span>
-                      </button>
-                    </div>
-                  )}
-
-                {state.receipt.tier === "audio_upgrade" &&
-                  !state.receipt.roastAudioUrl &&
-                  isHostView && (
-                    <button
-                      type="button"
-                      disabled={generatingRoast}
-                      onClick={handleGenerateUpgradedRoast}
-                      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white disabled:opacity-60"
-                    >
-                      <Volume2 className="h-4 w-4" />
-                      <span>
-                        {generatingRoast
-                          ? "Generating Voice Roast..."
-                          : "Generate Voice Roast"}
-                      </span>
-                    </button>
-                  )}
-
-                {state.receipt.roastScript && (
-                  <p className="rounded-xl bg-white/[0.05] p-3 text-[13px] leading-relaxed text-[#F7F6F2]">
-                    {state.receipt.roastScript}
-                  </p>
-                )}
-
-                {state.receipt.superlatives.length > 0 && (
-                  <div className="flex flex-col gap-1.5">
-                    {state.receipt.superlatives.map((award, idx) => (
-                      <div
-                        key={`${award.dinerName}-${idx}`}
-                        className="flex items-start gap-2 rounded-xl bg-white/[0.06] px-3 py-2 text-[12px]"
-                      >
-                        <Trophy
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#FF4D2E]"
-                          aria-hidden="true"
-                        />
-                        <div className="min-w-0">
-                          <p className="font-bold text-[#F7F6F2]">
-                            {award.awardTitle}: {award.dinerName}
-                          </p>
-                          <p className="text-[#F7F6F2]/75">{award.reason}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            <div className="mt-2 flex flex-col gap-2">
-              <AnimatePresence initial={false}>
-                {(banterExpanded
-                  ? state.banter
-                  : state.banter.slice(0, 2)
-                ).map((event, index) => (
-                  <motion.div
-                    key={event.id}
-                    layout
-                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.96 }}
-                    transition={{
-                      type: "spring",
-                      stiffness: 420,
-                      damping: 28,
-                    }}
-                    className={
-                      index === 0
-                        ? "text-[13px] leading-relaxed text-[#F7F6F2]"
-                        : "rounded-xl bg-white/[0.06] px-3 py-2 text-[13px] leading-snug text-[#F7F6F2]/85"
-                    }
-                  >
-                    {index > 0 && (
-                      <span className="mr-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#FF4D2E]">
-                        {event.authorName}:
-                      </span>
-                    )}
-                    <span>{event.content}</span>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              {isHostView && state.receipt.tier === "free" ? (
-                <button
-                  type="button"
-                  onClick={() => setUpgradeOpen(true)}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md bg-white/10 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#F7F6F2] ring-1 ring-white/15 active:scale-[0.98]"
-                >
-                  <Flame className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
-                  <span>Spice Up Tab</span>
-                </button>
-              ) : (
-                <span />
-              )}
-
-              {activeDiner && !activeDiner.clapBackUsed && (
-                <button
-                  type="button"
-                  onClick={() => setClapBackOpen(true)}
-                  className="min-h-[34px] rounded-md bg-[#FF4D2E] px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
-                >
-                  1 CLAP BACK LEFT
-                </button>
-              )}
-            </div>
-          </section>
+          {/* Hybrid Banter Theater (2-Message Chronological Preview + Vaul Chat Drawer) */}
+          <BanterTheater
+            slug={slug}
+            tier={state.receipt.tier}
+            selectedPersona={state.receipt.selectedPersona}
+            upgradedByName={state.receipt.upgradedByName}
+            roastAudioUrl={state.receipt.roastAudioUrl}
+            superlatives={state.receipt.superlatives}
+            banter={state.banter}
+            activeDiner={activeDiner}
+            isHostView={isHostView}
+            isPlayingRoast={isPlayingRoast}
+            sharingAudio={sharingAudio}
+            generatingRoast={generatingRoast}
+            onToggleRoastAudio={handleToggleRoastAudio}
+            onShareAudio={handleShareAudio}
+            onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
+            onOpenUpgrade={() => setUpgradeOpen(true)}
+            onPromptSelectDiner={() => setWhoAreYouOpen(true)}
+            onRefreshState={async () => {
+              await refreshState();
+            }}
+          />
 
           {/* Active Diner Selector / Join */}
           <section className="flex flex-col gap-2">
@@ -2144,64 +1922,6 @@ export function TableSplitView({
                 className="min-h-[48px] w-full rounded-xl bg-[#141416] text-sm font-bold text-[#F7F6F2] active:scale-[0.98] transition-transform duration-150"
               >
                 Done
-              </button>
-            </DrawerClose>
-          </DrawerFooter>
-        </DrawerContent>
-      </Drawer>
-
-      {/* Vaul Drawer: 1-Turn Clap Back Composer */}
-      <Drawer open={clapBackOpen} onOpenChange={setClapBackOpen}>
-        <DrawerContent
-          className="bg-[#141416] text-[#F7F6F2] ring-white/10"
-          handleClassName="bg-white/25"
-        >
-          <DrawerHeader>
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#FF4D2E]">
-              1-TURN CLAP BACK // {activeDiner?.firstName ?? "DINER"}
-            </span>
-            <DrawerTitle className="text-[#F7F6F2]">
-              Defend your honor at the table
-            </DrawerTitle>
-            <DrawerDescription className="text-[#F7F6F2]/60">
-              One shot per diner. TabSmack AI will reply with a &lt;15-word
-              closer.
-            </DrawerDescription>
-          </DrawerHeader>
-
-          <form
-            onSubmit={handleClapBack}
-            className="flex flex-col gap-3 px-5 py-3"
-          >
-            <textarea
-              rows={3}
-              maxLength={140}
-              placeholder={`Clap back as ${activeDiner?.firstName ?? "Diner"}...`}
-              value={clapBackText}
-              onChange={(e) => setClapBackText(e.target.value)}
-              className="w-full rounded-2xl bg-white/[0.06] p-3.5 text-base text-[#F7F6F2] ring-1 ring-white/15 placeholder:text-[#F7F6F2]/35 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
-            />
-            <div className="flex items-center justify-between text-[12px] font-semibold text-[#F7F6F2]/50">
-              <span>MAX 140 CHARS</span>
-              <span className="tabular-nums">{clapBackText.length}/140</span>
-            </div>
-
-            <button
-              type="submit"
-              disabled={busyAction === "clapback" || !clapBackText.trim()}
-              className="min-h-[52px] w-full rounded-2xl bg-[#FF4D2E] text-base font-bold text-white shadow-[0_6px_20px_rgba(255,77,46,0.35)] disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
-            >
-              {busyAction === "clapback" ? "Sending..." : "Send Clap Back"}
-            </button>
-          </form>
-
-          <DrawerFooter>
-            <DrawerClose asChild>
-              <button
-                type="button"
-                className="min-h-[44px] w-full rounded-xl bg-white/10 text-sm font-semibold text-[#F7F6F2] active:scale-[0.98] transition-transform duration-150"
-              >
-                Cancel
               </button>
             </DrawerClose>
           </DrawerFooter>

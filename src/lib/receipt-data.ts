@@ -9,6 +9,7 @@ import {
   itemClaims,
   receiptDiners,
   banterEvents,
+  banterReactions,
   type TableSuperlative,
 } from "@/db/schema";
 import {
@@ -47,6 +48,12 @@ export interface HostPaymentHandles {
   zelleContact: string | null;
 }
 
+export interface BanterReactionSummary {
+  emoji: string;
+  count: number;
+  dinerIds: number[];
+}
+
 export interface HydratedBanterEvent {
   id: number;
   type:
@@ -59,6 +66,7 @@ export interface HydratedBanterEvent {
   authorName: string;
   content: string;
   createdAt: string;
+  reactions: BanterReactionSummary[];
 }
 
 export interface HydratedReceiptState {
@@ -124,7 +132,7 @@ export async function getReceiptStateBySlug(
       .select()
       .from(banterEvents)
       .where(eq(banterEvents.receiptId, receipt.id))
-      .orderBy(desc(banterEvents.id)),
+      .orderBy(asc(banterEvents.id)),
     db
       .select({
         venmoHandle: users.venmoHandle,
@@ -138,13 +146,34 @@ export async function getReceiptStateBySlug(
   const ownerHandles = ownerRows[0];
 
   const itemIds = items.map((i) => i.id);
-  const claims =
+  const banterIds = banter.map((b) => b.id);
+  const [claims, reactionRows] = await Promise.all([
     itemIds.length > 0
-      ? await db
+      ? db
           .select()
           .from(itemClaims)
           .where(inArray(itemClaims.lineItemId, itemIds))
-      : [];
+      : Promise.resolve([]),
+    banterIds.length > 0
+      ? db
+          .select()
+          .from(banterReactions)
+          .where(inArray(banterReactions.banterEventId, banterIds))
+          .orderBy(asc(banterReactions.id))
+      : Promise.resolve([]),
+  ]);
+
+  const reactionsByBanterId = new Map<number, Map<string, number[]>>();
+  for (const row of reactionRows) {
+    let emojiMap = reactionsByBanterId.get(row.banterEventId);
+    if (!emojiMap) {
+      emojiMap = new Map<string, number[]>();
+      reactionsByBanterId.set(row.banterEventId, emojiMap);
+    }
+    const ids = emojiMap.get(row.emoji) ?? [];
+    ids.push(row.dinerId);
+    emojiMap.set(row.emoji, ids);
+  }
 
   const claimsByItem = new Map<number, number[]>();
   for (const claim of claims) {
@@ -224,13 +253,24 @@ export async function getReceiptStateBySlug(
     },
     items: hydratedItems,
     diners: hydratedDiners,
-    banter: banter.map((b) => ({
-      id: b.id,
-      type: b.type,
-      authorName: b.authorName,
-      content: b.content,
-      createdAt: b.createdAt.toISOString(),
-    })),
+    banter: banter.map((b) => {
+      const emojiMap = reactionsByBanterId.get(b.id);
+      const reactions: BanterReactionSummary[] = emojiMap
+        ? Array.from(emojiMap.entries()).map(([emoji, dinerIds]) => ({
+            emoji,
+            count: dinerIds.length,
+            dinerIds,
+          }))
+        : [];
+      return {
+        id: b.id,
+        type: b.type,
+        authorName: b.authorName,
+        content: b.content,
+        createdAt: b.createdAt.toISOString(),
+        reactions,
+      };
+    }),
     split,
     offer,
     hostPaymentHandles: {

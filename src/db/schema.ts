@@ -222,6 +222,28 @@ export const banterEvents = pgTable("banter_events", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export const banterReactions = pgTable(
+  "banter_reactions",
+  {
+    id: serial("id").primaryKey(),
+    banterEventId: integer("banter_event_id")
+      .notNull()
+      .references(() => banterEvents.id, { onDelete: "cascade" }),
+    dinerId: integer("diner_id")
+      .notNull()
+      .references(() => receiptDiners.id, { onDelete: "cascade" }),
+    emoji: text("emoji").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("banter_reactions_event_diner_emoji_idx").on(
+      table.banterEventId,
+      table.dinerId,
+      table.emoji
+    ),
+  ]
+);
+
 export const affiliateClicks = pgTable("affiliate_clicks", {
   id: serial("id").primaryKey(),
   receiptId: integer("receipt_id")
