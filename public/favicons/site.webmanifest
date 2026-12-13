@@ -5,7 +5,7 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7F6F2",
-  "theme_color": "#FF4D2E",
+  "theme_color": "#ED5F4A",
   "icons": [
     {
       "src": "/favicons/android-chrome-192x192.png",

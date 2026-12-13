@@ -60,16 +60,16 @@ export function LandingView({ isDev }: LandingViewProps) {
 
   return (
     <div className="flex flex-col gap-5 pb-8">
-      {/* Editorial Hero Stage with Landing Background */}
+      {/* Sticky Editorial Hero Stage with Landing Background */}
       <header
-        className="relative w-full overflow-hidden bg-[#ED5F4A] bg-cover bg-center text-white"
+        className="sticky top-0 z-30 w-full bg-[#ED5F4A] bg-cover bg-center text-white shadow-xs"
         style={{ backgroundImage: "url('/logos/landing-page-background.png')" }}
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/15"
         />
-        <div className="relative z-10 mx-auto max-w-md px-4 pb-7 pt-[max(env(safe-area-inset-top),16px)]">
+        <div className="relative z-10 mx-auto max-w-md px-4 pb-5 pt-[max(env(safe-area-inset-top),14px)]">
           <div className="flex items-center justify-between gap-3">
             <h1>
               <Image
@@ -86,7 +86,7 @@ export function LandingView({ isDev }: LandingViewProps) {
             <LocaleToggle variant="coral" />
           </div>
 
-          <div className="mt-5 flex flex-col items-center text-center">
+          <div className="mt-4 flex flex-col items-center text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#141416] shadow-sm">
               <Image
                 src="/logos/icon-full-color.png"
