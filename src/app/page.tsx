@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import { Suspense } from "react";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
@@ -9,6 +10,17 @@ import { HomeWorkspace } from "@/components/HomeWorkspace";
 import { LandingView } from "@/components/LandingView";
 
 export const dynamic = "force-dynamic";
+
+export async function generateViewport(): Promise<Viewport> {
+  const { session } = await getSession();
+  return {
+    width: "device-width",
+    initialScale: 1,
+    maximumScale: 1,
+    viewportFit: "cover",
+    themeColor: session ? "#ED5F4A" : "#ea4135",
+  };
+}
 
 export default async function HomePage() {
   const { session } = await getSession();

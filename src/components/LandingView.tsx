@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Camera, QrCode, Wallet } from "lucide-react";
@@ -15,6 +15,20 @@ interface LandingViewProps {
 export function LandingView({ isDev }: LandingViewProps) {
   const [guestMode, setGuestMode] = useState(false);
   const { t } = useLocale();
+
+  useEffect(() => {
+    const nextTheme = guestMode ? "#ED5F4A" : "#ea4135";
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", nextTheme);
+    }
+    return () => {
+      const resetMeta = document.querySelector('meta[name="theme-color"]');
+      if (resetMeta) {
+        resetMeta.setAttribute("content", "#ED5F4A");
+      }
+    };
+  }, [guestMode]);
 
   if (guestMode) {
     return (
@@ -62,7 +76,7 @@ export function LandingView({ isDev }: LandingViewProps) {
     <div className="flex flex-col gap-5 pb-8">
       {/* Sticky Editorial Hero Stage with Landing Background */}
       <header
-        className="sticky top-0 z-30 w-full bg-[#ED5F4A] bg-cover bg-center text-white shadow-xs"
+        className="sticky top-0 z-30 w-full bg-[#ea4135] bg-cover bg-center text-white shadow-xs"
         style={{ backgroundImage: "url('/logos/landing-page-background.png')" }}
       >
         <div
