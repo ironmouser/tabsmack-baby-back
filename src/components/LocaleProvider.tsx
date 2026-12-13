@@ -92,14 +92,24 @@ export function useLocale(): LocaleContextValue {
   return useContext(LocaleContext);
 }
 
-export function LocaleToggle({ className = "" }: { className?: string }) {
+export function LocaleToggle({
+  className = "",
+  variant = "default",
+}: {
+  className?: string;
+  variant?: "default" | "coral";
+}) {
   const { locale, setLocale } = useLocale();
 
   return (
     <div
       role="group"
       aria-label="Language / Idioma"
-      className={`surface-recessed inline-flex shrink-0 items-center rounded-full p-0.5 text-[11px] font-bold ${className}`}
+      className={`inline-flex shrink-0 items-center rounded-full p-0.5 text-[11px] font-bold ${
+        variant === "coral"
+          ? "bg-white/95 ring-1 ring-black/[0.06] shadow-xs"
+          : "surface-recessed"
+      } ${className}`}
     >
       {(["en", "es"] as const).map((code) => {
         const active = locale === code;

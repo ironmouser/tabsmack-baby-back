@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 96" fill="none">
+  
+  <path d="M12 8 L20 14 L28 8 L36 14 L44 8 L52 14 L60 8 L68 14 L76 8 L84 14 L92 8 L92 88 L84 82 L76 88 L68 82 L60 88 L52 82 L44 88 L36 82 L28 88 L20 82 L12 88 Z" fill="#FFFFFF" />
+  
+  <rect x="22" y="21" width="38" height="3.5" rx="1.75" fill="#ED5F4A" fill-opacity="0.35" />
+  <rect x="68" y="21" width="14" height="3.5" rx="1.75" fill="#ED5F4A" fill-opacity="0.35" />
+  <rect x="22" y="68" width="42" height="3.5" rx="1.75" fill="#ED5F4A" fill-opacity="0.35" />
+  <rect x="70" y="68" width="12" height="3.5" rx="1.75" fill="#ED5F4A" fill-opacity="0.35" />
+  
+  <text x="52" y="59" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-weight="800" font-size="31" letter-spacing="-0.8" fill="#ED5F4A">Tab</text>
+  
+  <text x="104" y="60" font-family="Inter, system-ui, -apple-system, sans-serif" font-weight="800" font-size="38" letter-spacing="-1" fill="#FFFFFF">Smack</text>
+</svg>

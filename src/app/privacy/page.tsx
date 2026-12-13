@@ -17,25 +17,26 @@ export default async function PrivacyPage() {
 
   return (
     <main className="flex flex-col gap-4 pb-10">
-      <div className="flex items-center justify-between border-b border-black/[0.08] pb-3">
-        <Link
-          href="/"
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] transition-colors"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          <span>{isEs ? "Volver a TabSmack" : "Back to TabSmack"}</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <LocaleToggle />
+      <header className="-mx-4 -mt-6 flex items-center justify-between gap-2 bg-[#FF4D2E] px-4 pt-3.5 pb-3 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
+        <div className="flex min-w-0 items-center gap-2.5">
           <Image
-            src="/logos/icon-small-single-color.png"
+            src="/logos/icon-small-white-on-coral.svg"
             alt="TabSmack"
-            width={436}
-            height={412}
-            className="h-5 w-auto opacity-80"
+            width={96}
+            height={96}
+            unoptimized
+            className="h-8 w-8 shrink-0"
           />
+          <Link
+            href="/"
+            className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-bold text-white hover:text-white/85 transition-colors"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <span>{isEs ? "Volver a TabSmack" : "Back to TabSmack"}</span>
+          </Link>
         </div>
-      </div>
+        <LocaleToggle variant="coral" />
+      </header>
 
       <header className="pt-1">
         <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">

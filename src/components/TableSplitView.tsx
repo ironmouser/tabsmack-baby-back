@@ -672,33 +672,39 @@ export function TableSplitView({
     <main className="flex flex-col gap-5 pb-14">
       {/* Top Chrome Group (Breadcrumb + Recessed Phase Switcher) */}
       <div className="flex flex-col gap-3">
-        <header className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
-          <div className="flex min-w-0 items-center gap-1.5">
+        <header className="-mx-4 -mt-6 flex items-center justify-between gap-2 bg-[#FF4D2E] px-4 pt-3.5 pb-3 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Image
-              src="/logos/icon-small-single-color.png"
+              src="/logos/icon-small-white-on-coral.svg"
               alt="TabSmack"
-              width={436}
-              height={412}
-              className="h-4 w-auto shrink-0"
+              width={96}
+              height={96}
+              priority
+              unoptimized
+              className="h-8 w-8 shrink-0"
             />
-            <span className="truncate text-[12px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-              TABSMACK &bull;{" "}
-              {activeTab === "settle"
-                ? t.table.breadcrumbSettle
-                : activeTab === "summary"
-                  ? t.table.breadcrumbSummary
-                  : `${state.receipt.restaurantName} • #${slug}`}
-            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] leading-tight text-white">
+                TABSMACK
+              </span>
+              <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] leading-tight text-white/90">
+                {activeTab === "settle"
+                  ? t.table.breadcrumbSettle
+                  : activeTab === "summary"
+                    ? t.table.breadcrumbSummary
+                    : `${state.receipt.restaurantName} • #${slug}`}
+              </span>
+            </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <LocaleToggle />
+            <LocaleToggle variant="coral" />
             <button
               type="button"
               onClick={() => setShareOpen(true)}
-              className="elev-1 flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
+              className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-xs active:scale-[0.98] transition-transform duration-150"
             >
-              <QrCode className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
               <span>{t.table.guestQrBtn}</span>
+              <QrCode className="h-3.5 w-3.5 text-[#141416]" aria-hidden="true" />
             </button>
           </div>
         </header>

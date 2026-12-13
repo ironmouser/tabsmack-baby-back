@@ -131,31 +131,30 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
       className={
         embedded
           ? "flex flex-col items-center"
-          : "flex min-h-[calc(100dvh-3rem)] flex-col items-center justify-center py-6"
+          : "flex min-h-[calc(100dvh-3rem)] flex-col items-stretch"
       }
     >
       {!embedded && (
-        <>
-          <div className="mb-3 flex w-full justify-end">
-            <LocaleToggle />
-          </div>
-          <div className="mb-5 text-center">
+        <header className="-mx-4 -mt-6 mb-6 bg-[#FF4D2E] px-4 pt-4 pb-5 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
+          <div className="flex items-center justify-between gap-3">
             <Image
-              src="/logos/logo-default-full-color.png"
+              src="/logos/logo-default-white-on-coral.svg"
               alt="TabSmack"
-              width={1908}
-              height={868}
+              width={360}
+              height={96}
               priority
-              className="mx-auto h-[50px] w-auto"
+              unoptimized
+              className="h-[46px] w-auto"
             />
-            <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
-              {t.login.heroSub}
-            </p>
+            <LocaleToggle variant="coral" />
           </div>
-        </>
+          <p className="mt-2.5 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-white/95">
+            {t.login.heroSub}
+          </p>
+        </header>
       )}
 
-      <div className="elev-3 w-full rounded-2xl p-6">
+      <div className={embedded ? "elev-3 w-full rounded-2xl p-6" : "elev-3 my-auto w-full rounded-2xl p-6"}>
         {bannerMessage && (
           <div
             role="alert"

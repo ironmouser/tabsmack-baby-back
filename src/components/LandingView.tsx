@@ -18,29 +18,37 @@ export function LandingView({ isDev }: LandingViewProps) {
 
   if (guestMode) {
     return (
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#EFECE5] px-3.5 py-2 text-[13px] text-[#6B6860]">
-          <div className="flex min-w-0 items-center gap-2">
+      <div className="flex flex-col gap-4">
+        <header className="-mx-4 -mt-6 flex items-center justify-between gap-2 bg-[#FF4D2E] px-4 pt-3.5 pb-3 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Image
-              src="/logos/icon-small-single-color.png"
+              src="/logos/icon-small-white-on-coral.svg"
               alt="TabSmack"
-              width={436}
-              height={412}
-              className="h-4 w-auto shrink-0"
+              width={96}
+              height={96}
+              unoptimized
+              className="h-8 w-8 shrink-0"
             />
-            <span className="truncate">{t.landing.guestBanner}</span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] leading-tight text-white">
+                TABSMACK
+              </span>
+              <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] leading-tight text-white/90">
+                {t.landing.guestBanner}
+              </span>
+            </div>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <LocaleToggle />
+          <div className="flex shrink-0 items-center gap-1.5">
+            <LocaleToggle variant="coral" />
             <button
               type="button"
               onClick={() => setGuestMode(false)}
-              className="font-semibold text-[#FF4D2E] hover:underline"
+              className="flex min-h-[34px] shrink-0 items-center rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-xs active:scale-[0.98] transition-transform duration-150"
             >
               {t.landing.signIn}
             </button>
           </div>
-        </div>
+        </header>
         <ReceiptScannerForm />
       </div>
     );
@@ -48,37 +56,47 @@ export function LandingView({ isDev }: LandingViewProps) {
 
   return (
     <div className="flex flex-col gap-5 pb-8">
-      {/* Editorial Hero */}
-      <header>
-        <div className="flex items-center justify-between gap-3 px-0.5">
-          <h1>
-            <Image
-              src="/logos/logo-default-full-color.png"
-              alt="TabSmack"
-              width={1908}
-              height={868}
-              priority
-              className="h-[50px] w-auto"
-            />
-            <span className="sr-only">TabSmack</span>
-          </h1>
-          <LocaleToggle />
-        </div>
+      {/* Editorial Hero Stage with Landing Background */}
+      <header
+        className="-mx-4 -mt-6 relative overflow-hidden bg-[#E5422B] bg-cover bg-center px-4 pt-5 pb-5 text-white shadow-[0_4px_18px_-4px_rgba(255,77,46,0.28)]"
+        style={{ backgroundImage: "url('/logos/landing-page-background.png')" }}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/15"
+        />
+        <div className="relative z-10">
+          <div className="flex items-center justify-between gap-3">
+            <h1>
+              <Image
+                src="/logos/logo-default-white-on-coral.svg"
+                alt="TabSmack"
+                width={360}
+                height={96}
+                priority
+                unoptimized
+                className="h-[46px] w-auto"
+              />
+              <span className="sr-only">TabSmack</span>
+            </h1>
+            <LocaleToggle variant="coral" />
+          </div>
 
-        <div className="mt-4 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#F7F6F2]">
-            <Image
-              src="/logos/icon-full-color.png"
-              alt=""
-              width={436}
-              height={412}
-              className="h-3.5 w-auto"
-            />
-            {t.landing.tagline}
-          </span>
-          <p className="mt-2.5 text-sm font-medium text-[#6B6860]">
-            {t.landing.zeroLoginBadge}
-          </p>
+          <div className="mt-4 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#141416] shadow-sm">
+              <Image
+                src="/logos/icon-full-color.png"
+                alt=""
+                width={436}
+                height={412}
+                className="h-3.5 w-auto"
+              />
+              {t.landing.tagline}
+            </span>
+            <p className="mt-2.5 text-[13.5px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
+              {t.landing.zeroLoginBadge}
+            </p>
+          </div>
         </div>
       </header>
 
