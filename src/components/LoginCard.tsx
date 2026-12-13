@@ -146,7 +146,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               width={1908}
               height={868}
               priority
-              className="mx-auto h-11 w-auto"
+              className="mx-auto h-[50px] w-auto"
             />
             <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
               {t.login.heroSub}

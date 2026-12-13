@@ -58,7 +58,7 @@ export function LandingView({ isDev }: LandingViewProps) {
               width={1908}
               height={868}
               priority
-              className="h-[72px] w-auto"
+              className="h-[50px] w-auto"
             />
             <span className="sr-only">TabSmack</span>
           </h1>
@@ -82,31 +82,31 @@ export function LandingView({ isDev }: LandingViewProps) {
         </div>
       </header>
 
-      {/* 3-Step Value Strip (Uber-style Section Title + Tier 1 Grounded Info Tiles) */}
+      {/* 3-Step Value Strip */}
       <section className="flex flex-col gap-2.5">
         <h2 className="section-title px-0.5">{t.landing.howItWorksTitle}</h2>
-        <div className="grid grid-cols-3 gap-2.5">
-          <div className="elev-1 rounded-2xl p-3 text-center">
+        <div className="grid grid-cols-3 gap-2">
+          <div className="elev-1 rounded-lg px-1.5 py-2.5 text-center">
             <Camera className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-            <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
+            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#141416]">
               {t.landing.step1Title}
             </p>
             <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
               {t.landing.step1Desc}
             </p>
           </div>
-          <div className="elev-1 rounded-2xl p-3 text-center">
+          <div className="elev-1 rounded-lg px-1.5 py-2.5 text-center">
             <QrCode className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-            <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
+            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#141416]">
               {t.landing.step2Title}
             </p>
             <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
               {t.landing.step2Desc}
             </p>
           </div>
-          <div className="elev-1 rounded-2xl p-3 text-center">
+          <div className="elev-1 rounded-lg px-1.5 py-2.5 text-center">
             <Wallet className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-            <p className="mt-1.5 text-[12px] font-bold text-[#141416]">
+            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#141416]">
               {t.landing.step3Title}
             </p>
             <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">

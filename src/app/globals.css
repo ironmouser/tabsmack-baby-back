@@ -209,11 +209,11 @@ body {
     border-bottom: 1px solid rgba(20, 20, 22, 0.045);
   }
 
-  /* Uber-style Bold Section Title directly above grouped cards */
+  /* Section Title directly above grouped cards */
   .section-title {
     font-size: 1.1875rem; /* 19px */
     line-height: 1.25;
-    font-weight: 800;
+    font-weight: 200;
     letter-spacing: -0.02em;
     color: #141416;
     text-wrap: balance;
