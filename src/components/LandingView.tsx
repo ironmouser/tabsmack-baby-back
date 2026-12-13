@@ -66,10 +66,7 @@ export function LandingView({ isDev }: LandingViewProps) {
         </div>
 
         <div className="mt-4 text-center">
-          <p className="text-sm font-medium text-[#6B6860]">
-            {t.landing.tagline}
-          </p>
-          <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#F7F6F2]">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#141416] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-[#F7F6F2]">
             <Image
               src="/logos/icon-full-color.png"
               alt=""
@@ -77,8 +74,11 @@ export function LandingView({ isDev }: LandingViewProps) {
               height={412}
               className="h-3.5 w-auto"
             />
-            {t.landing.zeroLoginBadge}
+            {t.landing.tagline}
           </span>
+          <p className="mt-2.5 text-sm font-medium text-[#6B6860]">
+            {t.landing.zeroLoginBadge}
+          </p>
         </div>
       </header>
 
