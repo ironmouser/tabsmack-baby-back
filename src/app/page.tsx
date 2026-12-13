@@ -18,7 +18,7 @@ export async function generateViewport(): Promise<Viewport> {
     initialScale: 1,
     maximumScale: 1,
     viewportFit: "cover",
-    themeColor: session ? "#ED5F4A" : "#ea4135",
+    themeColor: session ? "#ED5F4A" : "#d33b30",
   };
 }
 

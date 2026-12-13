@@ -17,7 +17,7 @@ export function LandingView({ isDev }: LandingViewProps) {
   const { t } = useLocale();
 
   useEffect(() => {
-    const nextTheme = guestMode ? "#ED5F4A" : "#ea4135";
+    const nextTheme = guestMode ? "#ED5F4A" : "#d33b30";
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
       meta.setAttribute("content", nextTheme);
@@ -76,7 +76,7 @@ export function LandingView({ isDev }: LandingViewProps) {
     <div className="flex flex-col gap-5 pb-8">
       {/* Sticky Editorial Hero Stage with Landing Background */}
       <header
-        className="sticky top-0 z-30 w-full bg-[#ea4135] bg-cover bg-center text-white shadow-xs"
+        className="sticky top-0 z-30 w-full bg-[#d33b30] bg-cover bg-center text-white shadow-xs"
         style={{ backgroundImage: "url('/logos/landing-page-background.png')" }}
       >
         <div
