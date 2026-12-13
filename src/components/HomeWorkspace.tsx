@@ -44,58 +44,61 @@ export function HomeWorkspace({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Compact Coral Host Header */}
-      <header className="-mx-4 -mt-6 flex items-center justify-between gap-2 bg-[#FF4D2E] px-4 pt-3.5 pb-3 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Image
-            src="/logos/icon-small-white-on-coral.svg"
-            alt="TabSmack"
-            width={96}
-            height={96}
-            priority
-            unoptimized
-            className="h-8 w-8 shrink-0"
-          />
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-extrabold leading-tight text-white">
-              {t.home.hey}, {user.name}
-            </p>
-            <p className="truncate text-[11px] font-medium leading-tight text-white/90">
-              {hasAnyHandle
-                ? [
-                    handles.venmoHandle && `Venmo @${handles.venmoHandle}`,
-                    handles.cashappHandle && `$${handles.cashappHandle}`,
-                  ]
-                    .filter(Boolean)
-                    .join(" • ") || t.home.zelleConfigured
-                : t.home.setHandlesHint}
-            </p>
-          </div>
-        </div>
+      {/* Coral Safe-Area Strip Framing Floating White Control Pill */}
+      <header className="w-full bg-[#ED5F4A] shadow-xs">
+        <div className="mx-auto max-w-md px-3 pb-3 pt-[max(env(safe-area-inset-top),10px)]">
+          <div className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3 py-2 shadow-sm">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <Image
+                src="/logos/icon-full-color.png"
+                alt="TabSmack"
+                width={436}
+                height={412}
+                className="h-7 w-auto shrink-0"
+              />
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-[13px] font-bold text-[#141416]">
+                  {t.home.hey}, {user.name}
+                </p>
+                <p className="truncate text-[11px] text-[#6B6860]">
+                  {hasAnyHandle
+                    ? [
+                        handles.venmoHandle && `Venmo @${handles.venmoHandle}`,
+                        handles.cashappHandle && `$${handles.cashappHandle}`,
+                      ]
+                        .filter(Boolean)
+                        .join(" • ") || t.home.zelleConfigured
+                    : t.home.setHandlesHint}
+                </p>
+              </div>
+            </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          <LocaleToggle variant="coral" />
-          <button
-            type="button"
-            onClick={() => setHandlesOpen(true)}
-            className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-white px-2.5 text-[12px] font-bold text-[#141416] shadow-xs active:scale-[0.98] transition-transform"
-          >
-            <Wallet className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
-            <span>
-              {hasAnyHandle ? t.home.handlesBtn : t.home.addHandlesBtn}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => signOut()}
-            aria-label={t.home.signOutAria}
-            className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full bg-white/15 text-white ring-1 ring-white/30 hover:bg-white/25 active:scale-[0.98] transition-transform"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <LocaleToggle />
+              <button
+                type="button"
+                onClick={() => setHandlesOpen(true)}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
+              >
+                <Wallet className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
+                <span>
+                  {hasAnyHandle ? t.home.handlesBtn : t.home.addHandlesBtn}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => signOut()}
+                aria-label={t.home.signOutAria}
+                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.08] hover:text-[#141416] active:scale-[0.98] transition-transform"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
         </div>
       </header>
 
+      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4">
       <ReceiptScannerForm
         currentUser={{ id: user.id, name: user.name }}
         initialGroups={initialGroups}
@@ -190,6 +193,7 @@ export function HomeWorkspace({
           {t.common.partnerDisclosure}
         </Link>
       </footer>
+      </div>
     </div>
   );
 }

@@ -16,27 +16,31 @@ export default async function TermsPage() {
   const isEs = locale === "es";
 
   return (
-    <main className="flex flex-col gap-4 pb-10">
-      <header className="-mx-4 -mt-6 flex items-center justify-between gap-2 bg-[#FF4D2E] px-4 pt-3.5 pb-3 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <Image
-            src="/logos/icon-small-white-on-coral.svg"
-            alt="TabSmack"
-            width={96}
-            height={96}
-            unoptimized
-            className="h-8 w-8 shrink-0"
-          />
-          <Link
-            href="/"
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-bold text-white hover:text-white/85 transition-colors"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            <span>{isEs ? "Volver a TabSmack" : "Back to TabSmack"}</span>
-          </Link>
+    <main className="flex flex-col pb-10">
+      <header className="sticky top-0 z-30 w-full bg-[#ED5F4A] text-white shadow-xs">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
+          <div className="flex min-w-0 items-center gap-2">
+            <Image
+              src="/logos/icon-small-white-on-coral.svg"
+              alt="TabSmack"
+              width={96}
+              height={96}
+              unoptimized
+              className="h-7 w-7 shrink-0"
+            />
+            <Link
+              href="/"
+              className="inline-flex min-h-[34px] items-center gap-1.5 text-[13px] font-bold text-white hover:text-white/85 transition-colors"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <span>{isEs ? "Volver a TabSmack" : "Back to TabSmack"}</span>
+            </Link>
+          </div>
+          <LocaleToggle variant="coral" />
         </div>
-        <LocaleToggle variant="coral" />
       </header>
+
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-4">
 
       <header className="pt-1">
         <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
@@ -130,6 +134,7 @@ export default async function TermsPage() {
           {isEs ? "Inicio" : "Home"}
         </Link>
       </footer>
+      </div>
     </main>
   );
 }

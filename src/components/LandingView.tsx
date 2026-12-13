@@ -18,38 +18,42 @@ export function LandingView({ isDev }: LandingViewProps) {
 
   if (guestMode) {
     return (
-      <div className="flex flex-col gap-4">
-        <header className="-mx-4 -mt-6 flex items-center justify-between gap-2 bg-[#FF4D2E] px-4 pt-3.5 pb-3 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <Image
-              src="/logos/icon-small-white-on-coral.svg"
-              alt="TabSmack"
-              width={96}
-              height={96}
-              unoptimized
-              className="h-8 w-8 shrink-0"
-            />
-            <div className="flex min-w-0 flex-col">
-              <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] leading-tight text-white">
-                TABSMACK
-              </span>
-              <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] leading-tight text-white/90">
-                {t.landing.guestBanner}
-              </span>
+      <div className="flex flex-col pb-8">
+        <header className="sticky top-0 z-30 w-full bg-[#ED5F4A] text-white shadow-xs">
+          <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
+            <div className="flex min-w-0 items-center gap-2">
+              <Image
+                src="/logos/icon-small-white-on-coral.svg"
+                alt="TabSmack"
+                width={96}
+                height={96}
+                unoptimized
+                className="h-7 w-7 shrink-0"
+              />
+              <div className="flex min-w-0 flex-col">
+                <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] leading-tight text-white">
+                  TABSMACK
+                </span>
+                <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] leading-tight text-white/90">
+                  {t.landing.guestBanner}
+                </span>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <LocaleToggle variant="coral" />
+              <button
+                type="button"
+                onClick={() => setGuestMode(false)}
+                className="flex min-h-[34px] shrink-0 items-center rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-xs active:scale-[0.98] transition-transform duration-150"
+              >
+                {t.landing.signIn}
+              </button>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <LocaleToggle variant="coral" />
-            <button
-              type="button"
-              onClick={() => setGuestMode(false)}
-              className="flex min-h-[34px] shrink-0 items-center rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-xs active:scale-[0.98] transition-transform duration-150"
-            >
-              {t.landing.signIn}
-            </button>
-          </div>
         </header>
-        <ReceiptScannerForm />
+        <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-4">
+          <ReceiptScannerForm />
+        </div>
       </div>
     );
   }
@@ -58,14 +62,14 @@ export function LandingView({ isDev }: LandingViewProps) {
     <div className="flex flex-col gap-5 pb-8">
       {/* Editorial Hero Stage with Landing Background */}
       <header
-        className="-mx-4 -mt-6 relative overflow-hidden bg-[#E5422B] bg-cover bg-center px-4 pt-5 pb-5 text-white shadow-[0_4px_18px_-4px_rgba(255,77,46,0.28)]"
+        className="relative w-full overflow-hidden bg-[#ED5F4A] bg-cover bg-center text-white"
         style={{ backgroundImage: "url('/logos/landing-page-background.png')" }}
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/15"
         />
-        <div className="relative z-10">
+        <div className="relative z-10 mx-auto max-w-md px-4 pb-7 pt-[max(env(safe-area-inset-top),16px)]">
           <div className="flex items-center justify-between gap-3">
             <h1>
               <Image
@@ -75,14 +79,14 @@ export function LandingView({ isDev }: LandingViewProps) {
                 height={96}
                 priority
                 unoptimized
-                className="h-[46px] w-auto"
+                className="h-10 w-auto"
               />
               <span className="sr-only">TabSmack</span>
             </h1>
             <LocaleToggle variant="coral" />
           </div>
 
-          <div className="mt-4 text-center">
+          <div className="mt-5 flex flex-col items-center text-center">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#141416] shadow-sm">
               <Image
                 src="/logos/icon-full-color.png"
@@ -93,12 +97,14 @@ export function LandingView({ isDev }: LandingViewProps) {
               />
               {t.landing.tagline}
             </span>
-            <p className="mt-2.5 text-[13.5px] font-medium text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
+            <p className="mt-2.5 text-sm font-medium text-white/95 drop-shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
               {t.landing.zeroLoginBadge}
             </p>
           </div>
         </div>
       </header>
+
+      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4">
 
       {/* 3-Step Value Strip */}
       <section className="flex flex-col gap-2.5">
@@ -171,6 +177,7 @@ export function LandingView({ isDev }: LandingViewProps) {
           {t.common.partnerDisclosure}
         </Link>
       </footer>
+      </div>
     </div>
   );
 }

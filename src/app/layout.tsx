@@ -15,6 +15,10 @@ export const metadata: Metadata = {
   description:
     "Mobile-first restaurant bill splitting with real-time AI comedic roasts for close-friend groups.",
   manifest: "/favicons/site.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+  },
   icons: {
     icon: [
       { url: "/favicons/favicon.ico" },
@@ -36,7 +40,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
-  themeColor: "#FF4D2E",
+  viewportFit: "cover",
+  themeColor: "#ED5F4A",
 };
 
 export default async function RootLayout({
@@ -60,13 +65,10 @@ export default async function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-dvh bg-[#F7F6F2] font-sans text-[#141416] antialiased"
+        className="m-0 min-h-dvh bg-[#F7F6F2] font-sans text-[#141416] antialiased"
       >
         <LocaleProvider initialLocale={initialLocale}>
-          <div
-            vaul-drawer-wrapper=""
-            className="mx-auto min-h-dvh max-w-md bg-[#F7F6F2] px-4 py-6"
-          >
+          <div vaul-drawer-wrapper="" className="min-h-dvh bg-[#F7F6F2]">
             {children}
           </div>
         </LocaleProvider>

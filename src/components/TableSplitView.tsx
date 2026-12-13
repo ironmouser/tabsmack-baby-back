@@ -669,11 +669,11 @@ export function TableSplitView({
     : 0;
 
   return (
-    <main className="flex flex-col gap-5 pb-14">
-      {/* Top Chrome Group (Breadcrumb + Recessed Phase Switcher) */}
-      <div className="flex flex-col gap-3">
-        <header className="-mx-4 -mt-6 flex items-center justify-between gap-2 bg-[#FF4D2E] px-4 pt-3.5 pb-3 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
-          <div className="flex min-w-0 items-center gap-2.5">
+    <main className="flex flex-col pb-14">
+      {/* Sticky Coral Header Bar (Full-Bleed Top Safe Area) */}
+      <header className="sticky top-0 z-30 w-full bg-[#ED5F4A] text-white shadow-xs">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
+          <div className="flex min-w-0 items-center gap-2">
             <Image
               src="/logos/icon-small-white-on-coral.svg"
               alt="TabSmack"
@@ -681,7 +681,7 @@ export function TableSplitView({
               height={96}
               priority
               unoptimized
-              className="h-8 w-8 shrink-0"
+              className="h-7 w-7 shrink-0"
             />
             <div className="flex min-w-0 flex-col">
               <span className="text-[12px] font-extrabold uppercase tracking-[0.08em] leading-tight text-white">
@@ -701,13 +701,18 @@ export function TableSplitView({
             <button
               type="button"
               onClick={() => setShareOpen(true)}
-              className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-xs active:scale-[0.98] transition-transform duration-150"
+              className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-2xs active:scale-[0.98] transition-transform duration-150"
             >
               <span>{t.table.guestQrBtn}</span>
               <QrCode className="h-3.5 w-3.5 text-[#141416]" aria-hidden="true" />
             </button>
           </div>
-        </header>
+        </div>
+      </header>
+
+      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-3">
+        {/* Top Chrome Group (Recessed Phase Switcher + Host Share Toolbar) */}
+        <div className="flex flex-col gap-3">
 
         {/* 3-Tab Phase Switcher (Tier 0 Recessed Track) */}
         <nav
@@ -1979,6 +1984,7 @@ export function TableSplitView({
         />{" "}
         {t.table.footerTotalSuffix}
       </footer>
+      </div>
 
       {/* Vaul Drawer: + Guest QR & Share */}
       <Drawer open={shareOpen} onOpenChange={setShareOpen}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -500,9 +501,19 @@ export function ReceiptScannerForm({
 
   return (
     <>
-      {/* Wizard Step Indicator */}
+      {/* Editorial Wordmark & Wizard Step Indicator on Warm Cream Canvas */}
       <div className="pt-1 text-center">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
+        <div className="flex justify-center">
+          <Image
+            src="/logos/logo-default-full-color.png"
+            alt="TabSmack"
+            width={1908}
+            height={868}
+            priority
+            className="h-10 w-auto"
+          />
+        </div>
+        <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
           {step === "capture"
             ? t.scanner.stepCapture
             : step === "review"
@@ -511,7 +522,7 @@ export function ReceiptScannerForm({
         </p>
 
         {/* 3-Step Micro Indicator */}
-        <div className="mt-2 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#9C988F]">
+        <div className="mt-2.5 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#9C988F]">
           {(
             [
               {

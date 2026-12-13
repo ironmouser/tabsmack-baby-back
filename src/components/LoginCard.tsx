@@ -131,30 +131,39 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
       className={
         embedded
           ? "flex flex-col items-center"
-          : "flex min-h-[calc(100dvh-3rem)] flex-col items-stretch"
+          : "flex min-h-dvh flex-col items-stretch"
       }
     >
       {!embedded && (
-        <header className="-mx-4 -mt-6 mb-6 bg-[#FF4D2E] px-4 pt-4 pb-5 text-white shadow-[0_2px_10px_rgba(255,77,46,0.18)]">
-          <div className="flex items-center justify-between gap-3">
-            <Image
-              src="/logos/logo-default-white-on-coral.svg"
-              alt="TabSmack"
-              width={360}
-              height={96}
-              priority
-              unoptimized
-              className="h-[46px] w-auto"
-            />
-            <LocaleToggle variant="coral" />
+        <header className="w-full bg-[#ED5F4A] text-white shadow-xs">
+          <div className="mx-auto max-w-md px-4 pb-5 pt-[max(env(safe-area-inset-top),16px)]">
+            <div className="flex items-center justify-between gap-3">
+              <Image
+                src="/logos/logo-default-white-on-coral.svg"
+                alt="TabSmack"
+                width={360}
+                height={96}
+                priority
+                unoptimized
+                className="h-10 w-auto"
+              />
+              <LocaleToggle variant="coral" />
+            </div>
+            <p className="mt-2.5 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-white/95">
+              {t.login.heroSub}
+            </p>
           </div>
-          <p className="mt-2.5 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-white/95">
-            {t.login.heroSub}
-          </p>
         </header>
       )}
 
-      <div className={embedded ? "elev-3 w-full rounded-2xl p-6" : "elev-3 my-auto w-full rounded-2xl p-6"}>
+      <div
+        className={
+          embedded
+            ? "elev-3 w-full rounded-2xl p-6"
+            : "mx-auto my-auto w-full max-w-md px-4 py-6"
+        }
+      >
+        <div className={embedded ? "" : "elev-3 w-full rounded-2xl p-6"}>
         {bannerMessage && (
           <div
             role="alert"
@@ -339,6 +348,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
         <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/[0.06] pt-4 text-[13px] text-[#6B6860]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
           <span>{t.login.secureFooter}</span>
+        </div>
         </div>
       </div>
     </div>
