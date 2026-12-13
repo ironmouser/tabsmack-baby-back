@@ -203,12 +203,7 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             text: script,
             model_id: "eleven_turbo_v2_5",
-            voice_settings: {
-              stability: 0.45,
-              similarity_boost: 0.75,
-              style: 0.35,
-              use_speaker_boost: true,
-            },
+            voice_settings: persona.voiceSettings,
           }),
         }
       );

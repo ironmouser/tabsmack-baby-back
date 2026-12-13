@@ -42,12 +42,12 @@ export const ROAST_PERSONAS: RoastPersonaMeta[] = [
       "Ah, yes... chicken tenders paired with a well vodka soda. Truly, a triumph of bad taste.",
   },
   {
-    id: "announcer",
-    name: "The Sports Announcer",
-    tagline: "Booming play-by-play of a blown fourth quarter.",
-    previewAudioUrl: "/previews/announcer.mp3",
+    id: "disappointed_parent",
+    name: "The Disappointed Parent",
+    tagline: "Zero yelling, maximum guilt over your $18 cocktails.",
+    previewAudioUrl: "/previews/disappointed_parent.mp3",
     previewScript:
-      "And the check hits the table! Look at Marcus faking a phone call in the fourth quarter!",
+      "Eighteen dollars for one drink? We have tap water at home. Your cousin just made partner, and you're splitting a basket of fries four ways.",
   },
 ];
 
