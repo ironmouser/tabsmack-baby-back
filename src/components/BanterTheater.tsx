@@ -351,12 +351,12 @@ export function BanterTheater({
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
-              className="max-w-[82%] rounded-[18px] rounded-br-[4px] bg-[#D94126] px-3.5 py-2 text-left text-[14px] leading-snug text-white wrap-break-word [text-wrap:pretty] active:opacity-90"
+              className="max-w-[82%] rounded-[18px] rounded-br-[4px] bg-[#29292f] px-3.5 py-2 text-left text-[14px] leading-snug text-white wrap-break-word [text-wrap:pretty] active:opacity-90"
             >
               {event.content}
             </button>
           ) : (
-            <div className="max-w-[82%] rounded-[18px] rounded-br-[4px] bg-[#D94126] px-3.5 py-2 text-[14px] leading-snug text-white wrap-break-word [text-wrap:pretty]">
+            <div className="max-w-[82%] rounded-[18px] rounded-br-[4px] bg-[#29292f] px-3.5 py-2 text-[14px] leading-snug text-white wrap-break-word [text-wrap:pretty]">
               {event.content}
             </div>
           )}
@@ -379,7 +379,7 @@ export function BanterTheater({
                     }}
                     className={`inline-flex min-h-[26px] items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums transition-transform active:scale-95 ${
                       mine
-                        ? "bg-[#D94126] text-white shadow-2xs"
+                        ? "bg-[#29292f] text-white shadow-2xs"
                         : "bg-[#F2F2F7] text-[#1C1C1E] ring-1 ring-black/[0.08]"
                     }`}
                   >
@@ -511,7 +511,7 @@ export function BanterTheater({
                   }}
                   className={`inline-flex min-h-[26px] items-center gap-1 rounded-full px-2 text-[11px] font-medium tabular-nums transition-transform active:scale-95 ${
                     mine
-                      ? "bg-[#D94126] text-white shadow-2xs"
+                      ? "bg-[#29292f] text-white shadow-2xs"
                       : "bg-[#F2F2F7] text-[#1C1C1E] ring-1 ring-black/[0.08]"
                   }`}
                 >
@@ -797,7 +797,7 @@ export function BanterTheater({
                   setDrawerOpen(false);
                   onPromptSelectDiner();
                 }}
-                className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#D94126] px-4 text-[13px] font-semibold text-white active:scale-[0.98]"
+                className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#29292f] px-4 text-[13px] font-semibold text-white active:scale-[0.98]"
               >
                 {t.banter.pickNameBtn}
               </button>
@@ -811,7 +811,7 @@ export function BanterTheater({
                       setDrawerOpen(false);
                       onOpenUpgrade();
                     }}
-                    className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#D94126] px-2.5 text-[11px] font-semibold text-white active:scale-[0.98]"
+                    className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#29292f] px-2.5 text-[11px] font-semibold text-white active:scale-[0.98]"
                   >
                     <Flame className="h-3 w-3" aria-hidden="true" />
                     <span>{t.banter.spiceUpShort}</span>
@@ -848,7 +848,7 @@ export function BanterTheater({
                     type="submit"
                     disabled={submittingClapBack || !clapBackText.trim()}
                     aria-label={t.banter.clapBackBtn}
-                    className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full bg-[#D94126] text-white transition-transform active:scale-95 disabled:bg-[#D1D1D6] disabled:text-white"
+                    className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full bg-[#29292f] text-white transition-transform active:scale-95 disabled:bg-[#D1D1D6] disabled:text-white"
                   >
                     <ArrowUp className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
                   </button>
