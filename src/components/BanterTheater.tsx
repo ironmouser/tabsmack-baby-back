@@ -588,15 +588,15 @@ export function BanterTheater({
           <button
             type="button"
             onClick={() => openChatDrawer(false)}
-            className="inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] transition-colors hover:bg-[#F2F2F7] active:scale-[0.98]"
+            className="inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-semibold text-[#ff4c2d] ring-1 ring-black/[0.08] transition-colors hover:bg-[#F2F2F7] active:scale-[0.98]"
           >
             <MessageCircle
-              className="h-3.5 w-3.5 text-[#6E6E73]"
+              className="h-3.5 w-3.5 text-[#ff4c2d]"
               aria-hidden="true"
             />
             <span>{t.banter.chatBtn(chronological.length)}</span>
             {unreadCount > 0 && (
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D94126] px-1 text-[10px] font-bold text-white">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#ff4c2d] px-1 text-[10px] font-bold text-white">
                 {unreadCount}
               </span>
             )}
@@ -610,11 +610,7 @@ export function BanterTheater({
                 <button
                   type="button"
                   onClick={onToggleRoastAudio}
-                  className={`flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-xl px-3.5 text-[13px] font-semibold transition-transform active:scale-[0.98] ${
-                    isHostView
-                      ? "bg-[#D94126] text-white"
-                      : "bg-[#E9E9EB] text-[#141416]"
-                  }`}
+                  className="flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-[#ff4c2d12] px-3.5 text-[13px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] transition-transform active:scale-[0.98]"
                 >
                   {isPlayingRoast ? (
                     <>
@@ -650,7 +646,7 @@ export function BanterTheater({
                   type="button"
                   disabled={generatingRoast}
                   onClick={onGenerateUpgradedRoast}
-                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-[#D94126] px-4 text-[13px] font-semibold text-white disabled:opacity-60"
+                  className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-[#ff4c2d12] px-4 text-[13px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] disabled:opacity-60"
                 >
                   <Volume2 className="h-4 w-4" />
                   <span>
@@ -712,7 +708,7 @@ export function BanterTheater({
             <button
               type="button"
               onClick={() => openChatDrawer(true)}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#D94126] px-3.5 text-[12px] font-semibold text-white active:scale-[0.98] transition-transform duration-150"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#ff4c2d12] px-3.5 text-[12px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] active:scale-[0.98] transition-transform duration-150"
             >
               <span>{t.banter.clapBackBtn}</span>
             </button>
