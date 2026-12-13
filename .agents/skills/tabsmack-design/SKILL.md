@@ -41,6 +41,7 @@ TabSmack pairs a clean, editorial **warm receipt-paper canvas** (`#F7F6F2`) with
 - **Receipt Item Names & Prices:** `text-[14px] font-medium text-[#141416]` with `tabular-nums` prices; receipt totals `text-[15px] font-bold tabular-nums`.
 - **Avatar Scroll Containers:** Always add `pt-2 px-1 pb-1` inside horizontal `overflow-x-auto` avatar rows so `ring-2` borders and top-right checkmark badges are never clipped.
 - **Touch Targets & Feedback:** Minimum `44px` hit area (`min-h-[44px]`) on all interactive rows, pills, avatars, and buttons, with `active:scale-[0.98] transition-transform duration-150`.
+- **Mandatory Bilingual UI Parity (`en` + `es`):** Never hardcode English-only copy in components. Pull all user-facing strings from `useLocale()` (`src/lib/i18n.ts`) and always add/update both `en` and `es` translations together. Ensure buttons, segmented pills, and badges accommodate slightly longer Spanish labels without clipping or layout shift.
 
 ## Key Component Patterns
 1. **Setup Screen:** Centered `TABSMACK / SETUP NEW SPLIT` editorial header directly on `#F7F6F2` (no heavy hero box). Sections flow cleanly on the canvas: `SELECT GROUP` pill chips (`#FF4D2E` active), `WHO'S HERE TONIGHT?` horizontal circular avatars (`2px` `#141416` ring + top-right `#141416` checkmark badge), pill `SPLIT MODE` segmented control (`#FF4D2E` sliding pill), 4-stop `SMACK SLIDER` with `#FF4D2E` track and centered 2-line comedian-energy subtitle, dominant `LAUNCH SPLIT →` CTA, and sticky bottom `AD` strip.

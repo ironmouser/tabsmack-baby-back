@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { LocaleProvider } from "@/components/LocaleProvider";
 import { Toaster } from "@/components/ui/sonner";
+import { resolveServerLocale } from "@/lib/i18n-server";
 import "./globals.css";
 
 const inter = Inter({
@@ -37,13 +39,15 @@ export const viewport: Viewport = {
   themeColor: "#FF4D2E",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const initialLocale = await resolveServerLocale();
+
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang={initialLocale} className={inter.variable}>
       <head>
         <meta
           name="impact-site-verification"
@@ -58,12 +62,14 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-dvh bg-[#F7F6F2] font-sans text-[#141416] antialiased"
       >
-        <div
-          vaul-drawer-wrapper=""
-          className="mx-auto min-h-dvh max-w-md bg-[#F7F6F2] px-4 py-6"
-        >
-          {children}
-        </div>
+        <LocaleProvider initialLocale={initialLocale}>
+          <div
+            vaul-drawer-wrapper=""
+            className="mx-auto min-h-dvh max-w-md bg-[#F7F6F2] px-4 py-6"
+          >
+            {children}
+          </div>
+        </LocaleProvider>
         <Toaster position="top-center" richColors />
       </body>
     </html>

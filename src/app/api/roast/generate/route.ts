@@ -10,6 +10,7 @@ import {
   receipts,
 } from "@/db/schema";
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
+import { normalizeLocale } from "@/lib/i18n";
 import { getPersonaServerById } from "@/lib/personas-server";
 import { uploadRoastAudio } from "@/lib/s3";
 import { publishTableEvent } from "@/lib/sse-bus";
@@ -74,7 +75,8 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const persona = getPersonaServerById(receipt.selectedPersona);
+    const roastLocale = normalizeLocale(receipt.locale);
+    const persona = getPersonaServerById(receipt.selectedPersona, roastLocale);
 
     // 1. Generate script + superlatives via OpenRouter (DeepSeek V4.1 Flash, ZDR) if not yet saved
     let script = receipt.roastScript;
@@ -152,7 +154,10 @@ export async function POST(req: NextRequest) {
           { role: "system", content: persona.systemPrompt },
           {
             role: "user",
-            content: `Roast this dinner table based on the following receipt data:\n${JSON.stringify(billSummary)}`,
+            content:
+              roastLocale === "es"
+                ? `Rostiza a esta mesa en español basándote en los siguientes datos de la cuenta:\n${JSON.stringify(billSummary)}`
+                : `Roast this dinner table based on the following receipt data:\n${JSON.stringify(billSummary)}`,
           },
         ],
       });
@@ -203,6 +208,7 @@ export async function POST(req: NextRequest) {
           body: JSON.stringify({
             text: script,
             model_id: "eleven_turbo_v2_5",
+            language_code: roastLocale,
             voice_settings: persona.voiceSettings,
           }),
         }

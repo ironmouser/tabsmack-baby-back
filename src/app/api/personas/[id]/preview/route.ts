@@ -14,7 +14,10 @@ export async function GET(
   }
 
   const range = req.headers.get("range");
-  const audio = await getAudioObject(`previews/${id}.mp3`, range);
+  const locale = req.nextUrl.searchParams.get("locale") === "es" ? "es" : "en";
+  const s3Key =
+    locale === "es" ? `previews/es/${id}.mp3` : `previews/${id}.mp3`;
+  const audio = await getAudioObject(s3Key, range);
   if (!audio) {
     return NextResponse.json(
       { error: "Preview audio not uploaded yet" },

@@ -11,6 +11,8 @@ import {
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { generateTableRoast } from "@/lib/receipt-ocr";
 import { resolveRequestUserId } from "@/lib/auth";
+import { normalizeLocale } from "@/lib/i18n";
+import { resolveServerLocale } from "@/lib/i18n-server";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const PatchItemSchema = z.object({
@@ -22,6 +24,7 @@ const PatchReceiptSchema = z.object({
   tipPercent: z.number().int().min(0).max(100).optional(),
   splitMode: z.enum(["itemized", "even"]).optional(),
   smackLevel: z.number().int().min(1).max(4).optional(),
+  locale: z.enum(["en", "es"]).optional(),
   groupName: z.string().trim().min(1).max(60).optional(),
   items: z.array(PatchItemSchema).min(1).max(200).optional(),
   taxCents: z.number().int().min(0).max(10_000_000).optional(),
@@ -34,7 +37,8 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
-  const state = await getReceiptStateBySlug(slug);
+  const viewerLocale = await resolveServerLocale();
+  const state = await getReceiptStateBySlug(slug, viewerLocale);
 
   if (!state) {
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
@@ -72,6 +76,7 @@ export async function PATCH(
     tipPercent,
     splitMode,
     smackLevel,
+    locale,
     groupName,
     items: editedItems,
     taxCents,
@@ -116,13 +121,16 @@ export async function PATCH(
     }
   }
 
+  const currentLocale = normalizeLocale(receipt.locale);
+  const nextLocale = locale ?? currentLocale;
   const nextSplitMode = splitMode ?? receipt.splitMode;
   const nextSmackLevel = smackLevel ?? receipt.smackLevel;
   const nextTipPercent = tipPercent ?? receipt.tipPercent;
 
   const roastNeedsRegen =
     (splitMode !== undefined && splitMode !== receipt.splitMode) ||
-    (smackLevel !== undefined && smackLevel !== receipt.smackLevel);
+    (smackLevel !== undefined && smackLevel !== receipt.smackLevel) ||
+    (locale !== undefined && locale !== currentLocale);
 
   const nextSubtotalCents = editedItems
     ? editedItems.reduce((sum, item) => sum + item.priceCents, 0)
@@ -154,6 +162,7 @@ export async function PATCH(
         tipPercent: nextTipPercent,
         splitMode: nextSplitMode,
         smackLevel: nextSmackLevel,
+        locale: nextLocale,
         groupId: nextGroupId,
       })
       .where(eq(receipts.id, receipt.id));
@@ -177,9 +186,13 @@ export async function PATCH(
         subtotalCents: nextSubtotalCents,
         splitMode: nextSplitMode,
         smackLevel: nextSmackLevel,
+        locale: nextLocale,
       });
     } catch {
-      roastContent = `Welcome to ${receipt.restaurantName}. Time to see who suddenly develops amnesia about that last round.`;
+      roastContent =
+        nextLocale === "es"
+          ? `Bienvenidos a ${receipt.restaurantName}. A ver a quién le da amnesia de repente con la última ronda.`
+          : `Welcome to ${receipt.restaurantName}. Time to see who suddenly develops amnesia about that last round.`;
     }
 
     await db.insert(banterEvents).values({
@@ -193,6 +206,7 @@ export async function PATCH(
 
   publishTableEvent(slug, "claim_toggled");
 
-  const updated = await getReceiptStateBySlug(slug);
+  const viewerLocale = await resolveServerLocale();
+  const updated = await getReceiptStateBySlug(slug, viewerLocale);
   return NextResponse.json(updated);
 }

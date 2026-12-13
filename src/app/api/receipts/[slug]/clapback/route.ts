@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { receipts, receiptDiners, banterEvents } from "@/db/schema";
 import { generateClapBackMicDrop } from "@/lib/receipt-ocr";
+import { normalizeLocale } from "@/lib/i18n";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const ClapBackSchema = z.object({
@@ -62,6 +63,7 @@ export async function POST(
     dinerName: diner.firstName,
     defenseText: parsed.data.content,
     smackLevel: receipt.smackLevel,
+    locale: normalizeLocale(receipt.locale),
   });
 
   await db.transaction(async (tx) => {

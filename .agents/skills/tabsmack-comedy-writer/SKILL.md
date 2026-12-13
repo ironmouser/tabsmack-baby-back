@@ -28,5 +28,6 @@ Tune tone, punchiness, and comedic cadence to `smack_level`:
 4. **1-Turn Clap Back Mic-Drop (STRICT: Under 15 words):**
    - When a diner submits their 140-char defense, reply with a single punchy closer under 15 words that lands the laugh and ends the round.
 
-## Output Format
-Return plain text only (no markdown headers, no quotation marks wrapping the response, no hashtags).
+## Output Format & Bilingual Parity (`en` + `es`)
+- Return plain text only (no markdown headers, no quotation marks wrapping the response, no hashtags).
+- **Mandatory Bilingual Parity:** All roast triggers (`src/lib/receipt-ocr.ts`) and upgraded comedian personas (`src/lib/personas.ts`, `src/lib/personas-server.ts`) support `locale: "en" | "es"`. Whenever adding, tuning, or modifying any comedy prompt, fallback line, persona tagline, preview script, or voice configuration, you MUST update both the English (`en`) and native idiomatic Spanish (`es`) versions in tandem.

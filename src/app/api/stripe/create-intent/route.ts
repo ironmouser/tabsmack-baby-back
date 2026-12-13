@@ -10,6 +10,7 @@ const CreateIntentSchema = z.object({
   slug: z.string().trim().min(1),
   tier: z.enum(["text_upgrade", "audio_upgrade"]),
   personaId: z.string().trim().min(1),
+  locale: z.enum(["en", "es"]).optional(),
   hostName: z.string().trim().min(1).max(60).optional(),
 });
 
@@ -36,8 +37,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { slug, tier, personaId } = parsed.data;
-  const persona = getPersonaMetaById(personaId);
+  const { slug, tier, personaId, locale } = parsed.data;
+  const persona = getPersonaMetaById(personaId, locale ?? "en");
 
   const [receipt] = await db
     .select({
@@ -45,6 +46,7 @@ export async function POST(req: NextRequest) {
       slug: receipts.slug,
       restaurantName: receipts.restaurantName,
       tier: receipts.tier,
+      locale: receipts.locale,
     })
     .from(receipts)
     .where(eq(receipts.slug, slug))
@@ -78,6 +80,7 @@ export async function POST(req: NextRequest) {
       slug: receipt.slug,
       tier,
       personaId: persona.id,
+      locale: locale ?? (receipt.locale === "es" ? "es" : "en"),
       hostName,
     },
   });

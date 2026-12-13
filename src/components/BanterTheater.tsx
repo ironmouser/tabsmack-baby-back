@@ -17,6 +17,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useLocale } from "@/components/LocaleProvider";
 import {
   Drawer,
   DrawerContent,
@@ -24,6 +25,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import type { AppLocale } from "@/lib/i18n";
 import { getPersonaMetaById } from "@/lib/personas";
 import type {
   BanterReactionSummary,
@@ -35,36 +37,16 @@ import type { TableSuperlative } from "@/db/schema";
 const REACTION_EMOJIS = ["💀", "🔥", "😂", "🧢"] as const;
 type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
 
-/**
- * iPhone Light Mode iMessage palette adapted for TabSmack:
- * - Surface: #FFFFFF chat canvas with #F8F8FA iOS frosted header/composer bars
- * - Incoming bubbles (AI & Friends): #E9E9EB with #141416 ink
- * - Outgoing "You" bubbles & active Tapbacks: #D94126 (balanced TabSmack vermilion,
- *   5.07:1 WCAG AA contrast with white text, replacing iOS #007AFF blue)
- */
-function getEventContextLabel(type: HydratedBanterEvent["type"]): string | null {
-  switch (type) {
-    case "table_roast":
-      return "Table Roast";
-    case "mic_drop":
-      return "Mic Drop";
-    case "cash_roast":
-      return "Cash Roast";
-    case "unclaimed_interrogation":
-      return "Unclaimed Check";
-    case "collections_notice":
-      return "Collections";
-    case "clap_back":
-      return null;
-  }
-}
-
-function formatRelativeTime(iso: string, nowMs: number | null): string {
+function formatRelativeTime(
+  iso: string,
+  nowMs: number | null,
+  nowWord: string
+): string {
   if (nowMs === null) return "";
   const createdMs = Date.parse(iso);
   if (!Number.isFinite(createdMs)) return "";
   const diffSec = Math.max(0, Math.floor((nowMs - createdMs) / 1000));
-  if (diffSec < 45) return "now";
+  if (diffSec < 45) return nowWord;
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `${diffMin}m`;
   const diffHr = Math.floor(diffMin / 60);
@@ -82,6 +64,7 @@ export interface BanterTheaterProps {
   slug: string;
   tier: "free" | "text_upgrade" | "audio_upgrade";
   selectedPersona: string;
+  roastLocale: AppLocale;
   upgradedByName: string | null;
   roastAudioUrl: string | null;
   superlatives: TableSuperlative[];
@@ -103,6 +86,7 @@ export function BanterTheater({
   slug,
   tier,
   selectedPersona,
+  roastLocale,
   upgradedByName,
   roastAudioUrl,
   superlatives,
@@ -119,6 +103,7 @@ export function BanterTheater({
   onPromptSelectDiner,
   onRefreshState,
 }: BanterTheaterProps) {
+  const { t } = useLocale();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [superlativesOpen, setSuperlativesOpen] = useState(false);
   const [openPickerEventId, setOpenPickerEventId] = useState<number | null>(
@@ -206,12 +191,19 @@ export function BanterTheater({
     return optimisticReactions[event.id] ?? event.reactions ?? [];
   }
 
+  function getEventContextLabel(
+    type: HydratedBanterEvent["type"]
+  ): string | null {
+    if (type === "clap_back") return null;
+    return t.banter.contextLabels[type] ?? null;
+  }
+
   async function handleToggleReaction(
     event: HydratedBanterEvent,
     emoji: ReactionEmoji
   ) {
     if (!activeDiner) {
-      toast("Pick your name below to react to messages");
+      toast(t.banter.pickNameToast);
       setDrawerOpen(false);
       onPromptSelectDiner();
       return;
@@ -331,11 +323,10 @@ export function BanterTheater({
     const isHuman = event.type === "clap_back";
     const isSelf = isOwnDinerMessage(event);
     const contextLabel = getEventContextLabel(event.type);
-    const relTime = formatRelativeTime(event.createdAt, nowMs);
+    const relTime = formatRelativeTime(event.createdAt, nowMs, t.banter.now);
     const reactions = getReactionsForEvent(event);
     const pickerOpen = mode === "full" && openPickerEventId === event.id;
 
-    // Outgoing bubble ("You" — right-aligned iPhone Light Mode bubble in TabSmack #D94126)
     if (isSelf) {
       return (
         <motion.div
@@ -347,7 +338,7 @@ export function BanterTheater({
           className="flex flex-col items-end gap-1"
         >
           <div className="flex items-center gap-1 pr-2 text-[11px] font-medium text-[#6E6E73]">
-            <span>You</span>
+            <span>{t.banter.youLabel}</span>
             {relTime && (
               <>
                 <span>·</span>
@@ -401,7 +392,7 @@ export function BanterTheater({
               {mode === "full" && (
                 <button
                   type="button"
-                  aria-label="React to message"
+                  aria-label={t.banter.reactBtn}
                   onClick={() =>
                     setOpenPickerEventId((prev) =>
                       prev === event.id ? null : event.id
@@ -421,7 +412,7 @@ export function BanterTheater({
                 <button
                   key={emoji}
                   type="button"
-                  aria-label={`React with ${emoji}`}
+                  aria-label={`${t.banter.reactBtn} ${emoji}`}
                   onClick={() => void handleToggleReaction(event, emoji)}
                   className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg transition-transform hover:bg-[#F2F2F7] active:scale-90"
                 >
@@ -434,8 +425,14 @@ export function BanterTheater({
       );
     }
 
-    // Incoming bubble (iPhone Light Mode iMessage gray #E9E9EB with #141416 ink)
     const metaParts = [event.authorName, contextLabel, relTime].filter(Boolean);
+    const replyTargetLabel =
+      replyToAuthor &&
+      activeDiner &&
+      replyToAuthor.trim().toLowerCase() ===
+        activeDiner.firstName.trim().toLowerCase()
+        ? t.banter.youPronoun
+        : replyToAuthor ?? "";
 
     return (
       <motion.div
@@ -451,24 +448,15 @@ export function BanterTheater({
         {replyToAuthor && (
           <div className="flex items-center gap-1 pl-9 text-[11px] font-medium text-[#6E6E73]">
             <CornerDownRight className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>
-              Replying to{" "}
-              {activeDiner &&
-              replyToAuthor.trim().toLowerCase() ===
-                activeDiner.firstName.trim().toLowerCase()
-                ? "you"
-                : replyToAuthor}
-            </span>
+            <span>{t.banter.replyingTo(replyTargetLabel)}</span>
           </div>
         )}
 
-        {/* iOS Group Chat Sender Header */}
         <div className="pl-9 text-[11px] font-medium text-[#6E6E73]">
           {metaParts.join(" · ")}
         </div>
 
         <div className="flex items-end gap-2">
-          {/* Bottom-aligned iOS Light Mode Monogram / AI Avatar */}
           {isHuman ? (
             <span
               aria-hidden="true"
@@ -488,7 +476,6 @@ export function BanterTheater({
             </span>
           )}
 
-          {/* Classic iPhone Light Mode Incoming Bubble (#E9E9EB) */}
           <div className="min-w-0 max-w-[85%]">
             {mode === "preview" ? (
               <button
@@ -506,7 +493,6 @@ export function BanterTheater({
           </div>
         </div>
 
-        {/* Tapback Reactions Row */}
         {(reactions.length > 0 || mode === "full") && (
           <div className="mt-0.5 flex flex-wrap items-center gap-1 pl-9">
             {reactions.map((r) => {
@@ -538,7 +524,7 @@ export function BanterTheater({
             {mode === "full" && (
               <button
                 type="button"
-                aria-label="React to message"
+                aria-label={t.banter.reactBtn}
                 onClick={() =>
                   setOpenPickerEventId((prev) =>
                     prev === event.id ? null : event.id
@@ -558,7 +544,7 @@ export function BanterTheater({
               <button
                 key={emoji}
                 type="button"
-                aria-label={`React with ${emoji}`}
+                aria-label={`${t.banter.reactBtn} ${emoji}`}
                 onClick={() => void handleToggleReaction(event, emoji)}
                 className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-lg transition-transform hover:bg-[#F2F2F7] active:scale-90"
               >
@@ -572,22 +558,28 @@ export function BanterTheater({
   }
 
   const personaName =
-    tier !== "free" ? getPersonaMetaById(selectedPersona).name : null;
+    tier !== "free"
+      ? getPersonaMetaById(selectedPersona, roastLocale).name
+      : null;
 
   return (
     <>
-      {/* Hybrid Non-Scrolling Inline Preview Card (Framed Chat Window) */}
       <section className="elev-chat overflow-hidden rounded-2xl text-[#141416]">
-        {/* iOS Messages-Style Top Chrome Bar */}
         <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] bg-[#F8F8FA] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
-            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#16A34A]" aria-hidden="true" />
+            <span
+              className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#16A34A]"
+              aria-hidden="true"
+            />
             <span className="text-[12px] font-semibold text-[#6E6E73]">
-              Live roast feed
+              {t.banter.liveFeedLabel}
             </span>
             {personaName && (
               <span className="inline-flex items-center gap-1 truncate rounded-full bg-[#E9E9EB] px-2 py-0.5 text-[10px] font-medium text-[#3A3A3C]">
-                <Sparkles className="h-2.5 w-2.5 shrink-0 text-[#D94126]" aria-hidden="true" />
+                <Sparkles
+                  className="h-2.5 w-2.5 shrink-0 text-[#D94126]"
+                  aria-hidden="true"
+                />
                 <span className="truncate">{personaName}</span>
               </span>
             )}
@@ -598,8 +590,11 @@ export function BanterTheater({
             onClick={() => openChatDrawer(false)}
             className="inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] transition-colors hover:bg-[#F2F2F7] active:scale-[0.98]"
           >
-            <MessageCircle className="h-3.5 w-3.5 text-[#6E6E73]" aria-hidden="true" />
-            <span>Chat ({chronological.length})</span>
+            <MessageCircle
+              className="h-3.5 w-3.5 text-[#6E6E73]"
+              aria-hidden="true"
+            />
+            <span>{t.banter.chatBtn(chronological.length)}</span>
             {unreadCount > 0 && (
               <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D94126] px-1 text-[10px] font-bold text-white">
                 {unreadCount}
@@ -608,7 +603,6 @@ export function BanterTheater({
           </button>
         </div>
 
-        {/* Compact Audio Bar on Inline Card (Upgraded Audio Tables) */}
         {tier === "audio_upgrade" && (
           <div className="flex flex-col gap-2 border-b border-black/[0.06] bg-[#F8F8FA]/60 px-4 py-2.5">
             {roastAudioUrl ? (
@@ -625,29 +619,29 @@ export function BanterTheater({
                   {isPlayingRoast ? (
                     <>
                       <Pause className="h-4 w-4 fill-current" />
-                      <span>Pause Audio</span>
+                      <span>{t.banter.pauseAudio}</span>
                     </>
                   ) : isHostView ? (
                     <>
                       <Volume2 className="h-4 w-4" />
-                      <span>Play Table Roast</span>
+                      <span>{t.banter.playTableRoast}</span>
                     </>
                   ) : (
                     <>
                       <Headphones className="h-4 w-4" />
-                      <span>Listen on Phone</span>
+                      <span>{t.banter.listenOnPhone}</span>
                     </>
                   )}
                 </button>
                 <button
                   type="button"
                   disabled={sharingAudio}
-                  aria-label="Share roast audio"
+                  aria-label={t.banter.shareBtn}
                   onClick={onShareAudio}
                   className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#E9E9EB] px-3 text-[12px] font-medium text-[#141416] active:scale-[0.98]"
                 >
                   <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{sharingAudio ? "..." : "Share"}</span>
+                  <span>{sharingAudio ? "..." : t.banter.shareBtn}</span>
                 </button>
               </div>
             ) : (
@@ -661,8 +655,8 @@ export function BanterTheater({
                   <Volume2 className="h-4 w-4" />
                   <span>
                     {generatingRoast
-                      ? "Generating Voice Roast..."
-                      : "Generate Voice Roast"}
+                      ? t.banter.generatingVoice
+                      : t.banter.generateVoice}
                   </span>
                 </button>
               )
@@ -670,7 +664,6 @@ export function BanterTheater({
           </div>
         )}
 
-        {/* Non-Scrolling 2-Message Chronological Preview on Crisp #FFFFFF Canvas */}
         <div className="flex flex-col gap-2.5 px-4 py-3.5 text-left">
           {chronological.length > 2 && (
             <button
@@ -678,8 +671,7 @@ export function BanterTheater({
               onClick={() => openChatDrawer(false)}
               className="self-start pl-9 text-left text-[11px] font-medium text-[#6E6E73] hover:text-[#141416]"
             >
-              View {chronological.length - 2} earlier{" "}
-              {chronological.length - 2 === 1 ? "message" : "messages"}…
+              {t.banter.viewEarlier(chronological.length - 2)}
             </button>
           )}
 
@@ -688,7 +680,6 @@ export function BanterTheater({
           </AnimatePresence>
         </div>
 
-        {/* Bottom iOS Bar Action Row */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] bg-[#F8F8FA] px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
             {isHostView && tier === "free" && (
@@ -698,7 +689,7 @@ export function BanterTheater({
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#141416] ring-1 ring-black/[0.08] hover:bg-[#F2F2F7] active:scale-[0.98]"
               >
                 <Flame className="h-3.5 w-3.5 text-[#D94126]" aria-hidden="true" />
-                <span>Spice Up Tab</span>
+                <span>{t.banter.spiceUpBtn}</span>
               </button>
             )}
 
@@ -712,7 +703,7 @@ export function BanterTheater({
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#141416] ring-1 ring-black/[0.08] hover:bg-[#F2F2F7] active:scale-[0.98]"
               >
                 <Trophy className="h-3.5 w-3.5 text-[#6E6E73]" aria-hidden="true" />
-                <span>{superlatives.length} Awards</span>
+                <span>{t.banter.awardsCount(superlatives.length)}</span>
               </button>
             )}
           </div>
@@ -723,7 +714,7 @@ export function BanterTheater({
               onClick={() => openChatDrawer(true)}
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#D94126] px-3.5 text-[12px] font-semibold text-white active:scale-[0.98] transition-transform duration-150"
             >
-              <span>Clap Back</span>
+              <span>{t.banter.clapBackBtn}</span>
             </button>
           ) : (
             <button
@@ -732,13 +723,12 @@ export function BanterTheater({
               className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#141416] ring-1 ring-black/[0.08] hover:bg-[#F2F2F7] active:scale-[0.98]"
             >
               <SmilePlus className="h-3.5 w-3.5 text-[#6E6E73]" aria-hidden="true" />
-              <span>React</span>
+              <span>{t.banter.reactBtn}</span>
             </button>
           )}
         </div>
       </section>
 
-      {/* Vaul Bottom-Sheet: Full iPhone Light Mode Group-Chat Drawer */}
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DrawerContent
           className="h-[85dvh] max-h-[88dvh] bg-white text-[#141416] ring-black/[0.08]"
@@ -746,15 +736,13 @@ export function BanterTheater({
         >
           <DrawerHeader className="shrink-0 border-b border-black/[0.07] bg-[#F8F8FA] pb-3 text-center">
             <DrawerTitle className="text-[15px] font-semibold text-[#141416] [text-wrap:balance]">
-              Table Chat
+              {t.banter.drawerTitle}
             </DrawerTitle>
             <DrawerDescription className="text-[12px] text-[#6E6E73]">
-              {chronological.length}{" "}
-              {chronological.length === 1 ? "message" : "messages"}
-              {upgradedByName ? ` · Upgraded by ${upgradedByName}` : ""}
+              {t.banter.messagesCount(chronological.length)}
+              {upgradedByName ? ` · ${t.banter.upgradedBy(upgradedByName)}` : ""}
             </DrawerDescription>
 
-            {/* Collapsible Table Awards Strip inside Drawer */}
             {superlatives.length > 0 && (
               <div className="mt-2 flex flex-col items-center">
                 <button
@@ -765,8 +753,8 @@ export function BanterTheater({
                   <Trophy className="h-3.5 w-3.5 text-[#6E6E73]" aria-hidden="true" />
                   <span>
                     {superlativesOpen
-                      ? "Hide Superlatives"
-                      : `${superlatives.length} Table Superlatives`}
+                      ? t.banter.hideSuperlatives
+                      : t.banter.showSuperlatives(superlatives.length)}
                   </span>
                 </button>
 
@@ -795,7 +783,6 @@ export function BanterTheater({
             )}
           </DrawerHeader>
 
-          {/* Scrollable Chronological Chat Thread */}
           <div
             data-vaul-no-drag=""
             className="flex-1 overflow-y-auto overscroll-contain bg-white px-4 py-4"
@@ -806,7 +793,6 @@ export function BanterTheater({
             </div>
           </div>
 
-          {/* Docked iPhone Light Mode iMessage Bottom Bar */}
           <div className="shrink-0 border-t border-black/[0.07] bg-[#F8F8FA] px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
             {!activeDiner ? (
               <button
@@ -817,14 +803,11 @@ export function BanterTheater({
                 }}
                 className="flex min-h-[44px] w-full items-center justify-center rounded-full bg-[#D94126] px-4 text-[13px] font-semibold text-white active:scale-[0.98]"
               >
-                Pick your name to Clap Back &amp; react
+                {t.banter.pickNameBtn}
               </button>
             ) : activeDiner.clapBackUsed ? (
               <div className="flex items-center justify-between gap-2 rounded-full bg-[#E9E9EB] px-4 py-2 text-[12px] text-[#6E6E73]">
-                <span>
-                  {activeDiner.firstName}&apos;s Clap Back sent · tap messages to
-                  react
-                </span>
+                <span>{t.banter.clapBackSentStatus(activeDiner.firstName)}</span>
                 {isHostView && tier === "free" && (
                   <button
                     type="button"
@@ -835,7 +818,7 @@ export function BanterTheater({
                     className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#D94126] px-2.5 text-[11px] font-semibold text-white active:scale-[0.98]"
                   >
                     <Flame className="h-3 w-3" aria-hidden="true" />
-                    <span>Spice Up</span>
+                    <span>{t.banter.spiceUpShort}</span>
                   </button>
                 )}
               </div>
@@ -846,7 +829,7 @@ export function BanterTheater({
                 className="flex flex-col gap-1"
               >
                 <label htmlFor={composerId} className="sr-only">
-                  Clap back as {activeDiner.firstName}
+                  {t.banter.clapBackPlaceholder(activeDiner.firstName)}
                 </label>
                 <div className="flex items-end gap-2">
                   <textarea
@@ -854,7 +837,9 @@ export function BanterTheater({
                     id={composerId}
                     rows={1}
                     maxLength={140}
-                    placeholder={`Clap back as ${activeDiner.firstName}…`}
+                    placeholder={t.banter.clapBackPlaceholder(
+                      activeDiner.firstName
+                    )}
                     value={clapBackText}
                     onChange={(e) => setClapBackText(e.target.value)}
                     onCompositionEnd={(e) => {
@@ -866,7 +851,7 @@ export function BanterTheater({
                   <button
                     type="submit"
                     disabled={submittingClapBack || !clapBackText.trim()}
-                    aria-label="Send Clap Back"
+                    aria-label={t.banter.clapBackBtn}
                     className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full bg-[#D94126] text-white transition-transform active:scale-95 disabled:bg-[#D1D1D6] disabled:text-white"
                   >
                     <ArrowUp className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
@@ -875,8 +860,8 @@ export function BanterTheater({
                 <div className="flex items-center justify-between px-2 text-[11px] text-[#6E6E73]">
                   <span>
                     {submittingClapBack
-                      ? "TabSmack AI is typing…"
-                      : "1 Clap Back per diner"}
+                      ? t.banter.aiTyping
+                      : t.banter.oneClapBackHint}
                   </span>
                   <span className="tabular-nums">{clapBackText.length}/140</span>
                 </div>

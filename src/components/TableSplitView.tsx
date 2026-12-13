@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
 import { BanterTheater } from "@/components/BanterTheater";
+import { LocaleToggle, useLocale } from "@/components/LocaleProvider";
 import { MissingHandlesToast } from "@/components/MissingHandlesToast";
 import { PostSettlementCard } from "@/components/PostSettlementCard";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
@@ -44,14 +45,7 @@ type TableTab = "claim" | "settle" | "summary";
 
 const CURRENCY_FORMAT = { style: "currency", currency: "USD" } as const;
 
-function buildSmsHref(
-  shareUrl: string,
-  restaurantName: string,
-  customBody?: string
-): string {
-  const body =
-    customBody ??
-    `Claim your items on the ${restaurantName} tab before TabSmack roasts you: ${shareUrl}`;
+function buildSmsHref(body: string): string {
   const encoded = encodeURIComponent(body);
   if (
     typeof navigator !== "undefined" &&
@@ -79,6 +73,7 @@ export function TableSplitView({
   initialTab?: TableTab;
   collectionsSent?: boolean;
 }) {
+  const { locale: uiLocale, t } = useLocale();
   const [state, setState] = useState<HydratedReceiptState>(initialState);
   const prevStateRef = useRef<HydratedReceiptState>(initialState);
 
@@ -143,9 +138,17 @@ export function TableSplitView({
 
   useEffect(() => {
     if (collectionsSent) {
-      toast.success("Petty Collections ($0.99) notice sent!");
+      toast.success(t.table.toasts.collectionsSent);
     }
-  }, [collectionsSent]);
+  }, [collectionsSent, t.table.toasts.collectionsSent]);
+
+  useEffect(() => {
+    setState((prev) =>
+      prev.offer === initialState.offer
+        ? prev
+        : { ...prev, offer: initialState.offer }
+    );
+  }, [initialState.offer]);
 
   const activeDiner = state.diners.find((d) => d.id === activeDinerId);
   useEffect(() => {
@@ -174,13 +177,13 @@ export function TableSplitView({
           : [nextLatest];
         const clapBackEvent = newEvents.find((b) => b.type === "clap_back");
         if (clapBackEvent) {
-          toast(`🔥 ${clapBackEvent.authorName} clapped back — AI dropped a Mic Drop`);
+          toast(t.table.toasts.clapBackDropped(clapBackEvent.authorName));
         } else if (nextLatest.type === "cash_roast") {
-          toast(`💵 ${nextLatest.authorName} triggered a cash roast`);
+          toast(t.table.toasts.cashRoastTriggered(nextLatest.authorName));
         } else if (nextLatest.type === "unclaimed_interrogation") {
-          toast("👀 TabSmack AI is interrogating unclaimed items");
+          toast(t.table.toasts.interrogating);
         } else {
-          toast("🎤 New table roast dropped");
+          toast(t.table.toasts.newRoast);
         }
       } else if (isHostView && sseType === "payment_updated") {
         const changed = next.diners.find((d) => {
@@ -192,36 +195,46 @@ export function TableSplitView({
           );
         });
         if (changed?.paymentMethod === "cash" && changed.paymentStatus === "paid") {
-          toast.success(`💵 Cash confirmed from ${changed.firstName}`);
+          toast.success(t.table.toasts.cashConfirmed(changed.firstName));
         } else if (changed?.paymentMethod === "cash") {
-          toast(`💵 ${changed.firstName} is paying cash`);
+          toast(t.table.toasts.payingCash(changed.firstName));
         } else if (changed?.paymentMethod) {
-          toast(`✅ ${changed.firstName} chose ${changed.paymentMethod}`);
+          toast(
+            t.table.toasts.choseMethod(
+              changed.firstName,
+              t.table.paymentMethods[changed.paymentMethod]
+            )
+          );
         }
       } else if (sseType === "table_upgraded") {
-        const upgrader = next.receipt.upgradedByName || "The host";
+        const upgrader =
+          next.receipt.upgradedByName || t.table.toasts.theHost;
         const tierLabel =
           next.receipt.tier === "audio_upgrade"
-            ? "Unhinged Audio"
-            : "Unhinged Text";
-        toast(`🔥 ${upgrader} just upgraded the table to ${tierLabel}!`);
+            ? t.table.toasts.tierAudio
+            : t.table.toasts.tierText;
+        toast(t.table.toasts.tableUpgraded(upgrader, tierLabel));
       } else if (sseType === "roast_ready") {
-        toast("🔥 Custom table roast is ready!");
+        toast(t.table.toasts.roastReady);
       } else if (
         sseType === "diner_joined" &&
         next.diners.length > prev.diners.length
       ) {
         const newest = next.diners[next.diners.length - 1];
         if (newest) {
-          toast(`👋 ${newest.firstName} joined the table`);
+          toast(t.table.toasts.dinerJoined(newest.firstName));
         }
       }
 
       prevStateRef.current = next;
       setState(next);
     },
-    [slug, isHostView]
+    [slug, isHostView, t.table]
   );
+
+  useEffect(() => {
+    void refreshState();
+  }, [uiLocale, refreshState]);
 
   useEffect(() => {
     const es = new EventSource(`/api/receipts/${slug}/stream`);
@@ -306,7 +319,7 @@ export function TableSplitView({
         const recipient = encodeURIComponent(handles.venmoHandle);
         window.location.href = `venmo://paycharge?txn=pay&recipients=${recipient}&amount=${amountDecimal}&note=${note}`;
       } else {
-        toast("Host hasn't added a Venmo handle yet.");
+        toast(t.table.toasts.missingVenmo);
       }
       return;
     }
@@ -320,7 +333,7 @@ export function TableSplitView({
           "noopener,noreferrer"
         );
       } else {
-        toast("Host hasn't added a Cash App tag yet.");
+        toast(t.table.toasts.missingCashapp);
       }
       return;
     }
@@ -330,8 +343,8 @@ export function TableSplitView({
       await navigator.clipboard.writeText(formatted);
       toast.success(
         handles.zelleContact
-          ? `Copied ${formatted}. Send via Zelle to ${handles.zelleContact}`
-          : `Copied ${formatted} for Zelle!`
+          ? t.table.toasts.copiedZelleTo(formatted, handles.zelleContact)
+          : t.table.toasts.copiedZelle(formatted)
       );
     } catch {
       // ignore clipboard denial
@@ -387,7 +400,7 @@ export function TableSplitView({
         }),
       });
       if (res.ok) {
-        toast.success(`Got Cash ✓ confirmed for ${firstName}`);
+        toast.success(t.table.toasts.gotCashConfirmed(firstName));
         await refreshState();
       }
     } finally {
@@ -412,7 +425,7 @@ export function TableSplitView({
         }),
       });
       if (res.ok) {
-        toast.success(`${firstName} marked paid`);
+        toast.success(t.table.toasts.markedPaid(firstName));
         await refreshState();
       }
     } finally {
@@ -446,14 +459,14 @@ export function TableSplitView({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Could not join group");
+        throw new Error(data.error || t.table.toasts.joinGroupError);
       }
       setJoinedGroup(true);
       setJoinPhone("");
-      toast.success("Joined group for future dinners!");
+      toast.success(t.table.toasts.joinedFutureGroup);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to join group"
+        err instanceof Error ? err.message : t.table.toasts.joinGroupError
       );
     } finally {
       setBusyAction(null);
@@ -474,19 +487,20 @@ export function TableSplitView({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Could not send reminder");
+        throw new Error(data.error || t.table.toasts.sendReminderError);
       }
       const owedFormatted = `$${(owedCents / 100).toFixed(2)}`;
-      const reminderBody = `Hey ${dinerFirstName}, quick TabSmack reminder: you still owe ${owedFormatted} for ${state.receipt.restaurantName}. Settle up here: ${shareUrl}`;
-      window.location.href = buildSmsHref(
-        shareUrl,
+      const reminderBody = t.table.smsReminderBody(
+        dinerFirstName,
+        owedFormatted,
         state.receipt.restaurantName,
-        reminderBody
+        shareUrl
       );
+      window.location.href = buildSmsHref(reminderBody);
       await refreshState();
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to send reminder"
+        err instanceof Error ? err.message : t.table.toasts.sendReminderError
       );
     } finally {
       setBusyAction(null);
@@ -503,12 +517,12 @@ export function TableSplitView({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.error || "Could not generate roast");
+        throw new Error(data.error || t.table.toasts.generateRoastError);
       }
       await refreshState();
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Could not generate roast"
+        err instanceof Error ? err.message : t.table.toasts.generateRoastError
       );
     } finally {
       setGeneratingRoast(false);
@@ -531,14 +545,14 @@ export function TableSplitView({
       audio.onended = () => setIsPlayingRoast(false);
       audio.onerror = () => {
         setIsPlayingRoast(false);
-        toast.error("Could not play roast audio");
+        toast.error(t.table.toasts.playAudioError);
       };
     }
 
     setIsPlayingRoast(true);
     void roastAudioRef.current.play().catch(() => {
       setIsPlayingRoast(false);
-      toast.error("Tap again to play audio");
+      toast.error(t.table.toasts.tapAgainAudio);
     });
   }
 
@@ -571,9 +585,9 @@ export function TableSplitView({
 
     try {
       await navigator.clipboard.writeText(shareUrl);
-      toast.success("Roast link copied to share!");
+      toast.success(t.table.toasts.roastLinkCopied);
     } catch {
-      toast.error("Could not share roast");
+      toast.error(t.table.toasts.shareRoastError);
     }
   }
 
@@ -583,19 +597,20 @@ export function TableSplitView({
       state.hostPaymentHandles.zelleContact
   );
 
+  const inviteSmsHref = buildSmsHref(
+    t.table.smsInviteBody(state.receipt.restaurantName, shareUrl)
+  );
+
   async function executeShareAction(action: "sms" | "copy") {
     if (action === "sms") {
-      window.location.href = buildSmsHref(
-        shareUrl,
-        state.receipt.restaurantName
-      );
+      window.location.href = inviteSmsHref;
       return;
     }
     try {
       await navigator.clipboard.writeText(shareUrl);
-      toast.success("Table link copied!");
+      toast.success(t.table.toasts.tableLinkCopied);
     } catch {
-      toast.error("Could not copy link");
+      toast.error(t.table.toasts.copyLinkError);
     }
   }
 
@@ -669,20 +684,23 @@ export function TableSplitView({
             <span className="truncate text-[12px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
               TABSMACK &bull;{" "}
               {activeTab === "settle"
-                ? "SETTLE UP"
+                ? t.table.breadcrumbSettle
                 : activeTab === "summary"
-                  ? "SUMMARY"
+                  ? t.table.breadcrumbSummary
                   : `${state.receipt.restaurantName} • #${slug}`}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setShareOpen(true)}
-            className="elev-1 flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
-          >
-            <QrCode className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
-            <span>+ Guest QR</span>
-          </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <LocaleToggle />
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              className="elev-1 flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
+            >
+              <QrCode className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
+              <span>{t.table.guestQrBtn}</span>
+            </button>
+          </div>
         </header>
 
         {/* 3-Tab Phase Switcher (Tier 0 Recessed Track) */}
@@ -692,9 +710,9 @@ export function TableSplitView({
         >
         {(
           [
-            { id: "claim", label: "Claim & Roast" },
-            { id: "settle", label: "Settle Up" },
-            { id: "summary", label: "Summary" },
+            { id: "claim", label: t.table.tabClaim },
+            { id: "settle", label: t.table.tabSettle },
+            { id: "summary", label: t.table.tabSummary },
           ] as const
         ).map((tab) => {
           const isActive = activeTab === tab.id;
@@ -729,25 +747,25 @@ export function TableSplitView({
           <section className="elev-1 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
             <div className="min-w-0">
               <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-                SHARE TABLE
+                {t.table.shareTableLabel}
               </span>
               <p className="truncate text-[12.5px] font-medium text-[#141416]">
-                Send link via Messages or flash QR
+                {t.table.shareTableSub}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               <a
-                href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
+                href={inviteSmsHref}
                 onClick={handleSmsShareClick}
                 className="flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[12.5px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
               >
                 <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Text the Table</span>
+                <span>{t.table.textTableBtn}</span>
               </a>
               <button
                 type="button"
                 onClick={() => setShareOpen(true)}
-                aria-label="Open Guest QR Drawer"
+                aria-label={t.table.guestQrBtn}
                 className="surface-recessed flex min-h-[36px] items-center justify-center rounded-xl px-2.5 text-[13px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
               >
                 <QrCode className="h-4 w-4" aria-hidden="true" />
@@ -763,10 +781,10 @@ export function TableSplitView({
           <div className="flex items-center justify-between gap-2">
             <div>
               <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
-                WHO ARE YOU?
+                {t.table.whoAreYouLabel}
               </span>
               <p className="mt-0.5 text-[13px] font-medium text-[#F7F6F2]">
-                Tap your name before claiming items or paying
+                {t.table.whoAreYouSub}
               </p>
             </div>
           </div>
@@ -791,7 +809,7 @@ export function TableSplitView({
             <input
               type="text"
               maxLength={32}
-              placeholder="Not listed? Enter your first name..."
+              placeholder={t.table.notListedPlaceholder}
               value={newDinerName}
               onChange={(e) => setNewDinerName(e.target.value)}
               className="min-h-[40px] flex-1 rounded-xl bg-white/[0.08] px-3 text-[13px] text-[#F7F6F2] ring-1 ring-white/15 placeholder:text-[#F7F6F2]/45 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
@@ -801,7 +819,7 @@ export function TableSplitView({
               disabled={busyAction === "join" || !newDinerName.trim()}
               className="min-h-[40px] rounded-xl bg-[#FF4D2E] px-3.5 text-[13px] font-bold text-white disabled:opacity-50"
             >
-              Join
+              {t.table.joinBtn}
             </button>
           </form>
         </section>
@@ -813,15 +831,16 @@ export function TableSplitView({
           {/* Section 1: Table Chat (Uber-style Section Title + Tier 2 Raised Window) */}
           <section className="flex flex-col gap-2.5 pt-1">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
-              <h2 className="section-title">Table chat</h2>
+              <h2 className="section-title">{t.table.tableChatTitle}</h2>
               <span className="text-[12px] font-medium text-[#6B6860]">
-                Roasts &amp; clap backs
+                {t.table.tableChatSub}
               </span>
             </div>
 
             <BanterTheater
               slug={slug}
               tier={state.receipt.tier}
+              roastLocale={state.receipt.locale}
               selectedPersona={state.receipt.selectedPersona}
               upgradedByName={state.receipt.upgradedByName}
               roastAudioUrl={state.receipt.roastAudioUrl}
@@ -850,8 +869,8 @@ export function TableSplitView({
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">
                 {state.receipt.splitMode === "even"
-                  ? "Bill breakdown"
-                  : "Claim your items"}
+                  ? t.table.billBreakdownTitle
+                  : t.table.claimItemsTitle}
               </h2>
               <span className="truncate text-[12px] font-medium text-[#6B6860]">
                 {state.receipt.restaurantName}
@@ -862,8 +881,8 @@ export function TableSplitView({
             <div className="surface-recessed flex flex-col gap-2 rounded-2xl p-2.5">
               <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B6860]">
                 {state.receipt.splitMode === "even"
-                  ? "Diners at the Table"
-                  : `Claiming as: ${activeDiner?.firstName ?? "Select your name"}`}
+                  ? t.table.dinersAtTableLabel
+                  : t.table.claimingAsLabel(activeDiner?.firstName ?? null)}
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
                 {state.diners.map((diner) => {
@@ -894,7 +913,7 @@ export function TableSplitView({
                   <input
                     type="text"
                     maxLength={32}
-                    placeholder="+ Add diner..."
+                    placeholder={t.table.addDinerPlaceholder}
                     value={newDinerName}
                     onChange={(e) => setNewDinerName(e.target.value)}
                     className="min-h-[36px] w-28 rounded-full bg-white/90 px-3 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:w-36 focus:bg-white focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none transition-all"
@@ -905,7 +924,7 @@ export function TableSplitView({
                       disabled={busyAction === "join"}
                       className="min-h-[36px] rounded-full bg-[#FF4D2E] px-3 text-[13px] font-semibold text-white active:scale-[0.98] transition-transform duration-150"
                     >
-                      Join
+                      {t.table.joinBtn}
                     </button>
                   )}
                 </form>
@@ -918,8 +937,8 @@ export function TableSplitView({
               <h1 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                 {state.receipt.restaurantName} &bull;{" "}
                 {state.receipt.splitMode === "even"
-                  ? "EVEN SPLIT"
-                  : "ITEMIZED RECEIPT"}
+                  ? t.table.evenSplitLabel
+                  : t.table.itemizedReceiptLabel}
               </h1>
             </div>
 
@@ -928,7 +947,7 @@ export function TableSplitView({
               state.split.unclaimedItemIds.length > 0 && (
                 <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 ring-1 ring-[#FF4D2E]/20">
                   <span className="text-[13px] font-semibold tabular-nums text-[#FF4D2E]">
-                    {state.split.unclaimedItemIds.length} unclaimed (
+                    {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} (
                     <NumberFlow
                       value={state.split.unclaimedFoodCents / 100}
                       format={CURRENCY_FORMAT}
@@ -942,8 +961,8 @@ export function TableSplitView({
                     className="min-h-[36px] rounded-lg bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
                   >
                     {busyAction === "interrogate"
-                      ? "Roasting..."
-                      : "Interrogate"}
+                      ? t.table.roastingBtn
+                      : t.table.interrogateBtn}
                   </button>
                 </div>
               )}
@@ -952,7 +971,7 @@ export function TableSplitView({
             {state.receipt.splitMode === "even" && (
               <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#F7F6F2] px-3.5 py-2.5 ring-1 ring-black/[0.06]">
                 <span className="text-[13px] font-medium text-[#141416]">
-                  Split evenly across {state.diners.length} diners
+                  {t.table.splitEvenlyBanner(state.diners.length)}
                 </span>
                 <button
                   type="button"
@@ -960,8 +979,8 @@ export function TableSplitView({
                   className="shrink-0 text-[12px] font-semibold text-[#FF4D2E] hover:underline"
                 >
                   {evenItemsExpanded
-                    ? "Hide items"
-                    : `View items (${state.items.length})`}
+                    ? t.table.hideItems
+                    : t.table.viewItems(state.items.length)}
                 </button>
               </div>
             )}
@@ -1020,7 +1039,7 @@ export function TableSplitView({
                                 : "text-[#9C988F]"
                             }`}
                           >
-                            Tap to claim
+                            {t.table.tapToClaim}
                           </span>
                         ) : (
                           <AnimatePresence initial={false}>
@@ -1059,7 +1078,7 @@ export function TableSplitView({
                         }`}
                       >
                         <Users className="h-3 w-3" aria-hidden="true" />
-                        <span>Table Split</span>
+                        <span>{t.table.tableSplitPill}</span>
                       </button>
                     </div>
                   </div>
@@ -1071,7 +1090,7 @@ export function TableSplitView({
             {/* Receipt Totals (Dashed Receipt Perforation) */}
             <div className="mt-3 space-y-1.5 border-t border-dashed border-black/[0.14] pt-3.5 text-[13px] text-[#6B6860]">
               <div className="flex justify-between tabular-nums">
-                <span>Subtotal</span>
+                <span>{t.scanner.subtotal}</span>
                 <NumberFlow
                   value={state.receipt.subtotalCents / 100}
                   format={CURRENCY_FORMAT}
@@ -1079,7 +1098,7 @@ export function TableSplitView({
               </div>
               {state.receipt.discountCents > 0 && (
                 <div className="flex justify-between tabular-nums text-[#16A34A]">
-                  <span>Discount</span>
+                  <span>{t.scanner.discount}</span>
                   <span>
                     -
                     <NumberFlow
@@ -1090,7 +1109,7 @@ export function TableSplitView({
                 </div>
               )}
               <div className="flex justify-between tabular-nums">
-                <span>Tax</span>
+                <span>{t.scanner.tax}</span>
                 <NumberFlow
                   value={state.receipt.taxCents / 100}
                   format={CURRENCY_FORMAT}
@@ -1100,8 +1119,8 @@ export function TableSplitView({
                 <div className="flex justify-between tabular-nums">
                   <span>
                     {state.receipt.hasAutoGratuity
-                      ? `Automatic gratuities (${state.split.autoGratuityPercent}%)`
-                      : "Service & Fees"}
+                      ? t.scanner.autoGratLine(state.split.autoGratuityPercent)
+                      : t.scanner.serviceFees}
                   </span>
                   <NumberFlow
                     value={state.receipt.surchargeCents / 100}
@@ -1112,8 +1131,8 @@ export function TableSplitView({
               <div className="flex justify-between tabular-nums">
                 <span>
                   {state.receipt.hasAutoGratuity
-                    ? "Extra Tip"
-                    : `Tip (${state.receipt.tipPercent}%)`}
+                    ? t.table.extraTipShort
+                    : t.scanner.tipLine(state.receipt.tipPercent)}
                 </span>
                 <NumberFlow
                   value={state.split.tipCents / 100}
@@ -1122,7 +1141,7 @@ export function TableSplitView({
               </div>
               <Separator className="my-1.5 bg-black/[0.08]" />
               <div className="flex justify-between text-[15px] font-bold tabular-nums text-[#141416]">
-                <span>Total</span>
+                <span>{t.table.total}</span>
                 <NumberFlow
                   value={state.split.grandTotalCents / 100}
                   format={CURRENCY_FORMAT}
@@ -1139,7 +1158,7 @@ export function TableSplitView({
             className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_20px_-6px_rgba(20,20,22,0.32)] active:scale-[0.98] transition-transform duration-150"
           >
             <span>
-              Proceed to Settle Up
+              {t.table.proceedSettleBtn}
               {activeBreakdown ? " (" : ""}
               {activeBreakdown && (
                 <NumberFlow
@@ -1162,9 +1181,9 @@ export function TableSplitView({
             <>
               <section className="flex flex-col gap-3 pt-1">
                 <div className="px-0.5">
-                  <h2 className="section-title">At-table host tools</h2>
+                  <h2 className="section-title">{t.table.hostToolsTitle}</h2>
                   <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                    Confirm cash handoffs or split cards with your server
+                    {t.table.hostToolsSub}
                   </p>
                 </div>
 
@@ -1172,7 +1191,7 @@ export function TableSplitView({
                 {pendingCashDiners.length > 0 && (
                   <div className="elev-3 rounded-2xl p-4">
                   <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#16A34A]">
-                    CASH HANDOFFS TO CONFIRM
+                    {t.table.cashHandoffsLabel}
                   </span>
                   <div className="mt-2.5 flex flex-col gap-2">
                     {pendingCashDiners.map((diner) => (
@@ -1185,12 +1204,12 @@ export function TableSplitView({
                             {diner.firstName}
                           </p>
                           <p className="text-[13px] tabular-nums text-[#6B6860]">
-                            Paying{" "}
+                            {t.table.payingCashLine}{" "}
                             <NumberFlow
                               value={diner.totalWithTipCents / 100}
                               format={CURRENCY_FORMAT}
                             />{" "}
-                            cash
+                            {t.table.cashWord}
                           </p>
                         </div>
                         <button
@@ -1201,7 +1220,7 @@ export function TableSplitView({
                           }
                           className="flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-3.5 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
                         >
-                          <span>Got Cash</span>
+                          <span>{t.table.gotCashBtn}</span>
                           <Check className="h-3.5 w-3.5 stroke-[3]" />
                         </button>
                       </div>
@@ -1215,12 +1234,12 @@ export function TableSplitView({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <h3 className="text-[16px] font-extrabold tracking-tight text-[#141416]">
-                        Server cheat sheet
+                        {t.table.serverCheatTitle}
                       </h3>
                     <p className="mt-0.5 text-[13px] text-[#6B6860]">
                       {cheatSheetExpanded
-                        ? "Hand cards to server for exact amounts:"
-                        : "Show the server the exact amount to charge on each card"}
+                        ? t.table.serverCheatExpandedSub
+                        : t.table.serverCheatCollapsedSub}
                     </p>
                   </div>
 
@@ -1232,7 +1251,7 @@ export function TableSplitView({
                         className="surface-recessed flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
                       >
                         <Maximize2 className="h-3 w-3" aria-hidden="true" />
-                        <span>Full View</span>
+                        <span>{t.table.fullViewBtn}</span>
                       </button>
                     )}
                     <button
@@ -1243,8 +1262,8 @@ export function TableSplitView({
                     >
                       <span>
                         {cheatSheetExpanded
-                          ? "Hide"
-                          : `Show (${cardPayers.length})`}
+                          ? t.table.hideBtn
+                          : t.table.showCountBtn(cardPayers.length)}
                       </span>
                       {cheatSheetExpanded ? (
                         <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1260,8 +1279,7 @@ export function TableSplitView({
                     <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
                       {cardPayers.length === 0 ? (
                         <p className="py-2 text-[13px] text-[#6B6860]">
-                          Tap &ldquo;Card at Table&rdquo; below to add a card to
-                          the server split.
+                          {t.table.noCardAtTableHint}
                         </p>
                       ) : (
                         cardPayers.map((diner, idx) => {
@@ -1277,13 +1295,13 @@ export function TableSplitView({
                               <div>
                                 <p className="text-[14px] font-semibold text-[#141416]">
                                   {isMain
-                                    ? `Main Card (${diner.firstName} - Remainder)`
-                                    : `${diner.firstName} (Card)`}
+                                    ? t.table.mainCardRemainder(diner.firstName)
+                                    : t.table.cardSuffix(diner.firstName)}
                                 </p>
                                 {isMain && (
                                   <span className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#16A34A]">
                                     <Check className="h-3 w-3 stroke-[3]" />
-                                    PAID
+                                    {t.table.paidBadge}
                                   </span>
                                 )}
                               </div>
@@ -1300,15 +1318,14 @@ export function TableSplitView({
                     </div>
 
                     <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] text-[#9C988F]">
-                      Cards cover food &amp; tax. Server tips on slips.
+                      {t.table.cardsCoverHint}
                     </p>
 
                     {state.split.cardLimitWarning && (
                       <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
                         <AlertTriangle className="h-4 w-4 shrink-0" />
                         <span>
-                          {state.split.cardPayerCount} cards at the table. Many
-                          restaurants cap split cards at 4!
+                          {t.table.cardLimitWarn(state.split.cardPayerCount)}
                         </span>
                       </div>
                     )}
@@ -1325,7 +1342,7 @@ export function TableSplitView({
           <section className="flex flex-col gap-3 pt-1">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">
-                Pay {hostDiner?.firstName ?? "Host"}
+                {t.table.payHostTitle(hostDiner?.firstName ?? t.table.hostFallback)}
               </h2>
               {activeBreakdown && (
                 <span className="text-[15px] font-extrabold tabular-nums text-[#141416]">
@@ -1341,7 +1358,7 @@ export function TableSplitView({
             {isHostView && (
               <div className="surface-recessed flex flex-col gap-1.5 rounded-2xl p-2.5">
                 <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B6860]">
-                  Viewing share for:
+                  {t.table.viewingShareLabel}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {state.diners.map((diner) => {
@@ -1372,7 +1389,7 @@ export function TableSplitView({
             {activeBreakdown && (
               <div className="flex flex-col gap-2.5">
                 <p className="px-0.5 text-[13px] text-[#6B6860]">
-                  Choose how {activeBreakdown.firstName} is settling their share
+                  {t.table.chooseSettlingSub(activeBreakdown.firstName)}
                 </p>
 
                 {state.receipt.hasAutoGratuity && (
@@ -1380,7 +1397,7 @@ export function TableSplitView({
                     <div className="flex items-center gap-1.5 font-semibold text-[#141416]">
                       <Lock className="h-3.5 w-3.5 text-[#6B6860]" aria-hidden="true" />
                       <span>
-                        Automatic gratuities ({state.split.autoGratuityPercent}%)
+                        {t.scanner.autoGratLine(state.split.autoGratuityPercent)}
                       </span>
                     </div>
                     <span className="font-bold tabular-nums text-[#141416]">
@@ -1400,7 +1417,7 @@ export function TableSplitView({
                       label: "Venmo",
                       sub: state.hostPaymentHandles.venmoHandle
                         ? `@${state.hostPaymentHandles.venmoHandle}`
-                        : "Host handle not set",
+                        : t.table.hostHandleNotSet,
                       missingHandle: !state.hostPaymentHandles.venmoHandle,
                       badge: "V",
                       badgeClass: "bg-[#008CFF] text-white",
@@ -1412,7 +1429,7 @@ export function TableSplitView({
                       label: "Cash App",
                       sub: state.hostPaymentHandles.cashappHandle
                         ? `$${state.hostPaymentHandles.cashappHandle}`
-                        : "Host handle not set",
+                        : t.table.hostHandleNotSet,
                       missingHandle: !state.hostPaymentHandles.cashappHandle,
                       badge: "$",
                       badgeClass: "bg-[#00D632] text-white",
@@ -1423,8 +1440,8 @@ export function TableSplitView({
                       id: "zelle",
                       label: "Zelle",
                       sub: state.hostPaymentHandles.zelleContact
-                        ? "Tap to copy exact amount"
-                        : "Host handle not set",
+                        ? t.table.zelleCopyHint
+                        : t.table.hostHandleNotSet,
                       missingHandle: !state.hostPaymentHandles.zelleContact,
                       badge: "Z",
                       badgeClass: "bg-[#6D1ED4] text-white",
@@ -1433,8 +1450,8 @@ export function TableSplitView({
                     },
                     {
                       id: "cash",
-                      label: "Paying Cash",
-                      sub: "Triggers cash roast",
+                      label: t.table.payingCashOption,
+                      sub: t.table.triggersCashRoast,
                       missingHandle: false,
                       badge: "💵",
                       badgeClass: "bg-[#EAE8E1] text-[#141416]",
@@ -1443,8 +1460,8 @@ export function TableSplitView({
                     },
                     {
                       id: "card",
-                      label: "Card at Table",
-                      sub: "Pre-tip server split",
+                      label: t.table.cardAtTableOption,
+                      sub: t.table.preTipServerSplit,
                       missingHandle: false,
                       badge: "💳",
                       badgeClass: "bg-[#EAE8E1] text-[#141416]",
@@ -1514,7 +1531,7 @@ export function TableSplitView({
                         {isSelected ? (
                           <Badge className="gap-1 rounded-full bg-[#16A34A] px-2 py-0.5 text-[11px] font-bold text-white hover:bg-[#16A34A]">
                             <Check className="h-3 w-3 stroke-[3]" />
-                            Selected
+                            {t.table.selectedBadge}
                           </Badge>
                         ) : (
                           <span className="text-[13px] font-medium tabular-nums text-[#9C988F]">
@@ -1532,7 +1549,7 @@ export function TableSplitView({
                             <div className="mb-2 flex items-center justify-between text-[12px] text-[#6B6860]">
                               <span className="inline-flex items-center gap-1">
                                 <Lock className="h-3 w-3" aria-hidden="true" />
-                                Automatic gratuities ({state.split.autoGratuityPercent}%)
+                                {t.scanner.autoGratLine(state.split.autoGratuityPercent)}
                               </span>
                               <span className="font-semibold tabular-nums text-[#141416]">
                                 <NumberFlow
@@ -1546,8 +1563,8 @@ export function TableSplitView({
                           <div className="flex items-center justify-between text-[12px]">
                             <span className="font-semibold text-[#141416]">
                               {state.receipt.hasAutoGratuity
-                                ? "Add extra tip"
-                                : "Tip"}
+                                ? t.table.addExtraTip
+                                : t.table.tipLabel}
                               :{" "}
                               <span className="tabular-nums">
                                 {state.receipt.hasAutoGratuity
@@ -1569,11 +1586,11 @@ export function TableSplitView({
                                   onClick={() => handleUpdateDinerTip(null)}
                                   className="font-semibold text-[#FF4D2E] hover:underline"
                                 >
-                                  Reset ({state.receipt.tipPercent}%)
+                                  {t.table.resetTip(state.receipt.tipPercent)}
                                 </button>
                               ) : (
                                 <span className="text-[11px] font-medium text-[#6B6860]">
-                                  Host default
+                                  {t.table.hostDefault}
                                 </span>
                               ))}
                           </div>
@@ -1630,7 +1647,7 @@ export function TableSplitView({
                                   disabled={busyAction === "update-tip"}
                                   className="h-[34px] rounded-lg bg-[#141416] px-2.5 text-[12px] font-semibold text-white"
                                 >
-                                  Set
+                                  {t.table.setBtn}
                                 </button>
                               )}
                             </form>
@@ -1651,8 +1668,8 @@ export function TableSplitView({
                             >
                               <span>
                                 {option.id === "zelle"
-                                  ? "Copy"
-                                  : `Open ${option.label}`}
+                                  ? t.common.copy
+                                  : t.table.openAppBtn(option.label)}
                                 {" ("}
                                 <NumberFlow
                                   value={option.amountCents / 100}
@@ -1679,9 +1696,9 @@ export function TableSplitView({
               <div aria-hidden="true" className="section-band" />
               <section className="flex flex-col gap-2.5">
                 <div className="flex items-baseline justify-between gap-2 px-0.5">
-                  <h2 className="section-title">Tonight&apos;s perk</h2>
+                  <h2 className="section-title">{t.table.tonightsPerkTitle}</h2>
                   <span className="text-[12px] font-medium text-[#9C988F]">
-                    Sponsored
+                    {t.common.sponsored}
                   </span>
                 </div>
                 <PostSettlementCard
@@ -1701,10 +1718,12 @@ export function TableSplitView({
           <section className="flex flex-col gap-2.5 pt-1">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">
-                {isHostView ? "Table balances" : "Your tab summary"}
+                {isHostView
+                  ? t.table.tableBalancesTitle
+                  : t.table.yourTabSummaryTitle}
               </h2>
               <span className="text-[12px] font-medium text-[#6B6860]">
-                {settledCount} of {state.diners.length} settled
+                {t.table.settledOfTotal(settledCount, state.diners.length)}
               </span>
             </div>
 
@@ -1713,10 +1732,10 @@ export function TableSplitView({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-[15px] font-bold text-[#141416]">
-                      Unpaid diners
+                      {t.table.unpaidDinersHeading}
                     </h3>
                     <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                      Mark paid or send a free Petty Collections text reminder.
+                      {t.table.unpaidDinersSub}
                     </p>
                   </div>
                   <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
@@ -1726,7 +1745,7 @@ export function TableSplitView({
                 {unpaidDiners.length === 0 ? (
                   <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
                     <Check className="h-4 w-4 stroke-[3]" />
-                    <span>Everyone at the table is settled!</span>
+                    <span>{t.table.everyoneSettled}</span>
                   </div>
                 ) : (
                   unpaidDiners.map((diner) => (
@@ -1740,11 +1759,11 @@ export function TableSplitView({
                             {diner.firstName}
                           </p>
                           <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
-                            {diner.paymentStatus}
+                            {t.table.paymentStatuses[diner.paymentStatus]}
                           </span>
                         </div>
                         <p className="mt-0.5 text-[13px] tabular-nums text-[#6B6860]">
-                          Owes{" "}
+                          {t.table.owesPrefix}{" "}
                           <NumberFlow
                             value={diner.totalWithTipCents / 100}
                             format={CURRENCY_FORMAT}
@@ -1768,8 +1787,8 @@ export function TableSplitView({
                           <Check className="h-3.5 w-3.5 stroke-[3]" />
                           <span>
                             {busyAction === `mark-paid-${diner.dinerId}`
-                              ? "Saving..."
-                              : "Paid"}
+                              ? t.common.saving
+                              : t.table.paidBtn}
                           </span>
                         </button>
                         <button
@@ -1787,8 +1806,8 @@ export function TableSplitView({
                           <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
                             {busyAction === `collections-${diner.dinerId}`
-                              ? "Opening..."
-                              : "Remind"}
+                              ? t.table.openingBtn
+                              : t.table.remindBtn}
                           </span>
                         </button>
                       </div>
@@ -1802,10 +1821,10 @@ export function TableSplitView({
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <h3 className="text-[15px] font-bold text-[#141416]">
-                      Your share status
+                      {t.table.yourShareHeading}
                     </h3>
                     <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                      Live table progress across {state.diners.length} diners
+                      {t.table.liveProgressSub(state.diners.length)}
                     </p>
                   </div>
                 {activeDiner && (
@@ -1816,7 +1835,7 @@ export function TableSplitView({
                         : "bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.06]"
                     }`}
                   >
-                    {activeDiner.paymentStatus}
+                    {t.table.paymentStatuses[activeDiner.paymentStatus]}
                   </span>
                 )}
               </div>
@@ -1829,8 +1848,10 @@ export function TableSplitView({
                     </p>
                     <p className="text-[12px] text-[#6B6860]">
                       {activeBreakdown.paymentMethod
-                        ? `Method: ${activeBreakdown.paymentMethod}`
-                        : "No payment method selected yet"}
+                        ? t.table.methodPrefix(
+                            t.table.paymentMethods[activeBreakdown.paymentMethod]
+                          )
+                        : t.table.noMethodYet}
                     </p>
                   </div>
                   <span className="text-[16px] font-extrabold tabular-nums text-[#141416]">
@@ -1848,7 +1869,7 @@ export function TableSplitView({
                   onClick={() => setActiveTab("settle")}
                   className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
                 >
-                  <span>Go to Settle Up</span>
+                  <span>{t.table.goToSettleBtn}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               )}
@@ -1861,23 +1882,23 @@ export function TableSplitView({
           {/* Section 2: 1-Field "Join Group" Diner Opt-In (Tier 1 Grounded Utility Card) */}
           <section className="flex flex-col gap-2.5">
             <div className="px-0.5">
-              <h2 className="section-title">Save for future dinners</h2>
+              <h2 className="section-title">{t.table.saveFutureTitle}</h2>
               <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                Skip typing your info next time this group goes out
+                {t.table.saveFutureSub}
               </p>
             </div>
             <div className="elev-1 rounded-2xl p-5">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
                 <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                  1-TAP GROUP OPT-IN
+                  {t.table.oneTapOptInLabel}
                 </span>
               </div>
 
             {joinedGroup ? (
               <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
                 <Check className="h-4 w-4 stroke-[3]" />
-                <span>You&apos;re in the group for future dinners!</span>
+                <span>{t.table.inGroupSuccess}</span>
               </div>
             ) : (
               <form
@@ -1889,7 +1910,7 @@ export function TableSplitView({
                     type="text"
                     required
                     maxLength={40}
-                    placeholder="First name"
+                    placeholder={t.table.firstNamePlaceholder}
                     value={joinFirstName}
                     onChange={(e) => setJoinFirstName(e.target.value)}
                     className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
@@ -1898,7 +1919,7 @@ export function TableSplitView({
                     type="tel"
                     required
                     maxLength={24}
-                    placeholder="Mobile number"
+                    placeholder={t.table.mobilePlaceholder}
                     value={joinPhone}
                     onChange={(e) => setJoinPhone(e.target.value)}
                     className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
@@ -1913,7 +1934,9 @@ export function TableSplitView({
                   }
                   className="min-h-[46px] w-full rounded-xl bg-[#141416] text-[13px] font-bold uppercase tracking-[0.08em] text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                 >
-                  {busyAction === "join-group" ? "Saving..." : "Join Group"}
+                  {busyAction === "join-group"
+                    ? t.common.saving
+                    : t.table.joinGroupBtn}
                 </button>
               </form>
             )}
@@ -1926,9 +1949,9 @@ export function TableSplitView({
               <div aria-hidden="true" className="section-band" />
               <section className="flex flex-col gap-2.5">
                 <div className="flex items-baseline justify-between gap-2 px-0.5">
-                  <h2 className="section-title">Tonight&apos;s perk</h2>
+                  <h2 className="section-title">{t.table.tonightsPerkTitle}</h2>
                   <span className="text-[12px] font-medium text-[#9C988F]">
-                    Sponsored
+                    {t.common.sponsored}
                   </span>
                 </div>
                 <PostSettlementCard
@@ -1943,12 +1966,12 @@ export function TableSplitView({
 
       {/* Bottom Settlement Summary */}
       <footer className="border-t border-black/[0.08] pt-3 text-center text-[13px] font-bold tabular-nums text-[#141416]">
-        {settledCount} of {state.diners.length} Settled &bull;{" "}
+        {t.table.footerSettled(settledCount, state.diners.length)} &bull;{" "}
         <NumberFlow
           value={state.split.grandTotalCents / 100}
           format={CURRENCY_FORMAT}
         />{" "}
-        Total
+        {t.table.footerTotalSuffix}
       </footer>
 
       {/* Vaul Drawer: + Guest QR & Share */}
@@ -1956,11 +1979,11 @@ export function TableSplitView({
         <DrawerContent>
           <DrawerHeader>
             <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-              INVITE TABLE // /s/{slug}
+              {t.table.inviteEyebrow(slug)}
             </span>
-            <DrawerTitle>Scan or text the table link</DrawerTitle>
+            <DrawerTitle>{t.table.inviteTitle}</DrawerTitle>
             <DrawerDescription>
-              No login required. Live item claiming.
+              {t.table.inviteDesc}
             </DrawerDescription>
           </DrawerHeader>
 
@@ -1981,12 +2004,12 @@ export function TableSplitView({
 
             <div className="flex w-full gap-2">
               <a
-                href={buildSmsHref(shareUrl, state.receipt.restaurantName)}
+                href={inviteSmsHref}
                 onClick={handleSmsShareClick}
                 className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-sm font-bold text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                Text the Table
+                {t.table.textTableBtn}
               </a>
               <button
                 type="button"
@@ -1994,7 +2017,7 @@ export function TableSplitView({
                 className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-4 text-sm font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
               >
                 <Copy className="h-4 w-4" aria-hidden="true" />
-                Copy
+                {t.common.copy}
               </button>
             </div>
 
@@ -2006,7 +2029,7 @@ export function TableSplitView({
                 className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-3 text-[13px] font-semibold text-[#6B6860] ring-1 ring-black/[0.06] active:scale-[0.98] transition-transform duration-150"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                View Original Receipt Photo
+                {t.table.viewReceiptPhoto}
               </a>
             )}
           </div>
@@ -2017,7 +2040,7 @@ export function TableSplitView({
                 type="button"
                 className="min-h-[48px] w-full rounded-xl bg-[#141416] text-sm font-bold text-[#F7F6F2] active:scale-[0.98] transition-transform duration-150"
               >
-                Done
+                {t.common.done}
               </button>
             </DrawerClose>
           </DrawerFooter>
@@ -2032,17 +2055,17 @@ export function TableSplitView({
         >
           <DrawerHeader className="border-b-2 border-[#000000] pb-4">
             <span className="text-[13px] font-bold uppercase tracking-[0.1em] text-[#000000]">
-              SERVER CHEAT SHEET (PRE-TIP)
+              {t.table.cheatDrawerEyebrow}
             </span>
             <DrawerTitle className="text-xl font-extrabold text-[#000000]">
-              Show this screen to your server
+              {t.table.cheatDrawerTitle}
             </DrawerTitle>
           </DrawerHeader>
 
           <div className="flex flex-col gap-4 px-5 py-5">
             {cardPayers.length === 0 ? (
               <p className="text-base font-semibold text-[#6B6860]">
-                No diners have selected &ldquo;Card at Table&rdquo; yet.
+                {t.table.noCardSelectedYet}
               </p>
             ) : (
               cardPayers.map((diner, idx) => {
@@ -2057,7 +2080,7 @@ export function TableSplitView({
                   >
                     <span>
                       {diner.firstName}
-                      {isMain ? " (Main Card)" : ""}
+                      {isMain ? t.table.mainCardSuffix : ""}
                     </span>
                     <span>
                       <NumberFlow
@@ -2077,7 +2100,7 @@ export function TableSplitView({
                 type="button"
                 className="min-h-[54px] w-full rounded-2xl bg-[#000000] text-lg font-bold text-[#FFFFFF] active:scale-[0.98] transition-transform duration-150"
               >
-                Done
+                {t.common.done}
               </button>
             </DrawerClose>
           </DrawerFooter>
@@ -2088,9 +2111,10 @@ export function TableSplitView({
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
         slug={slug}
-        hostName={hostDiner?.firstName ?? "Host"}
+        hostName={hostDiner?.firstName ?? t.table.hostFallback}
         currentTier={state.receipt.tier}
         initialPersonaId={state.receipt.selectedPersona}
+        initialRoastLocale={state.receipt.locale}
         onUpgraded={async () => {
           await refreshState();
           await handleGenerateUpgradedRoast();

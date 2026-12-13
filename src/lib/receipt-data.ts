@@ -22,6 +22,7 @@ import {
   selectContextualOffer,
   type ContextualOffer,
 } from "@/config/offers";
+import { normalizeLocale, type AppLocale } from "@/lib/i18n";
 
 export interface HydratedLineItem {
   id: number;
@@ -84,6 +85,7 @@ export interface HydratedReceiptState {
     splitMode: SplitMode;
     smackLevel: number;
     status: "open" | "settled";
+    locale: AppLocale;
     hasImage: boolean;
     cuisine: string | null;
     hasAlcohol: boolean;
@@ -105,7 +107,8 @@ export interface HydratedReceiptState {
 }
 
 export async function getReceiptStateBySlug(
-  slug: string
+  slug: string,
+  viewerLocale?: AppLocale
 ): Promise<HydratedReceiptState | null> {
   const [receipt] = await db
     .select()
@@ -217,11 +220,13 @@ export async function getReceiptStateBySlug(
     hydratedDiners
   );
 
+  const receiptLocale = normalizeLocale(receipt.locale);
   const offer = selectContextualOffer({
     cuisine: receipt.cuisine,
     hasAlcohol: receipt.hasAlcohol,
     ticketSize: receipt.ticketSize,
     grandTotalCents: split.grandTotalCents,
+    locale: viewerLocale ?? receiptLocale,
   });
 
   return {
@@ -239,6 +244,7 @@ export async function getReceiptStateBySlug(
       splitMode: receipt.splitMode,
       smackLevel: receipt.smackLevel,
       status: receipt.status,
+      locale: receiptLocale,
       hasImage: Boolean(receipt.imageKey),
       cuisine: receipt.cuisine,
       hasAlcohol: receipt.hasAlcohol,

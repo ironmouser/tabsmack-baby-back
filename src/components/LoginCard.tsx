@@ -3,7 +3,15 @@
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowLeft, Loader2, Mail, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Loader2,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { LocaleToggle, useLocale } from "@/components/LocaleProvider";
 import { signIn, signOut } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-shared";
 
@@ -15,6 +23,7 @@ interface LoginCardProps {
 export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLocale();
 
   const urlVerify = searchParams.get("verify") === "true";
   const urlError = searchParams.get("error");
@@ -47,9 +56,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
         redirect: false,
       });
       if (!res.ok) {
-        setLocalError(
-          getAuthErrorMessage(res.error ?? "EmailSignin", null)
-        );
+        setLocalError(getAuthErrorMessage(res.error ?? "EmailSignin", null));
         return;
       }
       setSubmittedEmail(trimmed);
@@ -76,7 +83,6 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
     setLocalError(null);
     setDevLoading(true);
     try {
-      // Clear any local onboarding/tour keys for clean dev testing
       for (const key of Object.keys(localStorage)) {
         if (key.includes("onboarding") || key.includes("tour")) {
           localStorage.removeItem(key);
@@ -129,19 +135,24 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
       }
     >
       {!embedded && (
-        <div className="mb-5 text-center">
-          <Image
-            src="/logos/logo-default-full-color.png"
-            alt="TabSmack"
-            width={1908}
-            height={868}
-            priority
-            className="mx-auto h-11 w-auto"
-          />
-          <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
-            SPLIT THE TAB • ROAST THE TABLE
-          </p>
-        </div>
+        <>
+          <div className="mb-3 flex w-full justify-end">
+            <LocaleToggle />
+          </div>
+          <div className="mb-5 text-center">
+            <Image
+              src="/logos/logo-default-full-color.png"
+              alt="TabSmack"
+              width={1908}
+              height={868}
+              priority
+              className="mx-auto h-11 w-auto"
+            />
+            <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
+              {t.login.heroSub}
+            </p>
+          </div>
+        </>
       )}
 
       <div className="elev-3 w-full rounded-2xl p-6">
@@ -163,10 +174,10 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                   {clearingSession ? (
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      Clearing Session...
+                      {t.login.clearingSession}
                     </>
                   ) : (
-                    "Clear Session & Retry"
+                    t.login.clearSessionRetry
                   )}
                 </button>
               </div>
@@ -180,19 +191,20 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               <Mail className="h-6 w-6" />
             </div>
             <h1 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
-              Check your email
+              {t.login.checkEmailTitle}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-[#6B6860]">
-              We sent a one-click sign-in link
               {submittedEmail ? (
                 <>
-                  {" "}
-                  to <span className="font-semibold text-[#141416]">{submittedEmail}</span>
+                  {t.login.checkEmailSentTo}{" "}
+                  <span className="font-semibold text-[#141416]">
+                    {submittedEmail}
+                  </span>
                 </>
               ) : (
-                " to your inbox"
+                t.login.checkEmailInbox
               )}
-              . Tap the link to finish signing in.
+              {t.login.checkEmailFinish}
             </p>
             <button
               type="button"
@@ -200,17 +212,17 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#EAE8E1] px-4 text-sm font-semibold text-[#141416] transition-transform duration-150 active:scale-[0.98]"
             >
               <ArrowLeft className="h-4 w-4" />
-              ← Back to login
+              {t.login.backToLogin}
             </button>
           </div>
         ) : (
           <>
             <div className="mb-5 text-center">
               <h1 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
-                One Click Login/Sign-up
+                {t.login.oneClickTitle}
               </h1>
               <p className="mt-1 text-[13px] text-[#6B6860]">
-                Sign in instantly with zero passwords.
+                {t.login.oneClickSub}
               </p>
             </div>
 
@@ -220,14 +232,14 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                   htmlFor="login-email"
                   className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]"
                 >
-                  Email Address
+                  {t.login.emailLabel}
                 </label>
                 <input
                   id="login-email"
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder="you@example.com"
+                  placeholder={t.login.emailPlaceholder}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isBusy}
@@ -243,12 +255,12 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                 {emailLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Sending Link...
+                    {t.login.sendingLink}
                   </>
                 ) : (
                   <>
                     <Mail className="h-4 w-4" />
-                    Continue with Email
+                    {t.login.continueWithEmail}
                   </>
                 )}
               </button>
@@ -257,7 +269,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-black/[0.08]" />
               <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9C988F]">
-                or
+                {t.login.or}
               </span>
               <div className="h-px flex-1 bg-black/[0.08]" />
             </div>
@@ -271,7 +283,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               {googleLoading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin text-[#6B6860]" />
-                  Connecting to Google...
+                  {t.login.connectingGoogle}
                 </>
               ) : (
                 <>
@@ -297,7 +309,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                       d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
                     />
                   </svg>
-                  Google
+                  {t.login.google}
                 </>
               )}
             </button>
@@ -312,12 +324,12 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                 {devLoading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Signing in as Test User...
+                    {t.login.signingInTest}
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4 text-[#FF4D2E]" />
-                    Dev Test Account (test@example.com)
+                    {t.login.devTestAccount}
                   </>
                 )}
               </button>
@@ -327,7 +339,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
 
         <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/[0.06] pt-4 text-[13px] text-[#6B6860]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
-          <span>Secure, passwordless authentication</span>
+          <span>{t.login.secureFooter}</span>
         </div>
       </div>
     </div>

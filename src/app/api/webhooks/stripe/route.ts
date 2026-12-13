@@ -42,6 +42,12 @@ export async function POST(req: NextRequest) {
     const tier = paymentIntent.metadata?.tier;
     const personaId = paymentIntent.metadata?.personaId || "east_coast";
     const hostName = paymentIntent.metadata?.hostName || "Host";
+    const metaLocale =
+      paymentIntent.metadata?.locale === "es"
+        ? "es"
+        : paymentIntent.metadata?.locale === "en"
+          ? "en"
+          : undefined;
 
     if (
       Number.isInteger(receiptId) &&
@@ -54,6 +60,7 @@ export async function POST(req: NextRequest) {
         .set({
           tier,
           selectedPersona: personaId,
+          ...(metaLocale ? { locale: metaLocale } : {}),
           stripePaymentIntentId: paymentIntent.id,
           upgradedByName: hostName,
           smackLevel: 4,
@@ -76,26 +83,36 @@ export async function POST(req: NextRequest) {
       slug
     ) {
       await db.transaction(async (tx) => {
-        const [diner] = await tx
-          .update(receiptDiners)
-          .set({
-            collectionsNotifiedAt: new Date(),
-            collectionsSessionId: session.id,
-          })
-          .where(
-            and(
-              eq(receiptDiners.id, dinerId),
-              eq(receiptDiners.receiptId, receiptId)
+        const [[diner], [recRow]] = await Promise.all([
+          tx
+            .update(receiptDiners)
+            .set({
+              collectionsNotifiedAt: new Date(),
+              collectionsSessionId: session.id,
+            })
+            .where(
+              and(
+                eq(receiptDiners.id, dinerId),
+                eq(receiptDiners.receiptId, receiptId)
+              )
             )
-          )
-          .returning({ firstName: receiptDiners.firstName });
+            .returning({ firstName: receiptDiners.firstName }),
+          tx
+            .select({ locale: receipts.locale })
+            .from(receipts)
+            .where(eq(receipts.id, receiptId))
+            .limit(1),
+        ]);
 
         if (diner) {
+          const isEs = recRow?.locale === "es";
           await tx.insert(banterEvents).values({
             receiptId,
             type: "collections_notice",
-            authorName: "TabSmack Collections",
-            content: `Official Petty Collections Notice filed against ${diner.firstName}.`,
+            authorName: isEs ? "Cobranza TabSmack" : "TabSmack Collections",
+            content: isEs
+              ? `Aviso oficial de cobranza emitido contra ${diner.firstName}.`
+              : `Official Petty Collections Notice filed against ${diner.firstName}.`,
           });
         }
       });

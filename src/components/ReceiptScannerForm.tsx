@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -19,9 +19,11 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
+import { useLocale } from "@/components/LocaleProvider";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
+import type { AppLocale } from "@/lib/i18n";
 import { getPersonaMetaById, type TableTier } from "@/lib/personas";
 import type { SplitMode } from "@/lib/split-math";
 import type { GroupWithMembers } from "@/lib/groups-data";
@@ -62,29 +64,6 @@ interface ScannedReceiptResponse {
 
 const CURRENCY_FORMAT = { style: "currency", currency: "USD" } as const;
 
-const SMACK_LEVELS = [
-  {
-    level: 1,
-    label: "Mild",
-    vibe: "Playful table banter, safe for work lunches & first dates.",
-  },
-  {
-    level: 2,
-    label: "Spicy",
-    vibe: "Sharp group-chat energy. Calls out $22 cocktails & cash dodgers.",
-  },
-  {
-    level: 3,
-    label: "Ruthless",
-    vibe: "Zero mercy. Roasts every truffle fry and side-salad freeloader.",
-  },
-  {
-    level: 4,
-    label: "Unhinged",
-    vibe: "Full comedy-club heckle. Close friends only, no survivors.",
-  },
-] as const;
-
 const TIP_OPTIONS = [0, 15, 18, 20, 25] as const;
 
 function getInitials(name: string): string {
@@ -95,21 +74,24 @@ function getInitials(name: string): string {
   return name.trim().slice(0, 2).toUpperCase() || "?";
 }
 
-const STEP_SUBTITLES: Record<WizardStep, string> = {
-  capture: "CAPTURE RECEIPT",
-  review: "REVIEW RECEIPT & TIP",
-  setup: "SETUP NEW SPLIT",
-};
-
 export function ReceiptScannerForm({
   currentUser = null,
   initialGroups = [],
 }: ReceiptScannerFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { locale: uiLocale, t } = useLocale();
 
   const [step, setStep] = useState<WizardStep>("capture");
   const [scanned, setScanned] = useState<ScannedReceiptResponse | null>(null);
+  const [roastLocale, setRoastLocale] = useState<AppLocale>(uiLocale);
+  const [roastLocaleTouched, setRoastLocaleTouched] = useState(false);
+
+  useEffect(() => {
+    if (!roastLocaleTouched) {
+      setRoastLocale(uiLocale);
+    }
+  }, [uiLocale, roastLocaleTouched]);
 
   const hostDisplayName =
     currentUser?.name?.trim() || scanned?.hostDiner?.firstName || "Host";
@@ -193,7 +175,8 @@ export function ReceiptScannerForm({
   })();
 
   const activeSmack =
-    SMACK_LEVELS.find((s) => s.level === smackLevel) ?? SMACK_LEVELS[1];
+    t.scanner.smackLevels.find((s) => s.level === smackLevel) ??
+    t.scanner.smackLevels[1];
 
   function handleSelectGroup(group: GroupWithMembers) {
     setSelectedGroupId(group.id);
@@ -245,7 +228,7 @@ export function ReceiptScannerForm({
         handleSelectGroup(created);
         setNewGroupName("");
         setShowNewGroup(false);
-        toast.success(`Group "${created.name}" saved`);
+        toast.success(t.scanner.groupSavedToast(created.name));
       } catch (err) {
         toast.error(
           err instanceof Error ? err.message : "Could not create group"
@@ -332,6 +315,7 @@ export function ReceiptScannerForm({
       formData.append("tipPercent", "20");
       formData.append("smackLevel", "2");
       formData.append("splitMode", "itemized");
+      formData.append("locale", roastLocale);
 
       const res = await fetch("/api/receipts/scan", {
         method: "POST",
@@ -347,10 +331,14 @@ export function ReceiptScannerForm({
       setScanned(data);
       if (data.receipt.hasAutoGratuity) {
         setTipPercent(0);
-        toast("Auto-gratuity detected. Extra tip set to 0%");
+        toast(t.scanner.autoGratToast);
       } else {
         setTipPercent(20);
-        toast.success("Receipt scanned! Review items & tip.");
+        toast.success(
+          uiLocale === "es"
+            ? "¡Ticket escaneado! Revisa platillos y propina."
+            : "Receipt scanned! Review items & tip."
+        );
       }
       setStep("review");
     } catch (err) {
@@ -379,6 +367,7 @@ export function ReceiptScannerForm({
           tipPercent,
           splitMode,
           smackLevel,
+          locale: roastLocale,
           ...(selectedGroup ? { groupName: selectedGroup.name } : {}),
           ...(itemsModified
             ? {
@@ -432,7 +421,11 @@ export function ReceiptScannerForm({
         });
       }
 
-      toast.success("Table is live! Share the link with your crew.");
+      toast.success(
+        uiLocale === "es"
+          ? "¡Mesa lista! Comparte el link con tu grupo."
+          : "Table is live! Share the link with your crew."
+      );
       router.push(`/s/${scanned.slug}?share=1`);
     } catch (err) {
       const message =
@@ -522,16 +515,29 @@ export function ReceiptScannerForm({
           <span className="sr-only">TabSmack</span>
         </h1>
         <p className="mt-1 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#6B6860]">
-          {STEP_SUBTITLES[step]}
+          {step === "capture"
+            ? t.scanner.stepCapture
+            : step === "review"
+              ? t.scanner.stepReview
+              : t.scanner.stepSetup}
         </p>
 
         {/* 3-Step Micro Indicator */}
         <div className="mt-3 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#9C988F]">
           {(
             [
-              { id: "capture", label: "1. Snap Receipt" },
-              { id: "review", label: "2. Set Tip" },
-              { id: "setup", label: "3. Add Diners" },
+              {
+                id: "capture",
+                label: uiLocale === "es" ? "1. Foto" : "1. Snap Receipt",
+              },
+              {
+                id: "review",
+                label: uiLocale === "es" ? "2. Propina" : "2. Set Tip",
+              },
+              {
+                id: "setup",
+                label: uiLocale === "es" ? "3. Amigos" : "3. Add Diners",
+              },
             ] as const
           ).map((item, idx) => (
             <span key={item.id} className="flex items-center gap-2">
@@ -558,17 +564,17 @@ export function ReceiptScannerForm({
             transition={{ duration: 0.18 }}
             className="flex flex-col gap-2.5"
           >
-            <h2 className="section-title px-0.5">Start a new split</h2>
+            <h2 className="section-title px-0.5">{t.scanner.startNewSplitTitle}</h2>
             <section className="elev-3 rounded-2xl p-6 text-center">
               <div className="surface-recessed mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-[#FF4D2E]">
                 <Receipt className="h-7 w-7" aria-hidden="true" />
               </div>
 
-              <h2 className="mt-4 text-lg font-extrabold tracking-tight text-[#141416]">
-                Snap the table receipt
-              </h2>
+              <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#141416]">
+                {t.scanner.snapHeading}
+              </h3>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6860]">
-                Extracts items, tax, and auto-gratuity automatically.
+                {t.scanner.snapSub}
               </p>
 
               {error && (
@@ -589,12 +595,12 @@ export function ReceiptScannerForm({
                 {isScanning ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>Scanning Receipt...</span>
+                    <span>{t.scanner.scanningBtn}</span>
                   </>
                 ) : (
                   <>
                     <Camera className="h-4 w-4" aria-hidden="true" />
-                    <span>Snap Receipt</span>
+                    <span>{t.scanner.snapBtn}</span>
                   </>
                 )}
                 <input
@@ -610,7 +616,7 @@ export function ReceiptScannerForm({
               </label>
 
               <p className="mt-3 text-[12px] font-medium text-[#9C988F]">
-                No diner login required.
+                {t.scanner.noLoginHint}
               </p>
             </section>
           </motion.div>
@@ -629,34 +635,34 @@ export function ReceiptScannerForm({
             {scanned.receipt.hasAutoGratuity && (
               <div className="flex items-start gap-2.5 rounded-2xl bg-[#FF4D2E]/10 p-3.5 text-[13px] font-semibold text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>
-                  Auto-gratuity detected. Extra tip set to 0%.
-                </span>
+                <span>{t.scanner.autoGratToast}</span>
               </div>
             )}
 
             {/* Scanned Receipt Summary Card (Uber-style Section Title + Tier 3 Hero Receipt) */}
             <div className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
-                <h2 className="section-title">Verify receipt</h2>
+                <h2 className="section-title">{t.scanner.verifyReceiptTitle}</h2>
                 <span className="text-[12px] font-medium text-[#6B6860]">
-                  {scanned.items.length} items
+                  {t.scanner.itemsCount(scanned.items.length)}
                 </span>
               </div>
               <section className="elev-3 rounded-2xl p-4.5">
-              <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
-                <span className="truncate text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                  {scanned.receipt.restaurantName} &bull; {scanned.items.length} ITEMS
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setEditingItems((v) => !v)}
-                  className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98]"
-                >
-                  <Pencil className="h-3 w-3" aria-hidden="true" />
-                  <span>{editingItems ? "Done" : "Edit Items"}</span>
-                </button>
-              </div>
+                <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
+                  <span className="truncate text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                    {scanned.receipt.restaurantName}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingItems((v) => !v)}
+                    className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98]"
+                  >
+                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                    <span>
+                      {editingItems ? t.common.done : t.scanner.editItems}
+                    </span>
+                  </button>
+                </div>
 
               <div className="mt-2 flex max-h-60 flex-col divide-y divide-black/[0.05] overflow-y-auto">
                 {scanned.items.map((item) =>
@@ -706,7 +712,7 @@ export function ReceiptScannerForm({
                             items.filter((x) => x.id !== item.id)
                           )
                         }
-                        aria-label={`Remove ${item.name}`}
+                        aria-label={t.scanner.removeAria(item.name)}
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#9C988F] hover:text-[#FF4D2E] disabled:opacity-30"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -739,7 +745,7 @@ export function ReceiptScannerForm({
                   <input
                     type="text"
                     maxLength={80}
-                    placeholder="Add missing item..."
+                    placeholder={t.scanner.addMissingPlaceholder}
                     value={newItemName}
                     onChange={(e) => setNewItemName(e.target.value)}
                     className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-[#F7F6F2] px-2.5 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
@@ -758,14 +764,14 @@ export function ReceiptScannerForm({
                     type="submit"
                     className="min-h-[38px] rounded-lg bg-[#141416] px-3 text-[12px] font-semibold text-white"
                   >
-                    Add
+                    {t.scanner.addBtn}
                   </button>
                 </form>
               )}
 
               <div className="mt-3 space-y-1.5 border-t border-dashed border-black/[0.14] pt-3.5 text-[13px] text-[#6B6860]">
                 <div className="flex justify-between tabular-nums">
-                  <span>Subtotal</span>
+                  <span>{t.scanner.subtotal}</span>
                   <NumberFlow
                     value={scanned.receipt.subtotalCents / 100}
                     format={CURRENCY_FORMAT}
@@ -773,7 +779,7 @@ export function ReceiptScannerForm({
                 </div>
                 {scanned.receipt.discountCents > 0 && (
                   <div className="flex justify-between tabular-nums text-[#16A34A]">
-                    <span>Discount</span>
+                    <span>{t.scanner.discount}</span>
                     <span>
                       -
                       <NumberFlow
@@ -784,7 +790,7 @@ export function ReceiptScannerForm({
                   </div>
                 )}
                 <div className="flex justify-between tabular-nums">
-                  <span>Tax</span>
+                  <span>{t.scanner.tax}</span>
                   <NumberFlow
                     value={scanned.receipt.taxCents / 100}
                     format={CURRENCY_FORMAT}
@@ -794,8 +800,8 @@ export function ReceiptScannerForm({
                   <div className="flex justify-between tabular-nums">
                     <span>
                       {scanned.receipt.hasAutoGratuity
-                        ? `Automatic gratuities (${reviewAutoGratPct}%)`
-                        : "Service & Fees"}
+                        ? t.scanner.autoGratLine(reviewAutoGratPct)
+                        : t.scanner.serviceFees}
                     </span>
                     <NumberFlow
                       value={scanned.receipt.surchargeCents / 100}
@@ -806,8 +812,8 @@ export function ReceiptScannerForm({
                 <div className="flex justify-between tabular-nums">
                   <span>
                     {scanned.receipt.hasAutoGratuity
-                      ? `Extra Tip (${tipPercent}%)`
-                      : `Tip (${tipPercent}%)`}
+                      ? t.scanner.extraTipLine(tipPercent)
+                      : t.scanner.tipLine(tipPercent)}
                   </span>
                   <NumberFlow
                     value={reviewTipCents / 100}
@@ -816,7 +822,7 @@ export function ReceiptScannerForm({
                 </div>
                 <Separator className="my-1.5 bg-black/[0.08]" />
                 <div className="flex justify-between text-[15px] font-bold tabular-nums text-[#141416]">
-                  <span>Estimated Total</span>
+                  <span>{t.scanner.estimatedTotal}</span>
                   <NumberFlow
                     value={reviewGrandTotalCents / 100}
                     format={CURRENCY_FORMAT}
@@ -831,11 +837,11 @@ export function ReceiptScannerForm({
             {/* Tip Selector (Uber-style Title + Tier 1 Grounded Control Group) */}
             <div className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
-                <h2 className="section-title">Default table tip</h2>
+                <h2 className="section-title">{t.scanner.defaultTipTitle}</h2>
                 <span className="text-[12px] font-medium text-[#6B6860]">
                   {scanned.receipt.hasAutoGratuity
-                    ? "0% recommended"
-                    : "20% standard"}
+                    ? t.scanner.tipZeroRec
+                    : t.scanner.tipStandard}
                 </span>
               </div>
               <section className="elev-1 rounded-2xl p-4">
@@ -869,7 +875,7 @@ export function ReceiptScannerForm({
               }}
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] active:scale-[0.98] transition-transform duration-150"
             >
-              <span>Confirm Tip &amp; Add Diners</span>
+              <span>{t.scanner.confirmTipCta}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
 
@@ -879,7 +885,7 @@ export function ReceiptScannerForm({
               className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Retake Photo</span>
+              <span>{t.scanner.retakePhoto}</span>
             </button>
           </motion.div>
         )}
@@ -896,9 +902,9 @@ export function ReceiptScannerForm({
             {/* Grouped Card 1: THE CREW (Uber-style Section Title + Tier 2 Raised Card) */}
             <div className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
-                <h2 className="section-title">Who&apos;s at the table</h2>
+                <h2 className="section-title">{t.scanner.whosAtTableTitle}</h2>
                 <span className="text-[12px] font-medium text-[#6B6860]">
-                  {selectedCrew.length} present
+                  {t.scanner.presentCount(selectedCrew.length)}
                 </span>
               </div>
 
@@ -906,7 +912,7 @@ export function ReceiptScannerForm({
                 {/* SELECT GROUP */}
                 <section>
                   <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                    SELECT GROUP
+                    {t.scanner.selectGroupLabel}
                   </span>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {groups.map((group) => {
@@ -934,16 +940,16 @@ export function ReceiptScannerForm({
                       className="flex min-h-[38px] items-center gap-1 rounded-full bg-[#F7F6F2] px-3.5 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                      New Group
+                      {t.scanner.newGroupBtn}
                     </button>
                   </div>
                   {groups.length === 0 && !showNewGroup && (
                     <p className="mt-2 text-[13px] text-[#6B6860]">
-                      No groups yet. Tap{" "}
+                      {t.scanner.noGroupsHintPrefix}{" "}
                       <span className="font-semibold text-[#141416]">
-                        + New Group
+                        + {t.scanner.newGroupBtn}
                       </span>{" "}
-                      to create one.
+                      {t.scanner.noGroupsHintSuffix}
                     </p>
                   )}
 
@@ -959,7 +965,7 @@ export function ReceiptScannerForm({
                         <input
                           type="text"
                           maxLength={28}
-                          placeholder="Group name (e.g. Supper Club)..."
+                          placeholder={t.scanner.groupNamePlaceholder}
                           value={newGroupName}
                           onChange={(e) => setNewGroupName(e.target.value)}
                           className="min-h-[44px] flex-1 rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.1] placeholder:text-[#9C988F] focus:bg-white focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
@@ -969,7 +975,7 @@ export function ReceiptScannerForm({
                           disabled={savingGroup}
                           className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                         >
-                          {savingGroup ? "Saving..." : "Add"}
+                          {savingGroup ? t.common.saving : t.scanner.addBtn}
                         </button>
                       </motion.form>
                     )}
@@ -980,7 +986,7 @@ export function ReceiptScannerForm({
                 <section className="border-t border-black/[0.07] pt-3.5">
                   <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                      WHO&apos;S HERE TONIGHT? ({selectedCrew.length} PRESENT)
+                      {t.scanner.whosHereLabel(selectedCrew.length)}
                     </span>
                   </div>
 
@@ -1049,7 +1055,7 @@ export function ReceiptScannerForm({
                         <Plus className="h-4 w-4" />
                       </span>
                       <span className="text-[12px] font-medium text-[#6B6860]">
-                        Add
+                        {t.scanner.addFriendShort}
                       </span>
                     </button>
                   </div>
@@ -1066,7 +1072,7 @@ export function ReceiptScannerForm({
                         <input
                           type="text"
                           maxLength={24}
-                          placeholder="Friend's first name..."
+                          placeholder={t.scanner.friendNamePlaceholder}
                           value={newFriendName}
                           onChange={(e) => setNewFriendName(e.target.value)}
                           className="min-h-[44px] flex-1 rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.1] placeholder:text-[#9C988F] focus:bg-white focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
@@ -1076,7 +1082,7 @@ export function ReceiptScannerForm({
                           disabled={savingFriend}
                           className="min-h-[44px] rounded-xl bg-[#141416] px-4 text-[13px] font-semibold text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                         >
-                          {savingFriend ? "Saving..." : "Tag"}
+                          {savingFriend ? t.common.saving : t.scanner.tagBtn}
                         </button>
                       </motion.form>
                     )}
@@ -1090,7 +1096,7 @@ export function ReceiptScannerForm({
             {/* Grouped Card 2: SPLIT & ROAST SETTINGS (Uber-style Section Title + Tier 2 Raised Card) */}
             <div className="flex flex-col gap-2.5">
               <div className="px-0.5">
-                <h2 className="section-title">Split &amp; roast style</h2>
+                <h2 className="section-title">{t.scanner.splitRoastTitle}</h2>
               </div>
 
               <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
@@ -1099,7 +1105,7 @@ export function ReceiptScannerForm({
                   <div className="surface-recessed flex items-center justify-between rounded-xl px-3.5 py-2.5">
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                        CHOSEN TIP
+                        {t.scanner.chosenTipLabel}
                       </span>
                       <span className="text-sm font-bold tabular-nums text-[#141416]">
                         {tipPercent}% (
@@ -1116,7 +1122,7 @@ export function ReceiptScannerForm({
                       onClick={() => setEditingTip((v) => !v)}
                       className="min-h-[30px] rounded-lg bg-white px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
                     >
-                      {editingTip ? "Done" : "Update"}
+                      {editingTip ? t.common.done : t.scanner.updateBtn}
                     </button>
                   </div>
 
@@ -1156,13 +1162,13 @@ export function ReceiptScannerForm({
                 {/* SPLIT MODE */}
                 <section className="border-t border-black/[0.07] pt-3.5">
                   <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                    SPLIT MODE
+                    {t.scanner.splitModeLabel}
                   </span>
                   <div className="surface-recessed mt-2 grid grid-cols-2 rounded-full p-1">
                     {(
                       [
-                        { id: "itemized", label: "Itemized" },
-                        { id: "even", label: "Split Evenly" },
+                        { id: "itemized", label: t.scanner.itemized },
+                        { id: "even", label: t.scanner.splitEvenly },
                       ] as const
                     ).map((option) => {
                       const isActive = splitMode === option.id;
@@ -1196,10 +1202,56 @@ export function ReceiptScannerForm({
                   </div>
                 </section>
 
+                {/* ROAST LANGUAGE (English | Español) */}
+                <section className="border-t border-black/[0.07] pt-3.5">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                    {t.scanner.roastLangLabel}
+                  </span>
+                  <div className="surface-recessed mt-2 grid grid-cols-2 rounded-full p-1">
+                    {(
+                      [
+                        { id: "en", label: "English" },
+                        { id: "es", label: "Español" },
+                      ] as const
+                    ).map((option) => {
+                      const isActive = roastLocale === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          disabled={isLaunching}
+                          onClick={() => {
+                            setRoastLocaleTouched(true);
+                            setRoastLocale(option.id);
+                          }}
+                          className="relative z-10 flex min-h-[40px] items-center justify-center rounded-full px-3 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]"
+                        >
+                          {isActive && (
+                            <motion.span
+                              layoutId="roast-locale-pill"
+                              transition={{
+                                type: "spring",
+                                stiffness: 420,
+                                damping: 32,
+                              }}
+                              className="absolute inset-0 -z-10 rounded-full bg-[#141416] shadow-xs"
+                            />
+                          )}
+                          <span
+                            className={isActive ? "text-white" : "text-[#141416]"}
+                          >
+                            {option.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
                 {/* SMACK SLIDER */}
                 <section className="border-t border-black/[0.07] pt-3.5">
                   <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                    SMACK SLIDER
+                    {t.scanner.smackSliderLabel}
                   </span>
 
                   <div className="mt-3 px-2">
@@ -1213,13 +1265,13 @@ export function ReceiptScannerForm({
                         const next = Array.isArray(val) ? val[0] : val;
                         if (typeof next === "number") setSmackLevel(next);
                       }}
-                      aria-label="Smack Slider level"
+                      aria-label={t.scanner.smackSliderLabel}
                       className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#FF4D2E] [&_[data-slot=slider-thumb]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#FF4D2E]/20"
                     />
                   </div>
 
                   <div className="mt-2 grid grid-cols-4 gap-1">
-                    {SMACK_LEVELS.map((item) => {
+                    {t.scanner.smackLevels.map((item) => {
                       const isSelected = smackLevel === item.level;
                       return (
                         <button
@@ -1278,15 +1330,15 @@ export function ReceiptScannerForm({
                   <Flame className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
                   <div>
                     <p className="text-[13px] font-bold">
-                      Spice Up This Tab
+                      {t.scanner.spiceUpTitle}
                     </p>
                     <p className="text-[11px] text-[#F7F6F2]/70">
-                      Unlock AI Voice Roast ($3.99) or Text Personas ($1.99)
+                      {t.scanner.spiceUpSub}
                     </p>
                   </div>
                 </div>
                 <span className="rounded-full bg-[#FF4D2E] px-2.5 py-1 text-[11px] font-bold text-white">
-                  Upgrade
+                  {t.scanner.upgradePill}
                 </span>
               </button>
             ) : (
@@ -1296,11 +1348,12 @@ export function ReceiptScannerForm({
                   <div>
                     <p className="text-[13px] font-bold">
                       {tableTier === "audio_upgrade"
-                        ? "Unhinged Audio + Text Unlocked"
-                        : "Unhinged Text Roast Unlocked"}
+                        ? t.scanner.audioUnlocked
+                        : t.scanner.textUnlocked}
                     </p>
                     <p className="text-[11px] text-[#F7F6F2]/70">
-                      Persona: {getPersonaMetaById(selectedPersonaId).name}
+                      {t.scanner.personaPrefix}:{" "}
+                      {getPersonaMetaById(selectedPersonaId, roastLocale).name}
                     </p>
                   </div>
                 </div>
@@ -1318,11 +1371,11 @@ export function ReceiptScannerForm({
               {isLaunching ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  <span>Launching Table...</span>
+                  <span>{t.scanner.launchingBtn}</span>
                 </>
               ) : (
                 <>
-                  <span>Launch Split</span>
+                  <span>{t.scanner.launchSplitBtn}</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </>
               )}
@@ -1335,7 +1388,7 @@ export function ReceiptScannerForm({
               className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] disabled:opacity-50 transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Back to Tip &amp; Items</span>
+              <span>{t.scanner.backToTipItems}</span>
             </button>
           </motion.div>
         )}
@@ -1349,9 +1402,12 @@ export function ReceiptScannerForm({
           hostName={hostDisplayName}
           currentTier={tableTier}
           initialPersonaId={selectedPersonaId}
-          onUpgraded={({ tier, personaId }) => {
+          initialRoastLocale={roastLocale}
+          onUpgraded={({ tier, personaId, locale: upgradedLocale }) => {
             setTableTier(tier);
             setSelectedPersonaId(personaId);
+            setRoastLocaleTouched(true);
+            setRoastLocale(upgradedLocale);
             setSmackLevel(4);
           }}
         />

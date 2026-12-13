@@ -13,6 +13,8 @@ import {
 import { scanReceiptImage, generateTableRoast } from "@/lib/receipt-ocr";
 import { uploadReceiptImage } from "@/lib/s3";
 import { getSession } from "@/lib/auth";
+import { normalizeLocale } from "@/lib/i18n";
+import { resolveServerLocale } from "@/lib/i18n-server";
 import type { SplitMode } from "@/lib/split-math";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -79,6 +81,12 @@ export async function POST(req: NextRequest) {
         ? Number(groupIdRaw)
         : null;
 
+    const localeRaw = formData.get("locale");
+    const locale =
+      typeof localeRaw === "string" && localeRaw.trim()
+        ? normalizeLocale(localeRaw)
+        : await resolveServerLocale();
+
     // Process image in-memory via OCR and upload to S3 (if configured)
     const arrayBuffer = await file.arrayBuffer();
     const imageBuffer = Buffer.from(arrayBuffer);
@@ -104,9 +112,13 @@ export async function POST(req: NextRequest) {
         subtotalCents: scanned.subtotalCents,
         splitMode,
         smackLevel,
+        locale,
       });
     } catch {
-      tableRoast = `Welcome to ${scanned.restaurantName}. Time to see who suddenly develops amnesia about that last round.`;
+      tableRoast =
+        locale === "es"
+          ? `Bienvenidos a ${scanned.restaurantName}. A ver a quién le da amnesia de repente con la última ronda.`
+          : `Welcome to ${scanned.restaurantName}. Time to see who suddenly develops amnesia about that last round.`;
     }
 
     const { session } = await getSession();
@@ -157,6 +169,7 @@ export async function POST(req: NextRequest) {
           splitMode,
           smackLevel,
           status: "open",
+          locale,
           imageKey,
           cuisine: scanned.cuisine,
           hasAlcohol: scanned.hasAlcohol,

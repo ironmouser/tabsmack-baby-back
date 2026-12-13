@@ -45,6 +45,12 @@ export async function POST(req: NextRequest) {
   const tier = paymentIntent.metadata?.tier;
   const personaId = paymentIntent.metadata?.personaId || "east_coast";
   const hostName = paymentIntent.metadata?.hostName || "Host";
+  const metaLocale =
+    paymentIntent.metadata?.locale === "es"
+      ? "es"
+      : paymentIntent.metadata?.locale === "en"
+        ? "en"
+        : undefined;
 
   if (
     !Number.isInteger(receiptId) ||
@@ -63,9 +69,12 @@ export async function POST(req: NextRequest) {
     .set({
       tier,
       selectedPersona: personaId,
+      ...(metaLocale ? { locale: metaLocale } : {}),
       stripePaymentIntentId: paymentIntent.id,
       upgradedByName: hostName,
       smackLevel: 4,
+      roastScript: null,
+      roastAudioUrl: null,
     })
     .where(eq(receipts.id, receiptId));
 
@@ -76,6 +85,7 @@ export async function POST(req: NextRequest) {
     slug,
     tier,
     personaId,
+    locale: metaLocale,
     upgradedByName: hostName,
   });
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Car, CreditCard, Utensils } from "lucide-react";
 import { toast } from "sonner";
+import { useLocale } from "@/components/LocaleProvider";
 import type { ContextualOffer } from "@/config/offers";
 
 interface PostSettlementCardProps {
@@ -14,6 +15,8 @@ export function PostSettlementCard({
   receiptId,
   offer,
 }: PostSettlementCardProps) {
+  const { t } = useLocale();
+
   function trackClick() {
     void fetch("/api/analytics/affiliate-click", {
       method: "POST",
@@ -35,7 +38,7 @@ export function PostSettlementCard({
   return (
     <section className="surface-recessed relative rounded-2xl p-4">
       <span className="absolute top-3 right-3 rounded-full bg-white/85 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6B6860] ring-1 ring-black/[0.06]">
-        Partner Offer
+        {t.common.partnerOffer}
       </span>
 
       <div className="flex items-start gap-3 pr-24">
@@ -69,7 +72,7 @@ export function PostSettlementCard({
             type="button"
             onClick={() => {
               trackClick();
-              toast("Partner offer link coming soon");
+              toast(t.common.partnerComingSoon);
             }}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-white px-4 text-[12px] font-bold text-[#6B6860] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
           >
@@ -82,7 +85,7 @@ export function PostSettlementCard({
           href="/privacy#affiliate-disclosure"
           className="text-[11px] font-medium text-[#9C988F] underline-offset-2 hover:text-[#6B6860] hover:underline"
         >
-          Sponsored • Disclosure
+          {t.common.sponsoredDisclosure}
         </Link>
       </div>
     </section>

@@ -10,6 +10,7 @@ import {
 } from "@/db/schema";
 import { generateCashRoast } from "@/lib/receipt-ocr";
 import { resolveRequestUserId } from "@/lib/auth";
+import { normalizeLocale } from "@/lib/i18n";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const UpdatePaymentSchema = z.object({
@@ -119,6 +120,7 @@ export async function POST(
       dinerName: diner.firstName,
       cashPaymentCount: updatedCashCount,
       smackLevel: receipt.smackLevel,
+      locale: normalizeLocale(receipt.locale),
     });
 
     await db.insert(banterEvents).values({

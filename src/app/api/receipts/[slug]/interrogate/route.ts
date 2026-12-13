@@ -29,6 +29,7 @@ export async function POST(
   const interrogation = await generateUnclaimedInterrogation({
     unclaimedItems,
     smackLevel: state.receipt.smackLevel,
+    locale: state.receipt.locale,
   });
 
   const [event] = await db

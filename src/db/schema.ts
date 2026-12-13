@@ -147,6 +147,7 @@ export const receipts = pgTable("receipts", {
   splitMode: splitModeEnum("split_mode").default("itemized").notNull(),
   smackLevel: integer("smack_level").default(2).notNull(),
   status: receiptStatusEnum("status").default("open").notNull(),
+  locale: text("locale").default("en").notNull(),
   imageKey: text("image_key"),
   // Contextual Ad Routing tags (extracted during OCR)
   cuisine: text("cuisine"),

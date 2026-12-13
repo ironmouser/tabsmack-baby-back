@@ -68,8 +68,14 @@ export async function POST(
     await tx.insert(banterEvents).values({
       receiptId: state.receipt.id,
       type: "collections_notice",
-      authorName: "TabSmack Collections",
-      content: `Petty Collections Reminder sent to ${diner.firstName} for ${owedFormatted}. Clock is ticking.`,
+      authorName:
+        state.receipt.locale === "es"
+          ? "Cobranza TabSmack"
+          : "TabSmack Collections",
+      content:
+        state.receipt.locale === "es"
+          ? `Recordatorio de cobro enviado a ${diner.firstName} por ${owedFormatted}. El reloj corre.`
+          : `Petty Collections Reminder sent to ${diner.firstName} for ${owedFormatted}. Clock is ticking.`,
     });
   });
 

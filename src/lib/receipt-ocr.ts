@@ -154,12 +154,31 @@ const SMACK_LEVEL_TONES: Record<number, string> = {
   4: "Level 4: Unhinged (Theatrical Absurdity, Mo'Nique / Soap-Opera energy): Wildly fabricated conspiracy theories about why someone ordered that item or paid in cash.",
 };
 
+const SMACK_LEVEL_TONES_ES: Record<number, string> = {
+  1: "Nivel 1: Suave (Carrilla ligera y observacional): Desconcierto divertido, bromas amigables aptas para toda la familia.",
+  2: "Nivel 2: Picante (Energía de chat grupal entre amigos): Balconeo directo, reacciones dramáticas y señalar lo obvio en la mesa.",
+  3: "Nivel 3: Sin Piedad (Stand-up cínico y sin filtro): Seco, exasperado, brutalmente honesto sobre la mala etiqueta en la mesa y entradas carísimas.",
+  4: "Nivel 4: Desquiciado (Absurdo teatral de telenovela): Teorías conspirativas exageradas e hilarantes sobre por qué alguien pidió eso o pagó en efectivo.",
+};
+
 const COMEDY_SYSTEM_PROMPT = `You are the TabSmack table comedian.
 Core Philosophy (Benign Violation): Roasts must feel like close friends teasing each other at a dinner table: exaggerated, observational, and zero real-world sting. Never attack body weight, medical/dietary restrictions, race, religion, gender, or genuine financial hardship. Target choices on the receipt (expensive steaks, $22 cocktails, truffle fries, paying in cash, slow payback, unclaimed shots).
 Output Format: Return plain text only (no markdown headers, no quotation marks wrapping the response, no hashtags).`;
 
-function getToneDescription(smackLevel: number): string {
-  return SMACK_LEVEL_TONES[smackLevel] ?? SMACK_LEVEL_TONES[2];
+const COMEDY_SYSTEM_PROMPT_ES = `Eres el comediante oficial de la mesa en TabSmack.
+Filosofía (Carrilla entre amigos): Los roasts deben sonar como amigos cercanos bromeando en la sobremesa: exagerados, observacionales, en español natural e idiomático (jamás traducido literal del inglés) y sin herir de verdad. Nunca ataques peso corporal, restricciones médicas, raza, religión, género ni problemas económicos reales. Ataca las decisiones de la cuenta (cortes caros, cocteles de $22, pagar en efectivo, tardarse en pagar, shots sin dueño).
+Formato: Devuelve únicamente texto plano en español (sin encabezados markdown, sin comillas envolviendo la respuesta, sin hashtags).`;
+
+function getToneDescription(
+  smackLevel: number,
+  locale: "en" | "es" = "en"
+): string {
+  const map = locale === "es" ? SMACK_LEVEL_TONES_ES : SMACK_LEVEL_TONES;
+  return map[smackLevel] ?? map[2];
+}
+
+function getComedySystemPrompt(locale: "en" | "es" = "en"): string {
+  return locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT;
 }
 
 export async function generateTableRoast(params: {
@@ -168,7 +187,9 @@ export async function generateTableRoast(params: {
   subtotalCents: number;
   splitMode: SplitMode;
   smackLevel: number;
+  locale?: "en" | "es";
 }): Promise<string> {
+  const locale = params.locale === "es" ? "es" : "en";
   const sortedItems = [...params.items].sort(
     (a, b) => b.priceCents - a.priceCents
   );
@@ -177,113 +198,148 @@ export async function generateTableRoast(params: {
     .map((i) => `${i.name} ($${(i.priceCents / 100).toFixed(2)})`)
     .join(", ");
 
-  const completion = await callOpenRouter({
-    model: getRoastModel(),
-    temperature: 0.9,
-    max_tokens: 120,
-    messages: [
-      { role: "system", content: COMEDY_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: `Tone: ${getToneDescription(params.smackLevel)}
+  const userPrompt =
+    locale === "es"
+      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
+Restaurante: ${params.restaurantName}
+Subtotal: $${(params.subtotalCents / 100).toFixed(2)}
+Modo de división: ${params.splitMode}
+Platillos principales: ${topItems || "varios platillos"}
+
+Escribe UN roast inicial para la mesa en español (1-2 oraciones, máximo 35 palabras). Balconea el platillo o gasto más llamativo${params.splitMode === "even" ? " y búrlate de que la mesa está subsidiando los platillos más caros al dividir en partes iguales" : ""}.`
+      : `Tone: ${getToneDescription(params.smackLevel, "en")}
 Restaurant: ${params.restaurantName}
 Subtotal: $${(params.subtotalCents / 100).toFixed(2)}
 Split Mode: ${params.splitMode}
 Top items: ${topItems || "various items"}
 
-Write ONE Main Table Roast (1-2 sentences, max 35 words). Call out the biggest outlier item${params.splitMode === "even" ? " and roast the table for subsidizing the highest-ticket items with an even split" : ""}.`,
-      },
+Write ONE Main Table Roast (1-2 sentences, max 35 words). Call out the biggest outlier item${params.splitMode === "even" ? " and roast the table for subsidizing the highest-ticket items with an even split" : ""}.`;
+
+  const completion = await callOpenRouter({
+    model: getRoastModel(),
+    temperature: 0.9,
+    max_tokens: 130,
+    messages: [
+      { role: "system", content: getComedySystemPrompt(locale) },
+      { role: "user", content: userPrompt },
     ],
   });
 
   const text = (completion.choices[0]?.message?.content ?? "").trim();
   if (text) return text;
 
-  return `Somebody ordered ${sortedItems[0]?.name ?? "half the menu"} at ${params.restaurantName} like they forgot the check was coming.`;
+  return locale === "es"
+    ? `Alguien pidió ${sortedItems[0]?.name ?? "medio menú"} en ${params.restaurantName} como si la cuenta fuera a pagarse sola.`
+    : `Somebody ordered ${sortedItems[0]?.name ?? "half the menu"} at ${params.restaurantName} like they forgot the check was coming.`;
 }
 
 export async function generateCashRoast(params: {
   dinerName: string;
   cashPaymentCount: number;
   smackLevel: number;
+  locale?: "en" | "es";
 }): Promise<string> {
-  const completion = await callOpenRouter({
-    model: getRoastModel(),
-    temperature: 0.9,
-    max_tokens: 100,
-    messages: [
-      { role: "system", content: COMEDY_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: `Tone: ${getToneDescription(params.smackLevel)}
+  const locale = params.locale === "es" ? "es" : "en";
+  const userPrompt =
+    locale === "es"
+      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
+Comensal: ${params.dinerName}
+Pagos previos en efectivo en este grupo: ${params.cashPaymentCount}
+
+Escribe UN roast en español porque quiere pagar en efectivo (1-2 oraciones, máximo 30 palabras).${params.cashPaymentCount > 1 ? " Sube el nivel porque ya es costumbre suya pagar siempre en efectivo." : ""}`
+      : `Tone: ${getToneDescription(params.smackLevel, "en")}
 Diner: ${params.dinerName}
 Prior cash payments in this group: ${params.cashPaymentCount}
 
-Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaymentCount > 1 ? " Escalate with Group Lore because they keep paying cash." : ""}`,
-      },
+Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaymentCount > 1 ? " Escalate with Group Lore because they keep paying cash." : ""}`;
+
+  const completion = await callOpenRouter({
+    model: getRoastModel(),
+    temperature: 0.9,
+    max_tokens: 110,
+    messages: [
+      { role: "system", content: getComedySystemPrompt(locale) },
+      { role: "user", content: userPrompt },
     ],
   });
 
   const text = (completion.choices[0]?.message?.content ?? "").trim();
-  return (
-    text ||
-    `${params.dinerName} is paying cash again like they're trying to stay off the grid for a $16 appetizer.`
-  );
+  if (text) return text;
+  return locale === "es"
+    ? `${params.dinerName} pagando en efectivo otra vez, como si estuviera huyendo del fisco por unos nachos.`
+    : `${params.dinerName} is paying cash again like they're trying to stay off the grid for a $16 appetizer.`;
 }
 
 export async function generateUnclaimedInterrogation(params: {
   unclaimedItems: Array<{ name: string; priceCents: number }>;
   smackLevel: number;
+  locale?: "en" | "es";
 }): Promise<string> {
+  const locale = params.locale === "es" ? "es" : "en";
   const summary = params.unclaimedItems
     .slice(0, 4)
     .map((i) => `${i.name} ($${(i.priceCents / 100).toFixed(2)})`)
     .join(", ");
 
+  const userPrompt =
+    locale === "es"
+      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
+Platillos sin reclamar: ${summary}
+
+Escribe UN interrogatorio cómico en español por los platillos sin dueño (1-2 oraciones, máximo 30 palabras). NUNCA amenaces con dividirlos entre todos. Usa pura presión social.`
+      : `Tone: ${getToneDescription(params.smackLevel, "en")}
+Unclaimed items: ${summary}
+
+Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER threaten an automatic even split. Use pure social pressure.`;
+
   const completion = await callOpenRouter({
     model: getRoastModel(),
     temperature: 0.9,
-    max_tokens: 100,
+    max_tokens: 110,
     messages: [
-      { role: "system", content: COMEDY_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: `Tone: ${getToneDescription(params.smackLevel)}
-Unclaimed items: ${summary}
-
-Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER threaten an automatic even split. Use pure social pressure.`,
-      },
+      { role: "system", content: getComedySystemPrompt(locale) },
+      { role: "user", content: userPrompt },
     ],
   });
 
   const text = (completion.choices[0]?.message?.content ?? "").trim();
-  return (
-    text ||
-    `We still have ${summary} sitting unclaimed on the tab. Pretty sure the napkins didn't order it.`
-  );
+  if (text) return text;
+  return locale === "es"
+    ? `Sigue ${summary} sin dueño en la cuenta. Estoy bastante seguro de que las servilletas no lo pidieron.`
+    : `We still have ${summary} sitting unclaimed on the tab. Pretty sure the napkins didn't order it.`;
 }
 
 export async function generateClapBackMicDrop(params: {
   dinerName: string;
   defenseText: string;
   smackLevel: number;
+  locale?: "en" | "es";
 }): Promise<string> {
+  const locale = params.locale === "es" ? "es" : "en";
+  const userPrompt =
+    locale === "es"
+      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
+${params.dinerName} se defendió diciendo: "${params.defenseText.slice(0, 140)}"
+
+Escribe UN remate final estilo Mic-Drop en español. REGLA ESTRICTA: Menos de 15 palabras. Cierra con broche de oro.`
+      : `Tone: ${getToneDescription(params.smackLevel, "en")}
+${params.dinerName} clapped back: "${params.defenseText.slice(0, 140)}"
+
+Write ONE 1-Turn Clap Back Mic-Drop closer. STRICT RULE: Under 15 words. Land the laugh and end the round.`;
+
   const completion = await callOpenRouter({
     model: getRoastModel(),
     temperature: 0.9,
-    max_tokens: 60,
+    max_tokens: 70,
     messages: [
-      { role: "system", content: COMEDY_SYSTEM_PROMPT },
-      {
-        role: "user",
-        content: `Tone: ${getToneDescription(params.smackLevel)}
-${params.dinerName} clapped back: "${params.defenseText.slice(0, 140)}"
-
-Write ONE 1-Turn Clap Back Mic-Drop closer. STRICT RULE: Under 15 words. Land the laugh and end the round.`,
-      },
+      { role: "system", content: getComedySystemPrompt(locale) },
+      { role: "user", content: userPrompt },
     ],
   });
 
   const text = (completion.choices[0]?.message?.content ?? "").trim();
-  return text || `Bold defense, ${params.dinerName}, still doesn't explain the receipt.`;
+  if (text) return text;
+  return locale === "es"
+    ? `Buen intento, ${params.dinerName}, pero el ticket no miente.`
+    : `Bold defense, ${params.dinerName}, still doesn't explain the receipt.`;
 }

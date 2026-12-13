@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { resolveRequestUserId } from "@/lib/auth";
+import { resolveServerLocale } from "@/lib/i18n-server";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { TableSplitView } from "@/components/TableSplitView";
 
@@ -19,9 +20,10 @@ export default async function ReceiptPage({
   }>;
 }) {
   const { slug } = await params;
+  const viewerLocale = await resolveServerLocale();
   const [resolvedSearch, state, callerUserId] = await Promise.all([
     searchParams,
-    getReceiptStateBySlug(slug),
+    getReceiptStateBySlug(slug, viewerLocale),
     resolveRequestUserId(),
   ]);
 

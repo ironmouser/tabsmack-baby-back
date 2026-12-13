@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { Loader2, Wallet } from "lucide-react";
 import { toast } from "sonner";
+import { useLocale } from "@/components/LocaleProvider";
 import {
   Drawer,
   DrawerContent,
@@ -34,6 +35,7 @@ export function PaymentHandlesDrawer({
   const [cashapp, setCashapp] = useState(initialHandles.cashappHandle ?? "");
   const [zelle, setZelle] = useState(initialHandles.zelleContact ?? "");
   const [saving, setSaving] = useState(false);
+  const { t } = useLocale();
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -50,15 +52,15 @@ export function PaymentHandlesDrawer({
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Could not save payout handles");
+        throw new Error(err.error || t.handles.saveFailedToast);
       }
       const saved: PaymentHandlesValue = await res.json();
-      toast.success("Payout handles saved!");
+      toast.success(t.handles.savedToast);
       onSaved?.(saved);
       onOpenChange(false);
     } catch (err) {
       toast.error(
-        err instanceof Error ? err.message : "Failed to save payout handles"
+        err instanceof Error ? err.message : t.handles.saveFailedToast
       );
     } finally {
       setSaving(false);
@@ -71,17 +73,17 @@ export function PaymentHandlesDrawer({
         <DrawerHeader>
           <DrawerTitle className="flex items-center justify-center gap-2 text-base font-extrabold tracking-tight text-[#141416]">
             <Wallet className="h-4 w-4 text-[#FF4D2E]" />
-            YOUR PAYOUT HANDLES
+            {t.handles.drawerTitle}
           </DrawerTitle>
           <DrawerDescription className="text-[13px] text-[#6B6860]">
-            Diners tap Venmo, Cash App, or Zelle to pay you directly.
+            {t.handles.drawerDesc}
           </DrawerDescription>
         </DrawerHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 px-4 pb-6">
           <label className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-              Venmo Username
+              {t.handles.venmoLabel}
             </span>
             <input
               type="text"
@@ -95,7 +97,7 @@ export function PaymentHandlesDrawer({
 
           <label className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-              Cash App $Cashtag
+              {t.handles.cashappLabel}
             </span>
             <input
               type="text"
@@ -109,12 +111,12 @@ export function PaymentHandlesDrawer({
 
           <label className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-              Zelle Phone or Email
+              {t.handles.zelleLabel}
             </span>
             <input
               type="text"
               maxLength={80}
-              placeholder="you@example.com or 555-123-4567"
+              placeholder={t.handles.zellePlaceholder}
               value={zelle}
               onChange={(e) => setZelle(e.target.value)}
               className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3.5 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
@@ -127,7 +129,7 @@ export function PaymentHandlesDrawer({
             className="mt-1 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] text-sm font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform duration-150"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{saving ? "Saving..." : "Save Payout Handles"}</span>
+            <span>{saving ? t.common.saving : t.handles.saveBtn}</span>
           </button>
         </form>
       </DrawerContent>

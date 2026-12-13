@@ -9,8 +9,18 @@ import {
   useElements,
   useStripe,
 } from "@stripe/react-stripe-js";
-import { Check, Flame, Loader2, Play, Sparkles, Square, Volume2 } from "lucide-react";
+import {
+  Check,
+  Flame,
+  Globe,
+  Loader2,
+  Play,
+  Sparkles,
+  Square,
+  Volume2,
+} from "lucide-react";
 import { toast } from "sonner";
+import { useLocale } from "@/components/LocaleProvider";
 import {
   Drawer,
   DrawerContent,
@@ -18,7 +28,8 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { ROAST_PERSONAS, type TableTier } from "@/lib/personas";
+import type { AppLocale } from "@/lib/i18n";
+import { getPersonasForLocale, type TableTier } from "@/lib/personas";
 
 const publishableKey =
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || "";
@@ -31,7 +42,12 @@ interface TableUpgradeDrawerProps {
   hostName: string;
   currentTier: TableTier;
   initialPersonaId?: string;
-  onUpgraded: (result: { tier: "text_upgrade" | "audio_upgrade"; personaId: string }) => void | Promise<void>;
+  initialRoastLocale?: AppLocale;
+  onUpgraded: (result: {
+    tier: "text_upgrade" | "audio_upgrade";
+    personaId: string;
+    locale: AppLocale;
+  }) => void | Promise<void>;
 }
 
 function StripeCheckoutForm({
@@ -45,6 +61,7 @@ function StripeCheckoutForm({
 }) {
   const stripe = useStripe();
   const elements = useElements();
+  const { t } = useLocale();
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -69,7 +86,9 @@ function StripeCheckoutForm({
       if (result.paymentIntent?.status === "succeeded") {
         await onPaymentSucceeded(result.paymentIntent.id);
       } else {
-        setErrorMsg("Payment is still processing. Please check back in a moment.");
+        setErrorMsg(
+          "Payment is still processing. Please check back in a moment."
+        );
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Payment failed");
@@ -89,7 +108,7 @@ function StripeCheckoutForm({
       <div className="flex items-center gap-2">
         <div className="h-px flex-1 bg-black/[0.08]" />
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9C988F]">
-          or pay with card
+          {t.upgrade.orPayCard}
         </span>
         <div className="h-px flex-1 bg-black/[0.08]" />
       </div>
@@ -109,7 +128,7 @@ function StripeCheckoutForm({
           onClick={onBack}
           className="min-h-[46px] rounded-xl bg-[#F7F6F2] px-4 text-[13px] font-semibold text-[#6B6860] ring-1 ring-black/[0.08]"
         >
-          Back
+          {t.common.back}
         </button>
         <button
           type="button"
@@ -118,7 +137,11 @@ function StripeCheckoutForm({
           className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          <span>{submitting ? "Processing..." : `Pay ${amountLabel}`}</span>
+          <span>
+            {submitting
+              ? t.upgrade.processing
+              : t.upgrade.payBtn(amountLabel)}
+          </span>
         </button>
       </div>
     </div>
@@ -132,17 +155,29 @@ export function TableUpgradeDrawer({
   hostName,
   currentTier,
   initialPersonaId = "east_coast",
+  initialRoastLocale,
   onUpgraded,
 }: TableUpgradeDrawerProps) {
+  const { locale: uiLocale, t } = useLocale();
   const [selectedTier, setSelectedTier] = useState<
     "text_upgrade" | "audio_upgrade"
   >("audio_upgrade");
-  const [selectedPersona, setSelectedPersona] = useState<string>(initialPersonaId);
+  const [selectedPersona, setSelectedPersona] =
+    useState<string>(initialPersonaId);
+  const [roastLocale, setRoastLocale] = useState<AppLocale>(
+    initialRoastLocale ?? uiLocale
+  );
   const [playingPreviewId, setPlayingPreviewId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loadingIntent, setLoadingIntent] = useState(false);
 
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      setRoastLocale(initialRoastLocale ?? uiLocale);
+    }
+  }, [open, initialRoastLocale, uiLocale]);
 
   useEffect(() => {
     if (!open && previewAudioRef.current) {
@@ -155,22 +190,33 @@ export function TableUpgradeDrawer({
     }
   }, [open]);
 
-  function handleTogglePreview(personaId: string, previewUrl: string | null) {
-    if (playingPreviewId === personaId && previewAudioRef.current) {
-      previewAudioRef.current.pause();
-      previewAudioRef.current = null;
-      setPlayingPreviewId(null);
-      return;
-    }
-
+  function stopPreview() {
     if (previewAudioRef.current) {
       previewAudioRef.current.pause();
       previewAudioRef.current = null;
-      setPlayingPreviewId(null);
+    }
+    setPlayingPreviewId(null);
+  }
+
+  function handleChangeRoastLocale(next: AppLocale) {
+    stopPreview();
+    setRoastLocale(next);
+  }
+
+  function handleTogglePreview(personaId: string, previewUrl: string | null) {
+    if (playingPreviewId === personaId && previewAudioRef.current) {
+      stopPreview();
+      return;
     }
 
+    stopPreview();
+
     if (!previewUrl) {
-      toast("Persona voice preview MP3 is not configured yet.");
+      toast(
+        roastLocale === "es"
+          ? "Vista previa de voz aún no disponible."
+          : "Persona voice preview MP3 is not configured yet."
+      );
       return;
     }
 
@@ -185,13 +231,21 @@ export function TableUpgradeDrawer({
     audio.onerror = () => {
       setPlayingPreviewId(null);
       previewAudioRef.current = null;
-      toast("Could not load preview audio yet.");
+      toast(
+        roastLocale === "es"
+          ? "No se pudo cargar el audio de muestra."
+          : "Could not load preview audio yet."
+      );
     };
 
     void audio.play().catch(() => {
       setPlayingPreviewId(null);
       previewAudioRef.current = null;
-      toast("Tap again to play preview.");
+      toast(
+        roastLocale === "es"
+          ? "Toca otra vez para escuchar."
+          : "Tap again to play preview."
+      );
     });
   }
 
@@ -203,6 +257,7 @@ export function TableUpgradeDrawer({
       return;
     }
 
+    stopPreview();
     setLoadingIntent(true);
     try {
       const res = await fetch("/api/stripe/create-intent", {
@@ -212,6 +267,7 @@ export function TableUpgradeDrawer({
           slug,
           tier: selectedTier,
           personaId: selectedPersona,
+          locale: roastLocale,
           hostName,
         }),
       });
@@ -240,12 +296,17 @@ export function TableUpgradeDrawer({
       throw new Error(err.error || "Could not confirm upgrade");
     }
 
-    toast.success("Table upgraded! Generating your custom roast...");
+    toast.success(t.upgrade.upgradedToast);
     onOpenChange(false);
-    await onUpgraded({ tier: selectedTier, personaId: selectedPersona });
+    await onUpgraded({
+      tier: selectedTier,
+      personaId: selectedPersona,
+      locale: roastLocale,
+    });
   }
 
   const priceLabel = selectedTier === "audio_upgrade" ? "$3.99" : "$1.99";
+  const personas = getPersonasForLocale(roastLocale);
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
@@ -253,13 +314,13 @@ export function TableUpgradeDrawer({
         <DrawerHeader>
           <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            TABLE ROAST UPGRADE
+            {t.upgrade.eyebrow}
           </span>
           <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#141416]">
-            Spice Up This Tab
+            {t.upgrade.title}
           </DrawerTitle>
           <DrawerDescription className="text-[13px] text-[#6B6860]">
-            Unlock Unhinged comedy personas, table superlatives, and zero ads for everyone.
+            {t.upgrade.desc}
           </DrawerDescription>
         </DrawerHeader>
 
@@ -294,7 +355,7 @@ export function TableUpgradeDrawer({
                 >
                   <div>
                     <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
-                      Text Roast
+                      {t.upgrade.textRoastLabel}
                     </span>
                     <p className="mt-1 text-xl font-extrabold tabular-nums">
                       $1.99
@@ -303,11 +364,11 @@ export function TableUpgradeDrawer({
                   <ul className="mt-2.5 space-y-1 text-[11px] leading-snug opacity-85">
                     <li className="flex items-center gap-1">
                       <Check className="h-3 w-3 shrink-0" />
-                      5 Personas + Superlatives
+                      {t.upgrade.fivePersonasBullet}
                     </li>
                     <li className="flex items-center gap-1">
                       <Check className="h-3 w-3 shrink-0" />
-                      Unhinged mode + Ad-free
+                      {t.upgrade.unhingedAdFreeBullet}
                     </li>
                   </ul>
                 </button>
@@ -322,12 +383,12 @@ export function TableUpgradeDrawer({
                   }`}
                 >
                   <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#FF4D2E] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                    Best for the Table
+                    {t.upgrade.bestForTable}
                   </span>
                   <div>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider opacity-70">
                       <Volume2 className="h-3 w-3" />
-                      Audio + Text
+                      {t.upgrade.audioTextLabel}
                     </span>
                     <p className="mt-1 text-xl font-extrabold tabular-nums">
                       $3.99
@@ -336,23 +397,60 @@ export function TableUpgradeDrawer({
                   <ul className="mt-2.5 space-y-1 text-[11px] leading-snug opacity-85">
                     <li className="flex items-center gap-1">
                       <Check className="h-3 w-3 shrink-0 text-[#FF4D2E]" />
-                      40s AI Voice Roast MP3
+                      {t.upgrade.voiceMp3Bullet}
                     </li>
                     <li className="flex items-center gap-1">
                       <Check className="h-3 w-3 shrink-0 text-[#FF4D2E]" />
-                      Share MP3 + Ad-free
+                      {t.upgrade.shareAdFreeBullet}
                     </li>
                   </ul>
                 </button>
               </div>
 
-              {/* 5 Personas Selector with Free 3s Previews */}
+              {/* Roast & Voice Language Override (EN | ES) */}
+              <div className="surface-recessed flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6B6860]">
+                  <Globe className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
+                  <span>{t.upgrade.roastLanguageLabel}</span>
+                </div>
+                <div
+                  role="group"
+                  aria-label={t.upgrade.roastLanguageLabel}
+                  className="inline-flex items-center rounded-full bg-white p-0.5 ring-1 ring-black/[0.08]"
+                >
+                  {(
+                    [
+                      { code: "en", label: "English" },
+                      { code: "es", label: "Español" },
+                    ] as const
+                  ).map((opt) => {
+                    const active = roastLocale === opt.code;
+                    return (
+                      <button
+                        key={opt.code}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => handleChangeRoastLocale(opt.code)}
+                        className={`min-h-[30px] rounded-full px-3 text-[12px] font-bold transition-colors active:scale-95 ${
+                          active
+                            ? "bg-[#141416] text-white"
+                            : "text-[#6B6860] hover:text-[#141416]"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 5 Personas Selector with Free Voice Previews */}
               <div>
                 <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                  CHOOSE COMEDIAN PERSONA
+                  {t.upgrade.choosePersonaLabel}
                 </span>
                 <div className="mt-2 flex flex-col gap-2">
-                  {ROAST_PERSONAS.map((persona) => {
+                  {personas.map((persona) => {
                     const isSelected = selectedPersona === persona.id;
                     const isPlaying = playingPreviewId === persona.id;
                     return (
@@ -423,12 +521,16 @@ export function TableUpgradeDrawer({
                 {loadingIntent ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Preparing Checkout...</span>
+                    <span>{t.upgrade.processing}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
-                    <span>Unlock for {priceLabel}</span>
+                    <span>
+                      {selectedTier === "audio_upgrade"
+                        ? t.upgrade.unlockAudioCta(priceLabel)
+                        : t.upgrade.unlockTextCta(priceLabel)}
+                    </span>
                   </>
                 )}
               </button>
