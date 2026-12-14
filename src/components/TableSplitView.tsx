@@ -36,8 +36,19 @@ import { BanterTheater } from "@/components/BanterTheater";
 import { LocaleToggle, useLocale } from "@/components/LocaleProvider";
 import { MissingHandlesToast } from "@/components/MissingHandlesToast";
 import { PostSettlementCard } from "@/components/PostSettlementCard";
+import {
+  RoastPopUpToast,
+  useRoastPopUpQueue,
+} from "@/components/RoastPopUpToast";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
+import {
+  PostSettlementUpgradeCard,
+  SlimPrePaymentUpgradeBanner,
+  SmsPaymentNudgeDrawer,
+  type NudgeTarget,
+} from "@/components/UpgradePlacements";
 import { Separator } from "@/components/ui/separator";
+import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
 
@@ -88,6 +99,12 @@ export function TableSplitView({
   const [evenItemsExpanded, setEvenItemsExpanded] = useState(false);
   const [whoAreYouOpen, setWhoAreYouOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [customTipFocused, setCustomTipFocused] = useState(false);
+  const [nudgeTarget, setNudgeTarget] = useState<NudgeTarget | null>(null);
+  const pendingNudgeAfterUpgradeRef = useRef<NudgeTarget | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
+  const [headerBottomPx, setHeaderBottomPx] = useState(58);
   const [isPlayingRoast, setIsPlayingRoast] = useState(false);
   const [sharingAudio, setSharingAudio] = useState(false);
   const [generatingRoast, setGeneratingRoast] = useState(false);
@@ -157,6 +174,60 @@ export function TableSplitView({
     }
   }, [activeDiner?.firstName]);
 
+  const {
+    isUpgraded,
+    showSummaryBanner,
+    showPostSettlementCard,
+    dismissPrePayment,
+    markSawSummaryBanner,
+    markUpgraded,
+  } = useUpgradePromptState(slug, state.receipt.tier);
+
+  const openUpgradeDrawer = useCallback((forNudgeTarget: NudgeTarget | null = null) => {
+    pendingNudgeAfterUpgradeRef.current = forNudgeTarget;
+    if (forNudgeTarget) {
+      setNudgeTarget(null);
+    }
+    setUpgradeOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "claim" && showSummaryBanner) {
+      markSawSummaryBanner();
+    }
+  }, [activeTab, showSummaryBanner, markSawSummaryBanner]);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom > 0) {
+        setHeaderBottomPx(Math.round(rect.bottom));
+      }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  const popUpSuppressed =
+    upgradeOpen || customTipFocused || Boolean(nudgeTarget);
+  const roastPopup = useRoastPopUpQueue({
+    chatOpen,
+    suppressed: popUpSuppressed,
+    onOpenChat: () => setChatOpen(true),
+  });
+  const enqueueRoastsRef = useRef(roastPopup.enqueueRoasts);
+  useEffect(() => {
+    enqueueRoastsRef.current = roastPopup.enqueueRoasts;
+  }, [roastPopup.enqueueRoasts]);
+
   const refreshState = useCallback(
     async (sseType?: string) => {
       const res = await fetch(`/api/receipts/${slug}`, { cache: "no-store" });
@@ -175,16 +246,7 @@ export function TableSplitView({
         const newEvents = prevLatest
           ? next.banter.filter((b) => b.id > prevLatest.id)
           : [nextLatest];
-        const clapBackEvent = newEvents.find((b) => b.type === "clap_back");
-        if (clapBackEvent) {
-          toast(t.table.toasts.clapBackDropped(clapBackEvent.authorName));
-        } else if (nextLatest.type === "cash_roast") {
-          toast(t.table.toasts.cashRoastTriggered(nextLatest.authorName));
-        } else if (nextLatest.type === "unclaimed_interrogation") {
-          toast(t.table.toasts.interrogating);
-        } else {
-          toast(t.table.toasts.newRoast);
-        }
+        enqueueRoastsRef.current(newEvents);
       } else if (isHostView && sseType === "payment_updated") {
         const changed = next.diners.find((d) => {
           const old = prev.diners.find((p) => p.id === d.id);
@@ -476,7 +538,8 @@ export function TableSplitView({
   async function handleTriggerCollections(
     dinerId: number,
     dinerFirstName: string,
-    owedCents: number
+    owedCents: number,
+    includeRoastTeaser = false
   ) {
     setBusyAction(`collections-${dinerId}`);
     try {
@@ -490,12 +553,16 @@ export function TableSplitView({
         throw new Error(data.error || t.table.toasts.sendReminderError);
       }
       const owedFormatted = `$${(owedCents / 100).toFixed(2)}`;
-      const reminderBody = t.table.smsReminderBody(
+      const baseBody = t.table.smsReminderBody(
         dinerFirstName,
         owedFormatted,
         state.receipt.restaurantName,
         shareUrl
       );
+      const reminderBody = includeRoastTeaser
+        ? `${baseBody}${t.table.nudgeModal.smsRoastTeaser(shareUrl)}`
+        : baseBody;
+      setNudgeTarget(null);
       window.location.href = buildSmsHref(reminderBody);
       await refreshState();
     } catch (err) {
@@ -658,6 +725,18 @@ export function TableSplitView({
         state.diners.find((x) => x.id === d.dinerId)?.paymentStatus ?? "unpaid",
     }))
     .filter((d) => d.paymentStatus !== "paid");
+  const otherUnpaidDiners = unpaidDiners.filter(
+    (d) => d.dinerId !== activeDinerId
+  );
+  const dinerHasSettledOrPending = Boolean(
+    activeDiner &&
+      (activeDiner.paymentStatus === "paid" ||
+        activeDiner.paymentStatus === "pending")
+  );
+  const shouldShowPostSettlementUpgrade =
+    showPostSettlementCard &&
+    dinerHasSettledOrPending &&
+    otherUnpaidDiners.length >= 1;
   const settledCount = state.diners.filter(
     (d) => d.paymentMethod !== null || d.paymentStatus === "paid"
   ).length;
@@ -671,7 +750,10 @@ export function TableSplitView({
   return (
     <main className="flex flex-col pb-14">
       {/* Sticky Coral Header Bar (Full-Bleed Top Safe Area) */}
-      <header className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs"
+      >
         <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
           <div className="flex min-w-0 items-center gap-2">
             <Image
@@ -709,6 +791,17 @@ export function TableSplitView({
           </div>
         </div>
       </header>
+
+      <RoastPopUpToast
+        toast={roastPopup.activeToast}
+        topOffsetPx={headerBottomPx + 12}
+        onSeeChat={roastPopup.handleSeeChat}
+        onSwipeUpDismiss={roastPopup.dismiss}
+        onPointerDown={roastPopup.handlePointerDown}
+        onPointerRelease={roastPopup.handlePointerRelease}
+        onMouseEnter={roastPopup.handleMouseEnter}
+        onMouseLeave={roastPopup.handleMouseLeave}
+      />
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-3">
         {/* Top Chrome Group (Recessed Phase Switcher + Host Share Toolbar) */}
@@ -865,8 +958,10 @@ export function TableSplitView({
               onToggleRoastAudio={handleToggleRoastAudio}
               onShareAudio={handleShareAudio}
               onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
-              onOpenUpgrade={() => setUpgradeOpen(true)}
+              onOpenUpgrade={() => openUpgradeDrawer(null)}
               onPromptSelectDiner={() => setWhoAreYouOpen(true)}
+              chatOpen={chatOpen}
+              onChatOpenChange={setChatOpen}
               onRefreshState={async () => {
                 await refreshState();
               }}
@@ -1160,6 +1255,17 @@ export function TableSplitView({
               </div>
             </div>
             </div>
+
+            {/* Placement 2: Bill Summary Slim Dismissible Upgrade Banner */}
+            {showSummaryBanner && (
+              <SlimPrePaymentUpgradeBanner
+                headline={t.upgradePlacements.summary.headline}
+                body={t.upgradePlacements.summary.body}
+                cta={t.upgradePlacements.summary.cta}
+                onUpgrade={() => openUpgradeDrawer(null)}
+                onDismiss={dismissPrePayment}
+              />
+            )}
           </section>
 
           {/* Proceed to Settle CTA with Live Running Share */}
@@ -1649,6 +1755,8 @@ export function TableSplitView({
                                 inputMode="numeric"
                                 placeholder="%"
                                 value={customTipInput}
+                                onFocus={() => setCustomTipFocused(true)}
+                                onBlur={() => setCustomTipFocused(false)}
                                 onChange={(e) => setCustomTipInput(e.target.value)}
                                 className="h-[34px] w-14 rounded-lg bg-[#F7F6F2] px-2 text-center text-[12px] tabular-nums text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
                               />
@@ -1739,151 +1847,209 @@ export function TableSplitView({
             </div>
 
             {isHostView ? (
-              <div className="elev-3 rounded-2xl p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-[15px] font-bold text-[#141416]">
-                      {t.table.unpaidDinersHeading}
-                    </h3>
-                    <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                      {t.table.unpaidDinersSub}
-                    </p>
-                  </div>
-                  <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
-                </div>
-
-              <div className="mt-4 flex flex-col gap-2.5">
-                {unpaidDiners.length === 0 ? (
-                  <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
-                    <Check className="h-4 w-4 stroke-[3]" />
-                    <span>{t.table.everyoneSettled}</span>
-                  </div>
-                ) : (
-                  unpaidDiners.map((diner) => (
-                    <div
-                      key={diner.dinerId}
-                      className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-3 ring-1 ring-black/[0.06]"
-                    >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="text-[14px] font-bold text-[#141416]">
-                            {diner.firstName}
-                          </p>
-                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
-                            {t.table.paymentStatuses[diner.paymentStatus]}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-[13px] tabular-nums text-[#6B6860]">
-                          {t.table.owesPrefix}{" "}
-                          <NumberFlow
-                            value={diner.totalWithTipCents / 100}
-                            format={CURRENCY_FORMAT}
-                          />
-                        </p>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          disabled={busyAction === `mark-paid-${diner.dinerId}`}
-                          onClick={() =>
-                            handleMarkPaid(
-                              diner.dinerId,
-                              diner.firstName,
-                              diner.paymentMethod
-                            )
-                          }
-                          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
-                        >
-                          <Check className="h-3.5 w-3.5 stroke-[3]" />
-                          <span>
-                            {busyAction === `mark-paid-${diner.dinerId}`
-                              ? t.common.saving
-                              : t.table.paidBtn}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyAction === `collections-${diner.dinerId}`}
-                          onClick={() =>
-                            handleTriggerCollections(
-                              diner.dinerId,
-                              diner.firstName,
-                              diner.totalWithTipCents
-                            )
-                          }
-                          className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
-                        >
-                          <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>
-                            {busyAction === `collections-${diner.dinerId}`
-                              ? t.table.openingBtn
-                              : t.table.remindBtn}
-                          </span>
-                        </button>
-                      </div>
-                    </div>
-                  ))
+              <div className="flex flex-col gap-3">
+                {shouldShowPostSettlementUpgrade && (
+                  <PostSettlementUpgradeCard
+                    onUpgrade={() => openUpgradeDrawer(null)}
+                  />
                 )}
-              </div>
+                <div className="elev-3 rounded-2xl p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-[15px] font-bold text-[#141416]">
+                        {t.table.unpaidDinersHeading}
+                      </h3>
+                      <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                        {t.table.unpaidDinersSub}
+                      </p>
+                    </div>
+                    <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
+                  </div>
+
+                <div className="mt-4 flex flex-col gap-2.5">
+                  {unpaidDiners.length === 0 ? (
+                    <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
+                      <Check className="h-4 w-4 stroke-[3]" />
+                      <span>{t.table.everyoneSettled}</span>
+                    </div>
+                  ) : (
+                    unpaidDiners.map((diner) => (
+                      <div
+                        key={diner.dinerId}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-3 ring-1 ring-black/[0.06]"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <p className="text-[14px] font-bold text-[#141416]">
+                              {diner.firstName}
+                            </p>
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
+                              {t.table.paymentStatuses[diner.paymentStatus]}
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-[13px] tabular-nums text-[#6B6860]">
+                            {t.table.owesPrefix}{" "}
+                            <NumberFlow
+                              value={diner.totalWithTipCents / 100}
+                              format={CURRENCY_FORMAT}
+                            />
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={busyAction === `mark-paid-${diner.dinerId}`}
+                            onClick={() =>
+                              handleMarkPaid(
+                                diner.dinerId,
+                                diner.firstName,
+                                diner.paymentMethod
+                              )
+                            }
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                          >
+                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                            <span>
+                              {busyAction === `mark-paid-${diner.dinerId}`
+                                ? t.common.saving
+                                : t.table.paidBtn}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyAction === `collections-${diner.dinerId}`}
+                            onClick={() =>
+                              setNudgeTarget({
+                                dinerId: diner.dinerId,
+                                firstName: diner.firstName,
+                                owedCents: diner.totalWithTipCents,
+                              })
+                            }
+                            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                          >
+                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {busyAction === `collections-${diner.dinerId}`
+                                ? t.table.openingBtn
+                                : t.table.remindBtn}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+                </div>
               </div>
             ) : (
-              <div className="elev-3 rounded-2xl p-5">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="text-[15px] font-bold text-[#141416]">
-                      {t.table.yourShareHeading}
-                    </h3>
-                    <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                      {t.table.liveProgressSub(state.diners.length)}
-                    </p>
-                  </div>
-                {activeDiner && (
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
-                      activeDiner.paymentStatus === "paid"
-                        ? "bg-[#16A34A]/15 text-[#16A34A]"
-                        : "bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.06]"
-                    }`}
-                  >
-                    {t.table.paymentStatuses[activeDiner.paymentStatus]}
-                  </span>
-                )}
-              </div>
-
-              {activeBreakdown && (
-                <div className="mt-4 flex items-center justify-between rounded-xl bg-[#F7F6F2] px-4 py-3 ring-1 ring-black/[0.06]">
-                  <div>
-                    <p className="text-[14px] font-bold text-[#141416]">
-                      {activeBreakdown.firstName}
-                    </p>
-                    <p className="text-[12px] text-[#6B6860]">
-                      {activeBreakdown.paymentMethod
-                        ? t.table.methodPrefix(
-                            t.table.paymentMethods[activeBreakdown.paymentMethod]
-                          )
-                        : t.table.noMethodYet}
-                    </p>
-                  </div>
-                  <span className="text-[16px] font-extrabold tabular-nums text-[#141416]">
-                    <NumberFlow
-                      value={activeAmountCents / 100}
-                      format={CURRENCY_FORMAT}
-                    />
-                  </span>
+              <div className="flex flex-col gap-3">
+                <div className="elev-3 rounded-2xl p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-[15px] font-bold text-[#141416]">
+                        {t.table.yourShareHeading}
+                      </h3>
+                      <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                        {t.table.liveProgressSub(state.diners.length)}
+                      </p>
+                    </div>
+                  {activeDiner && (
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
+                        activeDiner.paymentStatus === "paid"
+                          ? "bg-[#16A34A]/15 text-[#16A34A]"
+                          : "bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.06]"
+                      }`}
+                    >
+                      {t.table.paymentStatuses[activeDiner.paymentStatus]}
+                    </span>
+                  )}
                 </div>
-              )}
 
-              {(!activeDiner || activeDiner.paymentStatus === "unpaid") && (
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("settle")}
-                  className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
-                >
-                  <span>{t.table.goToSettleBtn}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
+                {activeBreakdown && (
+                  <div className="mt-4 flex items-center justify-between rounded-xl bg-[#F7F6F2] px-4 py-3 ring-1 ring-black/[0.06]">
+                    <div>
+                      <p className="text-[14px] font-bold text-[#141416]">
+                        {activeBreakdown.firstName}
+                      </p>
+                      <p className="text-[12px] text-[#6B6860]">
+                        {activeBreakdown.paymentMethod
+                          ? t.table.methodPrefix(
+                              t.table.paymentMethods[activeBreakdown.paymentMethod]
+                            )
+                          : t.table.noMethodYet}
+                      </p>
+                    </div>
+                    <span className="text-[16px] font-extrabold tabular-nums text-[#141416]">
+                      <NumberFlow
+                        value={activeAmountCents / 100}
+                        format={CURRENCY_FORMAT}
+                      />
+                    </span>
+                  </div>
+                )}
+
+                {(!activeDiner || activeDiner.paymentStatus === "unpaid") && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("settle")}
+                    className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                  >
+                    <span>{t.table.goToSettleBtn}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+                </div>
+
+                {/* Placement 4: Highlighted Post-Settlement Card above "Waiting on others" */}
+                {shouldShowPostSettlementUpgrade && (
+                  <PostSettlementUpgradeCard
+                    onUpgrade={() => openUpgradeDrawer(null)}
+                  />
+                )}
+
+                {/* Guest Read-Only "Waiting on others" Unpaid Diners List */}
+                {dinerHasSettledOrPending && (
+                  <div className="elev-1 rounded-2xl p-4">
+                    <h3 className="text-[14px] font-bold text-[#141416]">
+                      {t.table.waitingOnOthers.heading}
+                    </h3>
+                    <p className="mt-0.5 text-[12px] text-[#6B6860]">
+                      {t.table.waitingOnOthers.sub}
+                    </p>
+                    <div className="mt-3 flex flex-col gap-2">
+                      {otherUnpaidDiners.length === 0 ? (
+                        <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/10 px-3 py-2.5 text-[12.5px] font-semibold text-[#16A34A]">
+                          <Check className="h-4 w-4 stroke-[3]" />
+                          <span>{t.table.waitingOnOthers.allPaid}</span>
+                        </div>
+                      ) : (
+                        otherUnpaidDiners.map((diner) => (
+                          <div
+                            key={diner.dinerId}
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F6F2] px-3 py-2.5 ring-1 ring-black/[0.06]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span className="truncate text-[13.5px] font-semibold text-[#141416]">
+                                {diner.firstName}
+                              </span>
+                              <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
+                                {t.table.paymentStatuses[diner.paymentStatus]}
+                              </span>
+                            </div>
+                            <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#6B6860]">
+                              <NumberFlow
+                                value={diner.totalWithTipCents / 100}
+                                format={CURRENCY_FORMAT}
+                              />
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </section>
@@ -2118,18 +2284,54 @@ export function TableSplitView({
           </DrawerFooter>
         </DrawerContent>
       </Drawer>
+      {/* Vaul Drawer: SMS Payment Nudge */}
+      <SmsPaymentNudgeDrawer
+        target={nudgeTarget}
+        onOpenChange={(open) => {
+          if (!open) setNudgeTarget(null);
+        }}
+        isUpgraded={isUpgraded}
+        busy={
+          Boolean(nudgeTarget) &&
+          busyAction === `collections-${nudgeTarget?.dinerId}`
+        }
+        onRequestUpgrade={() => {
+          openUpgradeDrawer(nudgeTarget);
+        }}
+        onSendReminder={(target, includeRoastTeaser) =>
+          handleTriggerCollections(
+            target.dinerId,
+            target.firstName,
+            target.owedCents,
+            includeRoastTeaser
+          )
+        }
+      />
+
       {/* Vaul Drawer: Two-Tier Table Roast Upgrade */}
       <TableUpgradeDrawer
         open={upgradeOpen}
         onOpenChange={setUpgradeOpen}
         slug={slug}
-        hostName={hostDiner?.firstName ?? t.table.hostFallback}
+        hostName={
+          isHostView
+            ? hostDiner?.firstName ?? t.table.hostFallback
+            : activeDiner?.firstName ??
+              hostDiner?.firstName ??
+              t.table.hostFallback
+        }
         currentTier={state.receipt.tier}
         initialPersonaId={state.receipt.selectedPersona}
         initialRoastLocale={state.receipt.locale}
         onUpgraded={async () => {
+          markUpgraded();
+          const pendingNudge = pendingNudgeAfterUpgradeRef.current;
+          pendingNudgeAfterUpgradeRef.current = null;
           await refreshState();
           await handleGenerateUpgradedRoast();
+          if (pendingNudge) {
+            setNudgeTarget(pendingNudge);
+          }
         }}
       />
     </main>

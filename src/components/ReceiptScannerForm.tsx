@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Camera,
   Check,
-  Flame,
   Loader2,
   Pencil,
   Plus,
@@ -23,6 +22,8 @@ import { useLocale } from "@/components/LocaleProvider";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
+import { SlimPrePaymentUpgradeBanner } from "@/components/UpgradePlacements";
+import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonaMetaById, type TableTier } from "@/lib/personas";
 import type { SplitMode } from "@/lib/split-math";
@@ -128,6 +129,12 @@ export function ReceiptScannerForm({
   const [tableTier, setTableTier] = useState<TableTier>("free");
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>("east_coast");
   const [error, setError] = useState<string | null>(null);
+
+  const {
+    showTipSetupBanner,
+    dismissPrePayment,
+    markUpgraded,
+  } = useUpgradePromptState(scanned?.slug ?? "", tableTier);
 
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null;
 
@@ -1201,52 +1208,6 @@ export function ReceiptScannerForm({
                   </div>
                 </section>
 
-                {/* ROAST LANGUAGE (English | Español) */}
-                <section className="border-t border-black/[0.07] pt-3.5">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                    {t.scanner.roastLangLabel}
-                  </span>
-                  <div className="surface-recessed mt-2 grid grid-cols-2 rounded-full p-1">
-                    {(
-                      [
-                        { id: "en", label: "English" },
-                        { id: "es", label: "Español" },
-                      ] as const
-                    ).map((option) => {
-                      const isActive = roastLocale === option.id;
-                      return (
-                        <button
-                          key={option.id}
-                          type="button"
-                          disabled={isLaunching}
-                          onClick={() => {
-                            setRoastLocaleTouched(true);
-                            setRoastLocale(option.id);
-                          }}
-                          className="relative z-10 flex min-h-[40px] items-center justify-center rounded-full px-3 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]"
-                        >
-                          {isActive && (
-                            <motion.span
-                              layoutId="roast-locale-pill"
-                              transition={{
-                                type: "spring",
-                                stiffness: 420,
-                                damping: 32,
-                              }}
-                              className="absolute inset-0 -z-10 rounded-full bg-[#141416] shadow-xs"
-                            />
-                          )}
-                          <span
-                            className={isActive ? "text-white" : "text-[#141416]"}
-                          >
-                            {option.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
-
                 {/* SMACK SLIDER */}
                 <section className="border-t border-black/[0.07] pt-3.5">
                   <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
@@ -1317,29 +1278,17 @@ export function ReceiptScannerForm({
               </p>
             )}
 
-            {/* Optional Two-Tier Table Roast Upgrade Trigger */}
+            {/* Optional Two-Tier Table Roast Upgrade Trigger (Placement 3: Tip Setup) */}
             {tableTier === "free" ? (
-              <button
-                type="button"
-                disabled={isLaunching}
-                onClick={() => setUpgradeOpen(true)}
-                className="elev-floating-dark flex min-h-[46px] w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-[#F7F6F2] active:scale-[0.98] transition-transform duration-150"
-              >
-                <div className="flex items-center gap-2.5">
-                  <Flame className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-                  <div>
-                    <p className="text-[13px] font-bold">
-                      {t.scanner.spiceUpTitle}
-                    </p>
-                    <p className="text-[11px] text-[#F7F6F2]/70">
-                      {t.scanner.spiceUpSub}
-                    </p>
-                  </div>
-                </div>
-                <span className="rounded-full bg-[#FF4D2E] px-2.5 py-1 text-[11px] font-bold text-white">
-                  {t.scanner.upgradePill}
-                </span>
-              </button>
+              showTipSetupBanner ? (
+                <SlimPrePaymentUpgradeBanner
+                  headline={t.upgradePlacements.tipSetup.headline}
+                  body={t.upgradePlacements.tipSetup.body}
+                  cta={t.upgradePlacements.tipSetup.cta}
+                  onUpgrade={() => setUpgradeOpen(true)}
+                  onDismiss={dismissPrePayment}
+                />
+              ) : null
             ) : (
               <div className="flex items-center justify-between rounded-2xl bg-[#141416] px-4 py-3 text-[#F7F6F2] ring-1 ring-[#FF4D2E]/50">
                 <div className="flex items-center gap-2">
@@ -1408,6 +1357,7 @@ export function ReceiptScannerForm({
             setRoastLocaleTouched(true);
             setRoastLocale(upgradedLocale);
             setSmackLevel(4);
+            markUpgraded(scanned.slug);
           }}
         />
       )}

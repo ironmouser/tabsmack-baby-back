@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
+import { InChatLockedAudioBar } from "@/components/UpgradePlacements";
 import {
   Drawer,
   DrawerContent,
@@ -80,6 +81,8 @@ export interface BanterTheaterProps {
   onOpenUpgrade: () => void;
   onPromptSelectDiner: () => void;
   onRefreshState: () => Promise<void>;
+  chatOpen?: boolean;
+  onChatOpenChange?: (open: boolean) => void;
 }
 
 export function BanterTheater({
@@ -102,9 +105,22 @@ export function BanterTheater({
   onOpenUpgrade,
   onPromptSelectDiner,
   onRefreshState,
+  chatOpen,
+  onChatOpenChange,
 }: BanterTheaterProps) {
   const { t } = useLocale();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
+  const drawerOpen = chatOpen ?? internalDrawerOpen;
+  const setDrawerOpen = useCallback(
+    (next: boolean) => {
+      if (onChatOpenChange) {
+        onChatOpenChange(next);
+      } else {
+        setInternalDrawerOpen(next);
+      }
+    },
+    [onChatOpenChange]
+  );
   const [superlativesOpen, setSuperlativesOpen] = useState(false);
   const [openPickerEventId, setOpenPickerEventId] = useState<number | null>(
     null
@@ -151,14 +167,21 @@ export function BanterTheater({
   useEffect(() => {
     if (!drawerOpen) return;
     setLastSeenId(latestId);
-    const frame = window.requestAnimationFrame(() => {
+    const scrollToNewest = () => {
       threadEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    };
+    const frame = window.requestAnimationFrame(() => {
+      scrollToNewest();
       if (shouldFocusComposerRef.current) {
         shouldFocusComposerRef.current = false;
         composerRef.current?.focus();
       }
     });
-    return () => window.cancelAnimationFrame(frame);
+    const settleTimer = window.setTimeout(scrollToNewest, 180);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+    };
   }, [drawerOpen, latestId]);
 
   const threadedItems: ThreadedBanterItem[] = useMemo(
@@ -678,7 +701,7 @@ export function BanterTheater({
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.06] bg-[#F8F8FA] px-4 py-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            {isHostView && tier === "free" && (
+            {tier === "free" && (
               <button
                 type="button"
                 onClick={onOpenUpgrade}
@@ -789,6 +812,15 @@ export function BanterTheater({
             </div>
           </div>
 
+          {tier === "free" && (
+            <InChatLockedAudioBar
+              onUnlockAudio={() => {
+                setDrawerOpen(false);
+                onOpenUpgrade();
+              }}
+            />
+          )}
+
           <div className="shrink-0 border-t border-black/[0.07] bg-[#F8F8FA] px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
             {!activeDiner ? (
               <button
@@ -804,19 +836,6 @@ export function BanterTheater({
             ) : activeDiner.clapBackUsed ? (
               <div className="flex items-center justify-between gap-2 rounded-full bg-[#E9E9EB] px-4 py-2 text-[12px] text-[#6E6E73]">
                 <span>{t.banter.clapBackSentStatus(activeDiner.firstName)}</span>
-                {isHostView && tier === "free" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDrawerOpen(false);
-                      onOpenUpgrade();
-                    }}
-                    className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#29292f] px-2.5 text-[11px] font-semibold text-white active:scale-[0.98]"
-                  >
-                    <Flame className="h-3 w-3" aria-hidden="true" />
-                    <span>{t.banter.spiceUpShort}</span>
-                  </button>
-                )}
               </div>
             ) : (
               <form

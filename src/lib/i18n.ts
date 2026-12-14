@@ -356,6 +356,29 @@ export const UI_COPY = {
         tableLinkCopied: "Table link copied!",
         copyLinkError: "Could not copy link",
       },
+      roastPopup: {
+        seeChat: "See chat",
+        coalescedRoasts: (count: number) =>
+          `+${count} new ${count === 1 ? "roast" : "roasts"}`,
+        dismissAria: "Dismiss roast",
+      },
+      waitingOnOthers: {
+        heading: "Waiting on others",
+        sub: "Folks who still need to settle up",
+        allPaid: "Everyone else is paid up!",
+      },
+      nudgeModal: {
+        title: (name: string) => `Remind ${name}`,
+        desc: (amount: string) =>
+          `Send a free text reminder for ${amount}.`,
+        roastHeadline: "Attach a savage roast to this reminder?",
+        roastBody: "Make sure they don't ignore it.",
+        addAudioRoastCta: "Add Audio Roast",
+        audioAttachedLabel: "Savage audio roast attached",
+        sendReminderBtn: "Send SMS Reminder",
+        smsRoastTeaser: (url: string) =>
+          ` P.S. Hear what the AI roasted about your tab: ${url}`,
+      },
     },
     banter: {
       liveFeedLabel: "Live roast feed",
@@ -416,6 +439,29 @@ export const UI_COPY = {
       unlockAudioCta: (price: string) => `Unlock Voice Roast (${price})`,
       unlockTextCta: (price: string) => `Unlock Text Roast (${price})`,
       upgradedToast: "Table upgraded! Generating your custom roast...",
+    },
+    upgradePlacements: {
+      dismissAria: "Dismiss upgrade banner",
+      summary: {
+        headline: "Turn up the heat on this table.",
+        body: "Unlock savage audio roasts for the whole crew.",
+        cta: "Upgrade Roasts",
+      },
+      tipSetup: {
+        headline: "Make the cheapskates sweat.",
+        body: "Add voiced comedian roasts to the table chat.",
+        cta: "Upgrade Roasts",
+      },
+      postSettlement: {
+        headline: "You're paid up. Now roast the slowpokes.",
+        body: "Drop an audio roast while you wait on the rest of the table.",
+        cta: "Unlock Audio Roasts",
+      },
+      inChat: {
+        headline: "Want to hear this out loud?",
+        body: "Unlock voiced roasts and savage comedian personas.",
+        cta: "Unlock Audio",
+      },
     },
   },
   es: {
@@ -757,6 +803,29 @@ export const UI_COPY = {
         tableLinkCopied: "¡Link de la mesa copiado!",
         copyLinkError: "No se pudo copiar el link",
       },
+      roastPopup: {
+        seeChat: "Ver chat",
+        coalescedRoasts: (count: number) =>
+          `+${count} ${count === 1 ? "roast nuevo" : "roasts nuevos"}`,
+        dismissAria: "Cerrar roast",
+      },
+      waitingOnOthers: {
+        heading: "Esperando a los demás",
+        sub: "Personas que aún faltan por pagar",
+        allPaid: "¡Todos los demás ya pagaron!",
+      },
+      nudgeModal: {
+        title: (name: string) => `Cobrarle a ${name}`,
+        desc: (amount: string) =>
+          `Envía un recordatorio por SMS gratis por ${amount}.`,
+        roastHeadline: "¿Le agregamos un roast sin piedad a este cobro?",
+        roastBody: "Asegúrate de que no se hagan los locos.",
+        addAudioRoastCta: "Agregar Roast con Voz",
+        audioAttachedLabel: "Roast con voz adjuntado",
+        sendReminderBtn: "Enviar Recordatorio por SMS",
+        smsRoastTeaser: (url: string) =>
+          ` P.D. Escucha el roast de la IA sobre tu cuenta: ${url}`,
+      },
     },
     banter: {
       liveFeedLabel: "Roasts en vivo",
@@ -817,6 +886,29 @@ export const UI_COPY = {
       unlockAudioCta: (price: string) => `Desbloquear Voz IA (${price})`,
       unlockTextCta: (price: string) => `Desbloquear Roast Texto (${price})`,
       upgradedToast: "¡Mesa mejorada! Generando tu roast...",
+    },
+    upgradePlacements: {
+      dismissAria: "Cerrar aviso de mejora",
+      summary: {
+        headline: "Súbele el picante a esta mesa.",
+        body: "Desbloquea roasts con voz sin filtro para toda la mesa.",
+        cta: "Mejorar Roasts",
+      },
+      tipSetup: {
+        headline: "Haz sudar a los tacaños.",
+        body: "Agrega comediantes con voz al chat de la mesa.",
+        cta: "Mejorar Roasts",
+      },
+      postSettlement: {
+        headline: "Ya pagaste. Ahora rostiza a los lentos.",
+        body: "Suelta un roast con voz mientras esperas al resto de la mesa.",
+        cta: "Desbloquear Roasts de Voz",
+      },
+      inChat: {
+        headline: "¿Quieres escucharlo en voz alta?",
+        body: "Desbloquea roasts con voz y comediantes sin filtro.",
+        cta: "Desbloquear Voz",
+      },
     },
   },
 } as const;
