@@ -671,7 +671,7 @@ export function TableSplitView({
   return (
     <main className="flex flex-col pb-14">
       {/* Sticky Coral Header Bar (Full-Bleed Top Safe Area) */}
-      <header className="sticky top-0 z-30 w-full bg-[#ED5F4A] text-white shadow-xs">
+      <header className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs">
         <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
           <div className="flex min-w-0 items-center gap-2">
             <Image

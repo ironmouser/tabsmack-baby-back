@@ -135,7 +135,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
       }
     >
       {!embedded && (
-        <header className="sticky top-0 z-30 w-full bg-[#ED5F4A] text-white shadow-xs">
+        <header className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs">
           <div className="mx-auto max-w-md px-4 pb-5 pt-[max(env(safe-area-inset-top),16px)]">
             <div className="flex items-center justify-between gap-3">
               <Image

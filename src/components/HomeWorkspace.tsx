@@ -45,7 +45,7 @@ export function HomeWorkspace({
   return (
     <div className="flex flex-col gap-5">
       {/* Sticky Coral Safe-Area Strip Framing Floating White Control Pill */}
-      <header className="sticky top-0 z-30 w-full bg-[#ED5F4A] shadow-xs">
+      <header className="sticky top-0 z-30 w-full bg-[#d33b30] shadow-xs">
         <div className="mx-auto max-w-md px-3 pb-3 pt-[max(env(safe-area-inset-top),10px)]">
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3 py-2 shadow-sm">
             <div className="flex min-w-0 items-center gap-2.5">

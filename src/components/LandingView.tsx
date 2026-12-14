@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Camera, QrCode, Wallet } from "lucide-react";
@@ -16,24 +16,10 @@ export function LandingView({ isDev }: LandingViewProps) {
   const [guestMode, setGuestMode] = useState(false);
   const { t } = useLocale();
 
-  useEffect(() => {
-    const nextTheme = guestMode ? "#ED5F4A" : "#d33b30";
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) {
-      meta.setAttribute("content", nextTheme);
-    }
-    return () => {
-      const resetMeta = document.querySelector('meta[name="theme-color"]');
-      if (resetMeta) {
-        resetMeta.setAttribute("content", "#ED5F4A");
-      }
-    };
-  }, [guestMode]);
-
   if (guestMode) {
     return (
       <div className="flex flex-col pb-8">
-        <header className="sticky top-0 z-30 w-full bg-[#ED5F4A] text-white shadow-xs">
+        <header className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs">
           <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
             <div className="flex min-w-0 items-center gap-2">
               <Image
