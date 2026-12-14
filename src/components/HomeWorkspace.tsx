@@ -1,10 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, type PanInfo } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { ArrowRight, LogOut, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, LogOut, Receipt, Trash2, Wallet } from "lucide-react";
+import { toast } from "sonner";
 import { LocaleToggle, useLocale } from "@/components/LocaleProvider";
 import { signOut } from "@/lib/auth-client";
 import { ReceiptScannerForm } from "@/components/ReceiptScannerForm";
@@ -34,9 +37,41 @@ export function HomeWorkspace({
   initialHandles,
   recentReceipts,
 }: HomeWorkspaceProps) {
+  const router = useRouter();
   const [handlesOpen, setHandlesOpen] = useState(false);
   const [handles, setHandles] = useState<PaymentHandlesValue>(initialHandles);
+  const [receipts, setReceipts] = useState<RecentReceiptSummary[]>(recentReceipts);
+  const [swipedSlug, setSwipedSlug] = useState<string | null>(null);
+  const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const didDragRef = useRef(false);
   const { t } = useLocale();
+
+  useEffect(() => {
+    setReceipts(recentReceipts);
+  }, [recentReceipts]);
+
+  async function handleDeleteReceipt(slug: string) {
+    setDeletingSlug(slug);
+    try {
+      const res = await fetch(`/api/receipts/${slug}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || t.home.deleteErrorToast);
+      }
+      setReceipts((prev) => prev.filter((item) => item.slug !== slug));
+      setSwipedSlug((prev) => (prev === slug ? null : prev));
+      toast.success(t.home.deletedToast);
+      router.refresh();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : t.home.deleteErrorToast
+      );
+    } finally {
+      setDeletingSlug(null);
+    }
+  }
 
   const hasAnyHandle = Boolean(
     handles.venmoHandle || handles.cashappHandle || handles.zelleContact
@@ -104,66 +139,147 @@ export function HomeWorkspace({
         initialGroups={initialGroups}
       />
 
-      {recentReceipts.length > 0 && (
+      {receipts.length > 0 && (
         <>
           <div aria-hidden="true" className="section-band" />
           <section className="flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">{t.home.recentTabsTitle}</h2>
               <span className="text-[12px] font-medium text-[#6B6860]">
-                {t.home.recentCount(recentReceipts.length)}
+                {t.home.recentCount(receipts.length)}
               </span>
             </div>
-            <div className="elev-1 rounded-2xl px-4 py-3">
+            <div className="elev-1 overflow-hidden rounded-2xl px-4 py-3">
               <div className="flex flex-col divide-y divide-black/[0.06]">
-                {recentReceipts.map((tab) => {
-                  const allSettled =
-                    tab.dinerCount > 0 && tab.settledCount >= tab.dinerCount;
-                  return (
-                    <Link
-                      key={tab.id}
-                      href={`/s/${tab.slug}`}
-                      className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#F7F6F2]/60 active:scale-[0.99]"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F7F6F2] text-[#FF4D2E] ring-1 ring-black/[0.06]">
-                          <Receipt className="h-4 w-4" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-[14px] font-semibold text-[#141416]">
-                            {tab.restaurantName}
-                          </p>
-                          <p className="text-[12px] text-[#6B6860]">
-                            <span
-                              className={
-                                allSettled
-                                  ? "font-semibold text-[#16A34A]"
-                                  : ""
-                              }
-                            >
-                              {t.home.settledFraction(
-                                tab.settledCount,
-                                tab.dinerCount
-                              )}
+                <AnimatePresence initial={false}>
+                  {receipts.map((tab) => {
+                    const allSettled =
+                      tab.dinerCount > 0 && tab.settledCount >= tab.dinerCount;
+                    const isSwiped = swipedSlug === tab.slug;
+                    const isDeleting = deletingSlug === tab.slug;
+
+                    return (
+                      <motion.div
+                        key={tab.id}
+                        layout
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.18 }}
+                        className="relative overflow-hidden"
+                      >
+                        <div className="absolute inset-y-1 right-0 flex items-center justify-end">
+                          <button
+                            type="button"
+                            disabled={isDeleting}
+                            onClick={() => void handleDeleteReceipt(tab.slug)}
+                            aria-label={`${t.home.deleteBtn} ${tab.restaurantName}`}
+                            className="flex h-full min-h-[44px] min-w-[84px] items-center justify-center gap-1 rounded-xl bg-[#DC2626] px-3 text-[12px] font-bold text-white shadow-xs active:scale-[0.97] transition-transform disabled:opacity-60"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {isDeleting ? t.home.deletingBtn : t.home.deleteBtn}
                             </span>
-                            {" • "}
-                            <span>#{tab.slug}</span>
-                          </p>
+                          </button>
                         </div>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#141416]">
-                        <NumberFlow
-                          value={tab.grandTotalCents / 100}
-                          format={CURRENCY_FORMAT}
-                        />
-                        <ArrowRight
-                          className="h-3.5 w-3.5 text-[#9C988F]"
-                          aria-hidden="true"
-                        />
-                      </div>
-                    </Link>
-                  );
-                })}
+
+                        <motion.div
+                          drag="x"
+                          dragConstraints={{ left: -92, right: 0 }}
+                          dragElastic={{ left: 0.15, right: 0.05 }}
+                          animate={{ x: isSwiped ? -92 : 0 }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 420,
+                            damping: 36,
+                          }}
+                          onDragStart={() => {
+                            didDragRef.current = false;
+                          }}
+                          onDrag={(
+                            _event: MouseEvent | TouchEvent | PointerEvent,
+                            info: PanInfo
+                          ) => {
+                            if (Math.abs(info.offset.x) > 6) {
+                              didDragRef.current = true;
+                            }
+                          }}
+                          onDragEnd={(
+                            _event: MouseEvent | TouchEvent | PointerEvent,
+                            info: PanInfo
+                          ) => {
+                            if (info.offset.x < -36 || info.velocity.x < -220) {
+                              setSwipedSlug(tab.slug);
+                            } else if (
+                              info.offset.x > 20 ||
+                              info.velocity.x > 180
+                            ) {
+                              setSwipedSlug(null);
+                            } else {
+                              setSwipedSlug((prev) =>
+                                prev === tab.slug ? tab.slug : null
+                              );
+                            }
+                          }}
+                          className="relative bg-[#fcfbf9] touch-pan-y"
+                        >
+                          <Link
+                            href={`/s/${tab.slug}`}
+                            onClick={(e) => {
+                              if (didDragRef.current) {
+                                e.preventDefault();
+                                didDragRef.current = false;
+                                return;
+                              }
+                              if (isSwiped) {
+                                e.preventDefault();
+                                setSwipedSlug(null);
+                              }
+                            }}
+                            className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#F7F6F2]/60 active:scale-[0.99]"
+                          >
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F7F6F2] text-[#FF4D2E] ring-1 ring-black/[0.06]">
+                                <Receipt className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <div className="min-w-0">
+                                <p className="truncate text-[14px] font-semibold text-[#141416]">
+                                  {tab.restaurantName}
+                                </p>
+                                <p className="text-[12px] text-[#6B6860]">
+                                  <span
+                                    className={
+                                      allSettled
+                                        ? "font-semibold text-[#16A34A]"
+                                        : ""
+                                    }
+                                  >
+                                    {t.home.settledFraction(
+                                      tab.settledCount,
+                                      tab.dinerCount
+                                    )}
+                                  </span>
+                                  {" • "}
+                                  <span>#{tab.slug}</span>
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#141416]">
+                              <NumberFlow
+                                value={tab.grandTotalCents / 100}
+                                format={CURRENCY_FORMAT}
+                              />
+                              <ArrowRight
+                                className="h-3.5 w-3.5 text-[#9C988F]"
+                                aria-hidden="true"
+                              />
+                            </div>
+                          </Link>
+                        </motion.div>
+                      </motion.div>
+                    );
+                  })}
+                </AnimatePresence>
               </div>
             </div>
           </section>

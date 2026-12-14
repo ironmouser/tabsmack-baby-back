@@ -87,6 +87,10 @@ export const UI_COPY = {
       recentCount: (n: number) => `${n} recent`,
       settledFraction: (settled: number, total: number) =>
         `${settled}/${total} settled`,
+      deleteBtn: "Delete",
+      deletingBtn: "Deleting...",
+      deletedToast: "Receipt deleted",
+      deleteErrorToast: "Could not delete receipt",
     },
     handles: {
       drawerTitle: "YOUR PAYOUT HANDLES",
@@ -531,6 +535,10 @@ export const UI_COPY = {
       recentCount: (n: number) => `${n} recientes`,
       settledFraction: (settled: number, total: number) =>
         `${settled}/${total} pagados`,
+      deleteBtn: "Eliminar",
+      deletingBtn: "Eliminando...",
+      deletedToast: "Cuenta eliminada",
+      deleteErrorToast: "No se pudo eliminar la cuenta",
     },
     handles: {
       drawerTitle: "TUS CUENTAS DE COBRO",

@@ -324,7 +324,7 @@ export function TableUpgradeDrawer({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-6">
+        <div className="flex flex-col gap-4 overflow-y-auto px-4 pt-3 pb-6">
           {clientSecret && stripePromise ? (
             <Elements
               stripe={stripePromise}

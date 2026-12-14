@@ -210,3 +210,38 @@ export async function PATCH(
   const updated = await getReceiptStateBySlug(slug, viewerLocale);
   return NextResponse.json(updated);
 }
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const { slug } = await context.params;
+  const callerUserId = await resolveRequestUserId();
+
+  if (callerUserId === null) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const [receipt] = await db
+    .select({ id: receipts.id, ownerId: receipts.ownerId })
+    .from(receipts)
+    .where(eq(receipts.slug, slug))
+    .limit(1);
+
+  if (!receipt) {
+    return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
+  }
+
+  if (receipt.ownerId !== callerUserId) {
+    return NextResponse.json(
+      { error: "Only the host can delete this receipt" },
+      { status: 403 }
+    );
+  }
+
+  await db
+    .delete(receipts)
+    .where(and(eq(receipts.id, receipt.id), eq(receipts.ownerId, callerUserId)));
+
+  return NextResponse.json({ ok: true });
+}

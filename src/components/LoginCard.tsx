@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -138,15 +139,21 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
         <header className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs">
           <div className="mx-auto max-w-md px-4 pb-5 pt-[max(env(safe-area-inset-top),16px)]">
             <div className="flex items-center justify-between gap-3">
-              <Image
-                src="/logos/logo-default-white-on-coral.svg"
-                alt="TabSmack"
-                width={360}
-                height={96}
-                priority
-                unoptimized
-                className="h-10 w-auto"
-              />
+              <Link
+                href="/"
+                aria-label={t.common.backToTabSmack}
+                className="inline-flex items-center rounded-lg active:scale-[0.98] transition-transform"
+              >
+                <Image
+                  src="/logos/logo-default-white-on-coral.svg"
+                  alt="TabSmack"
+                  width={360}
+                  height={96}
+                  priority
+                  unoptimized
+                  className="h-10 w-auto"
+                />
+              </Link>
               <LocaleToggle variant="coral" />
             </div>
             <p className="mt-2.5 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-white/95">
