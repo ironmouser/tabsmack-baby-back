@@ -954,7 +954,6 @@ export function TableSplitView({
               upgradedByName={state.receipt.upgradedByName}
               upgradedByDinerId={state.receipt.upgradedByDinerId}
               explicitMode={state.receipt.explicitMode}
-              smackLevel={state.receipt.smackLevel}
               roastAudioUrl={state.receipt.roastAudioUrl}
               superlatives={state.receipt.superlatives}
               banter={state.banter}

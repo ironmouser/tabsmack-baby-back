@@ -71,7 +71,6 @@ export interface BanterTheaterProps {
   upgradedByName: string | null;
   upgradedByDinerId: number | null;
   explicitMode: boolean;
-  smackLevel: number;
   roastAudioUrl: string | null;
   superlatives: TableSuperlative[];
   banter: HydratedBanterEvent[];
@@ -98,7 +97,6 @@ export function BanterTheater({
   upgradedByName,
   upgradedByDinerId,
   explicitMode,
-  smackLevel,
   roastAudioUrl,
   superlatives,
   banter,
@@ -636,35 +634,6 @@ export function BanterTheater({
     }
   }
 
-  async function saveSmackLevelSetting(nextLevel: number) {
-    if (updatingExplicitMode || nextLevel === smackLevel) return;
-    setUpdatingExplicitMode(true);
-    try {
-      const res = await fetch(`/api/receipts/${slug}/settings`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          smackLevel: nextLevel,
-          dinerId: activeDiner?.id ?? null,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || "Could not update roast level");
-      }
-      await onRefreshState();
-      if (data.shouldRegenerateAudio) {
-        onGenerateUpgradedRoast();
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Could not update roast level"
-      );
-    } finally {
-      setUpdatingExplicitMode(false);
-    }
-  }
-
   return (
     <>
       <section className="elev-chat overflow-hidden rounded-2xl text-[#141416]">
@@ -891,30 +860,8 @@ export function BanterTheater({
             </DrawerDescription>
 
             {canEditRoastSettings && (
-              <div className="mt-2.5 flex flex-col gap-2 rounded-2xl bg-white p-2.5 text-left ring-1 ring-black/[0.07]">
-                <div className="grid grid-cols-4 gap-1">
-                  {t.scanner.smackLevels.map((item) => {
-                    const active = smackLevel === item.level;
-                    return (
-                      <button
-                        key={item.level}
-                        type="button"
-                        disabled={updatingExplicitMode || generatingRoast}
-                        onClick={() => void saveSmackLevelSetting(item.level)}
-                        className={`min-h-[30px] rounded-full px-1.5 text-[11px] font-bold transition-colors active:scale-95 disabled:opacity-60 ${
-                          active
-                            ? "bg-[#FF4D2E] text-white"
-                            : "bg-[#F2F2F7] text-[#6E6E73] hover:text-[#141416]"
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-black/[0.06] pt-2">
-                  <div className="min-w-0 flex-1">
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-white p-2.5 text-left ring-1 ring-black/[0.07]">
+                <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <ShieldAlert
                         className={`h-3.5 w-3.5 shrink-0 ${
@@ -974,7 +921,6 @@ export function BanterTheater({
                       {explicitMode ? "ON" : "OFF"}
                     </button>
                   )}
-                </div>
               </div>
             )}
 
