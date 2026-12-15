@@ -447,6 +447,8 @@ export const UI_COPY = {
     explicitMode: {
       toggleLabel: "After Dark Mode (18+)",
       toggleSublabel: "Uncensored roasts with strong profanity.",
+      requiresUpgrade: "Requires upgrade",
+      upgradeBtn: "Upgrade",
       badgeShort: "18+",
       modalTitle: "Turn on 18+ Explicit Roasts?",
       modalBody:
@@ -912,6 +914,8 @@ export const UI_COPY = {
     explicitMode: {
       toggleLabel: "Modo Sin Filtro (18+)",
       toggleSublabel: "Roasts sin censura con groserías.",
+      requiresUpgrade: "Requiere mejora",
+      upgradeBtn: "Mejorar",
       badgeShort: "18+",
       modalTitle: "¿Activar Roasts Explícitos (18+)?",
       modalBody:

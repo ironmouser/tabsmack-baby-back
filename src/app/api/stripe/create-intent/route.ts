@@ -14,6 +14,7 @@ const CreateIntentSchema = z.object({
   hostName: z.string().trim().min(1).max(60).optional(),
   upgradedByDinerId: z.number().int().positive().nullable().optional(),
   explicitMode: z.boolean().optional(),
+  smackLevel: z.number().int().min(1).max(4).optional(),
 });
 
 const TIER_PRICES_CENTS = {
@@ -49,6 +50,7 @@ export async function POST(req: NextRequest) {
       restaurantName: receipts.restaurantName,
       tier: receipts.tier,
       locale: receipts.locale,
+      smackLevel: receipts.smackLevel,
     })
     .from(receipts)
     .where(eq(receipts.slug, slug))
@@ -88,6 +90,7 @@ export async function POST(req: NextRequest) {
         ? String(parsed.data.upgradedByDinerId)
         : "",
       explicitMode: parsed.data.explicitMode ? "true" : "false",
+      smackLevel: String(parsed.data.smackLevel ?? receipt.smackLevel),
     },
   });
 

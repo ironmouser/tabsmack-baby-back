@@ -30,6 +30,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonasForLocale, type TableTier } from "@/lib/personas";
@@ -48,10 +49,13 @@ interface TableUpgradeDrawerProps {
   initialPersonaId?: string;
   initialRoastLocale?: AppLocale;
   initialExplicitMode?: boolean;
+  initialSmackLevel?: number;
   onUpgraded: (result: {
     tier: "text_upgrade" | "audio_upgrade";
     personaId: string;
     locale: AppLocale;
+    explicitMode: boolean;
+    smackLevel: number;
   }) => void | Promise<void>;
 }
 
@@ -163,6 +167,7 @@ export function TableUpgradeDrawer({
   initialPersonaId = "east_coast",
   initialRoastLocale,
   initialExplicitMode = false,
+  initialSmackLevel = 2,
   onUpgraded,
 }: TableUpgradeDrawerProps) {
   const { locale: uiLocale, t } = useLocale();
@@ -177,6 +182,7 @@ export function TableUpgradeDrawer({
   const [explicitMode, setExplicitMode] = useState<boolean>(
     initialExplicitMode
   );
+  const [smackLevel, setSmackLevel] = useState<number>(initialSmackLevel);
   const [confirm18Open, setConfirm18Open] = useState(false);
   const [playingPreviewId, setPlayingPreviewId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
@@ -188,8 +194,9 @@ export function TableUpgradeDrawer({
     if (open) {
       setRoastLocale(initialRoastLocale ?? uiLocale);
       setExplicitMode(initialExplicitMode);
+      setSmackLevel(initialSmackLevel);
     }
-  }, [open, initialRoastLocale, initialExplicitMode, uiLocale]);
+  }, [open, initialRoastLocale, initialExplicitMode, initialSmackLevel, uiLocale]);
 
   useEffect(() => {
     if (!open && previewAudioRef.current) {
@@ -283,6 +290,7 @@ export function TableUpgradeDrawer({
           hostName,
           upgradedByDinerId,
           explicitMode,
+          smackLevel,
         }),
       });
       const data = await res.json();
@@ -316,11 +324,16 @@ export function TableUpgradeDrawer({
       tier: selectedTier,
       personaId: selectedPersona,
       locale: roastLocale,
+      explicitMode,
+      smackLevel,
     });
   }
 
   const priceLabel = selectedTier === "audio_upgrade" ? "$3.99" : "$1.99";
   const personas = getPersonasForLocale(roastLocale);
+  const activeSmack =
+    t.scanner.smackLevels.find((s) => s.level === smackLevel) ??
+    t.scanner.smackLevels[1];
 
   return (
     <>
@@ -550,6 +563,52 @@ export function TableUpgradeDrawer({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Smack Level Slider */}
+              <div className="surface-recessed rounded-2xl px-3.5 py-3">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                  {t.scanner.smackSliderLabel}
+                </span>
+
+                <div className="mt-3 px-2">
+                  <Slider
+                    min={1}
+                    max={4}
+                    step={1}
+                    value={[smackLevel]}
+                    onValueChange={(val) => {
+                      const next = Array.isArray(val) ? val[0] : val;
+                      if (typeof next === "number") setSmackLevel(next);
+                    }}
+                    aria-label={t.scanner.smackSliderLabel}
+                    className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#FF4D2E] [&_[data-slot=slider-thumb]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#FF4D2E]/20"
+                  />
+                </div>
+
+                <div className="mt-2 grid grid-cols-4 gap-1">
+                  {t.scanner.smackLevels.map((item) => {
+                    const isSelected = smackLevel === item.level;
+                    return (
+                      <button
+                        key={item.level}
+                        type="button"
+                        onClick={() => setSmackLevel(item.level)}
+                        className={`min-h-[34px] text-center text-[12.5px] transition-colors active:scale-[0.98] ${
+                          isSelected
+                            ? "font-bold text-[#FF4D2E]"
+                            : "font-medium text-[#6B6860]"
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="mt-1 text-center text-[11.5px] leading-snug text-[#6B6860]">
+                  {activeSmack.vibe}
+                </p>
               </div>
 
               {!stripePromise && (

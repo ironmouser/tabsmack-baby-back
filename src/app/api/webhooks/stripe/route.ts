@@ -48,6 +48,10 @@ export async function POST(req: NextRequest) {
         ? rawUpgraderId
         : null;
     const explicitMode = paymentIntent.metadata?.explicitMode === "true";
+    const rawSmackLevel = Number(paymentIntent.metadata?.smackLevel);
+    const metaSmackLevel = [1, 2, 3, 4].includes(rawSmackLevel)
+      ? rawSmackLevel
+      : undefined;
     const metaLocale =
       paymentIntent.metadata?.locale === "es"
         ? "es"
@@ -71,7 +75,9 @@ export async function POST(req: NextRequest) {
           upgradedByName: hostName,
           upgradedByDinerId,
           explicitMode,
-          smackLevel: 4,
+          ...(metaSmackLevel !== undefined
+            ? { smackLevel: metaSmackLevel }
+            : {}),
         })
         .where(eq(receipts.id, receiptId));
 

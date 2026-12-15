@@ -164,6 +164,9 @@ export async function PATCH(
         smackLevel: nextSmackLevel,
         locale: nextLocale,
         groupId: nextGroupId,
+        ...(roastNeedsRegen && receipt.tier !== "free"
+          ? { roastScript: null, roastAudioUrl: null }
+          : {}),
       })
       .where(eq(receipts.id, receipt.id));
   });

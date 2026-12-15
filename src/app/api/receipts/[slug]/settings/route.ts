@@ -6,10 +6,16 @@ import { receiptDiners, receipts } from "@/db/schema";
 import { resolveRequestUserId } from "@/lib/auth";
 import { publishTableEvent } from "@/lib/sse-bus";
 
-const PatchSettingsSchema = z.object({
-  explicitMode: z.boolean(),
-  dinerId: z.number().int().positive().nullable().optional(),
-});
+const PatchSettingsSchema = z
+  .object({
+    explicitMode: z.boolean().optional(),
+    smackLevel: z.number().int().min(1).max(4).optional(),
+    dinerId: z.number().int().positive().nullable().optional(),
+  })
+  .refine(
+    (val) => val.explicitMode !== undefined || val.smackLevel !== undefined,
+    { message: "At least one setting must be provided" }
+  );
 
 export async function PATCH(
   req: NextRequest,
@@ -33,6 +39,8 @@ export async function PATCH(
       ownerId: receipts.ownerId,
       tier: receipts.tier,
       upgradedByDinerId: receipts.upgradedByDinerId,
+      explicitMode: receipts.explicitMode,
+      smackLevel: receipts.smackLevel,
     })
     .from(receipts)
     .where(eq(receipts.slug, slug))
@@ -42,7 +50,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
   }
 
-  if (receipt.tier === "free") {
+  if (parsed.data.explicitMode !== undefined && receipt.tier === "free") {
     return NextResponse.json(
       { error: "After Dark Mode (18+) is only available on upgraded tables" },
       { status: 403 }
@@ -78,15 +86,32 @@ export async function PATCH(
     );
   }
 
+  const nextExplicitMode = parsed.data.explicitMode ?? receipt.explicitMode;
+  const nextSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
+  const roastChanged =
+    nextExplicitMode !== receipt.explicitMode ||
+    nextSmackLevel !== receipt.smackLevel;
+  const shouldInvalidateUpgradeCache =
+    receipt.tier !== "free" && roastChanged;
+
   await db
     .update(receipts)
-    .set({ explicitMode: parsed.data.explicitMode })
+    .set({
+      explicitMode: nextExplicitMode,
+      smackLevel: nextSmackLevel,
+      ...(shouldInvalidateUpgradeCache
+        ? { roastScript: null, roastAudioUrl: null }
+        : {}),
+    })
     .where(eq(receipts.id, receipt.id));
 
   publishTableEvent(slug, "settings_updated");
 
   return NextResponse.json({
     ok: true,
-    explicitMode: parsed.data.explicitMode,
+    explicitMode: nextExplicitMode,
+    smackLevel: nextSmackLevel,
+    shouldRegenerateAudio:
+      receipt.tier === "audio_upgrade" && roastChanged,
   });
 }

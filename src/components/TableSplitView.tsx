@@ -954,6 +954,7 @@ export function TableSplitView({
               upgradedByName={state.receipt.upgradedByName}
               upgradedByDinerId={state.receipt.upgradedByDinerId}
               explicitMode={state.receipt.explicitMode}
+              smackLevel={state.receipt.smackLevel}
               roastAudioUrl={state.receipt.roastAudioUrl}
               superlatives={state.receipt.superlatives}
               banter={state.banter}
@@ -2324,6 +2325,7 @@ export function TableSplitView({
         initialPersonaId={state.receipt.selectedPersona}
         initialRoastLocale={state.receipt.locale}
         initialExplicitMode={state.receipt.explicitMode}
+        initialSmackLevel={state.receipt.smackLevel}
         onUpgraded={async () => {
           markUpgraded();
           const pendingNudge = pendingNudgeAfterUpgradeRef.current;

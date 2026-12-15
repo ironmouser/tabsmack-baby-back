@@ -12,6 +12,7 @@ import {
   Pencil,
   Plus,
   Receipt,
+  ShieldAlert,
   Sparkles,
   Trash2,
 } from "lucide-react";
@@ -21,6 +22,8 @@ import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
 import { SlimPrePaymentUpgradeBanner } from "@/components/UpgradePlacements";
 import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
@@ -128,6 +131,8 @@ export function ReceiptScannerForm({
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [tableTier, setTableTier] = useState<TableTier>("free");
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>("east_coast");
+  const [explicitMode, setExplicitMode] = useState<boolean>(false);
+  const [confirm18Open, setConfirm18Open] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   const {
@@ -1265,6 +1270,70 @@ export function ReceiptScannerForm({
                       </motion.p>
                     </AnimatePresence>
                   </div>
+
+                  {/* After Dark (18+) Toggle */}
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3 py-2.5 ring-1 ring-black/[0.06]">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <ShieldAlert
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            tableTier === "free"
+                              ? "text-[#9C988F]"
+                              : "text-[#FF4D2E]"
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className={`text-[12px] font-bold ${
+                            tableTier === "free"
+                              ? "text-[#6B6860]"
+                              : "text-[#141416]"
+                          }`}
+                        >
+                          {t.explicitMode.toggleLabel}
+                        </span>
+                        <span className="rounded-full bg-[#141416] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
+                          {t.explicitMode.badgeShort}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#6B6860]">
+                        {tableTier === "free"
+                          ? t.explicitMode.requiresUpgrade
+                          : t.explicitMode.toggleSublabel}
+                      </p>
+                    </div>
+                    {tableTier === "free" ? (
+                      <button
+                        type="button"
+                        disabled={isLaunching}
+                        onClick={() => setUpgradeOpen(true)}
+                        className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#FF4D2E] px-3 text-[11px] font-bold text-white shadow-xs transition-transform active:scale-95 disabled:opacity-60"
+                      >
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        <span>{t.explicitMode.upgradeBtn}</span>
+                      </button>
+                    ) : (
+                      <Switch
+                        checked={explicitMode}
+                        disabled={isLaunching}
+                        aria-label={t.explicitMode.toggleLabel}
+                        onCheckedChange={async (checked) => {
+                          if (checked) {
+                            setConfirm18Open(true);
+                            return;
+                          }
+                          setExplicitMode(false);
+                          if (scanned) {
+                            await fetch(`/api/receipts/${scanned.slug}/settings`, {
+                              method: "PATCH",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ explicitMode: false }),
+                            }).catch(() => {});
+                          }
+                        }}
+                      />
+                    )}
+                  </div>
                 </section>
               </div>
             </div>
@@ -1351,16 +1420,41 @@ export function ReceiptScannerForm({
           currentTier={tableTier}
           initialPersonaId={selectedPersonaId}
           initialRoastLocale={roastLocale}
-          onUpgraded={({ tier, personaId, locale: upgradedLocale }) => {
+          initialExplicitMode={explicitMode}
+          initialSmackLevel={smackLevel}
+          onUpgraded={({
+            tier,
+            personaId,
+            locale: upgradedLocale,
+            explicitMode: upgradedExplicitMode,
+            smackLevel: upgradedSmackLevel,
+          }) => {
             setTableTier(tier);
             setSelectedPersonaId(personaId);
             setRoastLocaleTouched(true);
             setRoastLocale(upgradedLocale);
-            setSmackLevel(4);
+            setExplicitMode(upgradedExplicitMode);
+            setSmackLevel(upgradedSmackLevel);
             markUpgraded(scanned.slug);
           }}
         />
       )}
+
+      <ExplicitModeConfirmModal
+        open={confirm18Open}
+        onCancel={() => setConfirm18Open(false)}
+        onConfirm={async () => {
+          setConfirm18Open(false);
+          setExplicitMode(true);
+          if (scanned) {
+            await fetch(`/api/receipts/${scanned.slug}/settings`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ explicitMode: true }),
+            }).catch(() => {});
+          }
+        }}
+      />
     </>
   );
 }
