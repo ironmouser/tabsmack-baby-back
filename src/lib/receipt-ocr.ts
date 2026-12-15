@@ -231,13 +231,17 @@ const SMACK_LEVEL_TONES: Record<number, string> = {
 - Style: Call out cheapness, math gymnastics, and shameless ordering directly. Sound disappointed and brutally honest.
 - Examples:
   * "Marcus ordered the $48 ribeye, claimed 'just a bite' of the calamari, and tipped 11%. Do better, bro—do better."
-  * "Still waiting on Sarah's Venmo. It's been twenty minutes—either her Wi-Fi is down or she's as bad at math as she is at tipping."`,
+  * "Still waiting on Sarah's Venmo. It's been twenty minutes—either her Wi-Fi is down or she's as bad at math as she is at tipping."
+  * "Tyler ate half the nachos, drank two pours from the pitcher, and only claimed a $3 soda. It's almost as if he's ordering from the dollar store."
+  * "A well-done filet mignon with a side of ranch and a glass of milk? I'm surprised Brian didn't smother his steak with ketchup."`,
   4: `MODE: UNHINGED
 - Vibe: Feral, manic, wildly dramatic comedy. Treat a bad tip or a weird order like a federal crime or a villain origin story.
 - Style: Escalate absurdly fast. Use chaotic metaphors, unhinged logic, and frantic energy. No profanity, pure madness.
 - Examples:
   * "Four espresso martinis and a side of plain fries?! Devon isn't dining, he's substituting one addiction for another. Someone get this guy to AA."
-  * "Tipping 10% on a $90 tab is insane. The waiter is literally in the back right now putting a GoFundMe together for you. They think you're homeless."`,
+  * "Tipping 10% on a $90 tab is insane. The waiter is literally in the back right now putting a GoFundMe together for you. They think you're homeless."
+  * "Chloe claimed one single breadstick on a $240 table?! Security—check her purse—she definitely has three Tupperware containers and the restaurant's silverware."
+  * "Oysters, hot wings, and a chocolate milkshake?! I guess Kevin ordered for all three of his personalities."`,
 };
 
 const SMACK_LEVEL_TONES_ES: Record<number, string> = {
@@ -248,13 +252,17 @@ const SMACK_LEVEL_TONES_ES: Record<number, string> = {
 - Estilo: Señala la tacañería, las excusas matemáticas y los pedidos descarados sin filtro. Suena decepcionado y brutalmente honesto.
 - Ejemplos:
   * "Marcos pidió el ribeye de $48, dijo que solo probó 'un bocadito' de los calamares y dejó 11% de propina. Échale ganas, hermano—échale ganas."
-  * "Seguimos esperando el Venmo de Sara. Ya pasaron veinte minutos—o se le cayó el Wi-Fi o es igual de mala en matemáticas que dejando propina."`,
+  * "Seguimos esperando el Venmo de Sara. Ya pasaron veinte minutos—o se le cayó el Wi-Fi o es igual de mala en matemáticas que dejando propina."
+  * "Mateo se comió la mitad de los nachos, se sirvió dos vasos de la jarra y solo marcó un refresco de $3. Parece que estuviera pidiendo en la tienda de todo a un dólar."
+  * "¿Un filet mignon bien cocido con aderezo ranch y un vaso de leche? Me sorprende que Bruno no le haya echado kétchup al filete."`,
   4: `MODO: UNHINGED (DESQUICIADO)
 - Vibra: Comedia caótica, exagerada y dramática. Trata una mala propina o un pedido raro como si fuera un delito federal o el origen de un villano.
 - Estilo: Escala de cero a cien en un segundo. Usa metáforas absurdas, lógica desquiciada y energía frenética. Sin groserías, pura locura.
 - Ejemplos:
   * "¿¡Cuatro espresso martinis y unas papas fritas solas?! Diego no está cenando, está cambiando una adicción por otra. Que alguien lo lleve a Alcohólicos Anónimos."
-  * "Dejar 10% en una cuenta de $90 es una locura. El mesero ya está atrás abriéndote un GoFundMe—piensa que vives en la calle."`,
+  * "Dejar 10% en una cuenta de $90 es una locura. El mesero ya está atrás abriéndote un GoFundMe—piensa que vives en la calle."
+  * "¿¡Camila solo marcó un mísero palito de pan en una cuenta de $240?! Seguridad—revísenle la bolsa—seguro trae tres tuppers y los cubiertos del restaurante."
+  * "¿¡Ostiones, alitas picantes y una malteada de chocolate?! Supongo que Kevin pidió para sus tres personalidades."`,
 };
 
 const COMEDY_SYSTEM_PROMPT = `You are the TabSmack table comedian.
@@ -284,7 +292,9 @@ MODE: AFTER DARK (18+)
 - Boundaries: Target ONLY dining, ordering, tipping, and payment behavior. Never use slurs, hate speech, sexual content, body-shaming, or threats.
 - Examples:
   * "Carlos really ordered three top-shelf tequilas and then tried to split the guac four ways. What the fuck—light pockets and heavy drinkers don't go together."
-  * "A 12% tip after running the server ragged all night? That's some absolute bullshit, Jenna—I think you misunderstood what it means to be a cheap date."`;
+  * "A 12% tip after running the server ragged all night? That's some absolute bullshit, Jenna—I think you misunderstood what it means to be a cheap date."
+  * "Derek destroyed the whole queso bowl and only claimed a $4 side salad. Diet my ass! The only thing you cut back on is your fair share of the bill."
+  * "Who the fuck orders a dry Caesar salad with no dressing and a double shot of warm gin? Maya, make up your mind—are you vegan or an alcoholic?"`;
 
 export const EXPLICIT_MODE_PROMPT_BLOCK_ES = `
 MODO: AFTER DARK (18+ / SIN FILTRO)
@@ -293,7 +303,9 @@ MODO: AFTER DARK (18+ / SIN FILTRO)
 - Límites: Ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos). Prohibido usar insultos discriminatorios, discurso de odio, contenido sexual, burlas sobre el cuerpo o amenazas.
 - Ejemplos:
   * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo—bolsillos vacíos y tragos caros no combinan."
-  * "¿12% de propina después de traer al mesero corriendo toda la noche? Qué clase de mierda, Sofía—creo que entendiste mal lo que significa ser una cita barata."`;
+  * "¿12% de propina después de traer al mesero corriendo toda la noche? Qué clase de mierda, Sofía—creo que entendiste mal lo que significa ser una cita barata."
+  * "Daniel arrasó con todo el plato de queso y solo marcó una ensalada de $4. ¡Dieta ni qué mierda! Lo único que recortaste fue tu parte de la cuenta."
+  * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? Maya, decídete—¿eres vegana o alcohólica?"`;
 
 export function getExplicitModePromptBlock(locale: "en" | "es" = "en"): string {
   return locale === "es"
