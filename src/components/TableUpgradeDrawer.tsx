@@ -475,7 +475,7 @@ export function TableUpgradeDrawer({
                     </span>
                   </div>
                   <p className="mt-0.5 text-[11px] leading-snug text-[#6B6860]">
-                    {t.explicitMode.toggleDesc}
+                    {t.explicitMode.toggleSublabel}
                   </p>
                 </div>
                 <Switch
