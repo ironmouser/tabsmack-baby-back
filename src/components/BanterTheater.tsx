@@ -590,7 +590,10 @@ export function BanterTheater({
 
   return (
     <>
-      <section className="elev-chat overflow-hidden rounded-2xl text-[#141416]">
+      <section
+        id="table-chat-section"
+        className="elev-chat overflow-hidden rounded-2xl text-[#141416]"
+      >
         <div className="flex items-center justify-between gap-2 border-b border-black/[0.06] bg-[#F8F8FA] px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-1.5">
             <span
@@ -630,7 +633,10 @@ export function BanterTheater({
         </div>
 
         {tier === "audio_upgrade" && (
-          <div className="flex flex-col gap-2 border-b border-black/[0.06] bg-[#F8F8FA]/60 px-4 py-2.5">
+          <div
+            id="table-roast-audio-section"
+            className="flex flex-col gap-2 border-b border-black/[0.06] bg-[#F8F8FA]/60 px-4 py-2.5"
+          >
             {roastAudioUrl ? (
               <div className="flex flex-col gap-1.5">
                 {explicitMode && (
@@ -649,6 +655,7 @@ export function BanterTheater({
                 )}
                 <div className="flex items-center gap-2">
                   <button
+                    id="play-table-roast-btn"
                     type="button"
                     onClick={onToggleRoastAudio}
                     className="flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-[#ff4c2d12] px-3.5 text-[13px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] transition-transform active:scale-[0.98]"

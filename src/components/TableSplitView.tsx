@@ -2324,12 +2324,33 @@ export function TableSplitView({
         initialRoastLocale={state.receipt.locale}
         initialExplicitMode={state.receipt.explicitMode}
         initialSmackLevel={state.receipt.smackLevel}
-        onUpgraded={async () => {
+        onUpgraded={async ({ tier }) => {
           markUpgraded();
           const pendingNudge = pendingNudgeAfterUpgradeRef.current;
           pendingNudgeAfterUpgradeRef.current = null;
           await refreshState();
+          setTimeout(() => {
+            const initialTarget =
+              (tier === "audio_upgrade"
+                ? document.getElementById("table-roast-audio-section")
+                : null) ?? document.getElementById("table-chat-section");
+            initialTarget?.scrollIntoView({
+              behavior: "smooth",
+              block: "center",
+            });
+          }, 120);
           await handleGenerateUpgradedRoast();
+          if (tier === "audio_upgrade") {
+            setTimeout(() => {
+              const playTarget =
+                document.getElementById("play-table-roast-btn") ??
+                document.getElementById("table-roast-audio-section");
+              playTarget?.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+              });
+            }, 80);
+          }
           if (pendingNudge) {
             setNudgeTarget(pendingNudge);
           }
