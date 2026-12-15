@@ -12,7 +12,13 @@ import {
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
 import { normalizeLocale } from "@/lib/i18n";
 import { getPersonaServerById } from "@/lib/personas-server";
-import { EXPLICIT_MODE_PROMPT_BLOCK } from "@/lib/receipt-ocr";
+import {
+  getElevenLabsVoiceSettings,
+  getExplicitModePromptBlock,
+  getGlobalAntiTameRule,
+  getRoastTemperature,
+  getToneDescription,
+} from "@/lib/receipt-ocr";
 import { uploadRoastAudio } from "@/lib/s3";
 import { publishTableEvent } from "@/lib/sse-bus";
 
@@ -147,14 +153,16 @@ export async function POST(req: NextRequest) {
         diners: dinerSummaries,
       };
 
-      const systemPrompt = receipt.explicitMode
-        ? `${persona.systemPrompt}\n${EXPLICIT_MODE_PROMPT_BLOCK}`
-        : persona.systemPrompt;
+      const isExplicit = Boolean(receipt.explicitMode);
+      const modeBlock = isExplicit
+        ? getExplicitModePromptBlock(roastLocale)
+        : getToneDescription(receipt.smackLevel, roastLocale);
+      const systemPrompt = `${persona.systemPrompt}\n\n${getGlobalAntiTameRule(roastLocale)}\n\n${modeBlock}`;
 
       const completion = await callOpenRouter({
         model: getRoastModel(),
         response_format: { type: "json_object" },
-        temperature: 0.9,
+        temperature: getRoastTemperature(receipt.smackLevel, isExplicit),
         messages: [
           { role: "system", content: systemPrompt },
           {
@@ -214,7 +222,11 @@ export async function POST(req: NextRequest) {
             text: script,
             model_id: "eleven_turbo_v2_5",
             language_code: roastLocale,
-            voice_settings: persona.voiceSettings,
+            voice_settings:
+              getElevenLabsVoiceSettings(
+                receipt.smackLevel,
+                Boolean(receipt.explicitMode)
+              ) ?? persona.voiceSettings,
           }),
         }
       );
