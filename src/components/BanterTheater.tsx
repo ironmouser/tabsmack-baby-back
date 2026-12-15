@@ -18,7 +18,6 @@ import {
   Volume2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
 import { useLocale } from "@/components/LocaleProvider";
 import { InChatLockedAudioBar } from "@/components/UpgradePlacements";
 import {
@@ -69,7 +68,6 @@ export interface BanterTheaterProps {
   selectedPersona: string;
   roastLocale: AppLocale;
   upgradedByName: string | null;
-  upgradedByDinerId: number | null;
   explicitMode: boolean;
   roastAudioUrl: string | null;
   superlatives: TableSuperlative[];
@@ -95,7 +93,6 @@ export function BanterTheater({
   selectedPersona,
   roastLocale,
   upgradedByName,
-  upgradedByDinerId,
   explicitMode,
   roastAudioUrl,
   superlatives,
@@ -136,8 +133,6 @@ export function BanterTheater({
   >({});
   const [clapBackText, setClapBackText] = useState("");
   const [submittingClapBack, setSubmittingClapBack] = useState(false);
-  const [confirm18Open, setConfirm18Open] = useState(false);
-  const [updatingExplicitMode, setUpdatingExplicitMode] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const composerId = useId();
@@ -593,47 +588,6 @@ export function BanterTheater({
       ? getPersonaMetaById(selectedPersona, roastLocale).name
       : null;
 
-  const canEditRoastSettings =
-    isHostView ||
-    (activeDiner !== undefined &&
-      upgradedByDinerId !== null &&
-      activeDiner.id === upgradedByDinerId);
-  const canToggleExplicitMode = tier !== "free" && canEditRoastSettings;
-
-  async function saveExplicitModeSetting(nextValue: boolean) {
-    if (updatingExplicitMode) return;
-    setUpdatingExplicitMode(true);
-    try {
-      const res = await fetch(`/api/receipts/${slug}/settings`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          explicitMode: nextValue,
-          dinerId: activeDiner?.id ?? null,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(data.error || "Could not update 18+ mode");
-      }
-      toast.success(
-        nextValue
-          ? t.explicitMode.enabledToast
-          : t.explicitMode.disabledToast
-      );
-      await onRefreshState();
-      if (data.shouldRegenerateAudio) {
-        onGenerateUpgradedRoast();
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : "Could not update 18+ mode"
-      );
-    } finally {
-      setUpdatingExplicitMode(false);
-    }
-  }
-
   return (
     <>
       <section className="elev-chat overflow-hidden rounded-2xl text-[#141416]">
@@ -823,106 +777,16 @@ export function BanterTheater({
               <DrawerTitle className="text-[15px] font-semibold text-[#141416] [text-wrap:balance]">
                 {t.banter.drawerTitle}
               </DrawerTitle>
-              {canToggleExplicitMode ? (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={explicitMode}
-                  aria-label={t.explicitMode.toggleLabel}
-                  disabled={updatingExplicitMode}
-                  onClick={() => {
-                    if (explicitMode) {
-                      void saveExplicitModeSetting(false);
-                    } else {
-                      setConfirm18Open(true);
-                    }
-                  }}
-                  className={`inline-flex min-h-[26px] items-center gap-1 rounded-full px-2.5 text-[11px] font-extrabold tracking-wider transition-colors active:scale-95 disabled:opacity-60 ${
-                    explicitMode
-                      ? "bg-[#FF4D2E] text-white shadow-xs"
-                      : "bg-[#E9E9EB] text-[#6E6E73] ring-1 ring-black/[0.08]"
-                  }`}
-                >
-                  <span>{t.explicitMode.badgeShort}</span>
-                </button>
-              ) : (
-                tier !== "free" &&
-                explicitMode && (
-                  <span className="inline-flex min-h-[24px] items-center gap-1 rounded-full bg-[#141416] px-2 text-[10.5px] font-extrabold tracking-wider text-white">
-                    {t.explicitMode.badgeShort}
-                  </span>
-                )
+              {tier !== "free" && explicitMode && (
+                <span className="inline-flex min-h-[24px] items-center gap-1 rounded-full bg-[#141416] px-2 text-[10.5px] font-extrabold tracking-wider text-white">
+                  {t.explicitMode.badgeShort}
+                </span>
               )}
             </div>
             <DrawerDescription className="text-[12px] text-[#6E6E73]">
               {t.banter.messagesCount(chronological.length)}
               {upgradedByName ? ` · ${t.banter.upgradedBy(upgradedByName)}` : ""}
             </DrawerDescription>
-
-            {canEditRoastSettings && (
-              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-2xl bg-white p-2.5 text-left ring-1 ring-black/[0.07]">
-                <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <ShieldAlert
-                        className={`h-3.5 w-3.5 shrink-0 ${
-                          tier === "free" ? "text-[#9C988F]" : "text-[#FF4D2E]"
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <span
-                        className={`text-[11.5px] font-bold ${
-                          tier === "free" ? "text-[#6E6E73]" : "text-[#141416]"
-                        }`}
-                      >
-                        {t.explicitMode.toggleLabel}
-                      </span>
-                      <span className="rounded-full bg-[#141416] px-1.5 py-0.5 text-[9px] font-extrabold tracking-wider text-white">
-                        {t.explicitMode.badgeShort}
-                      </span>
-                    </div>
-                    {tier === "free" && (
-                      <p className="mt-0.5 text-[10.5px] text-[#6E6E73]">
-                        {t.explicitMode.requiresUpgrade}
-                      </p>
-                    )}
-                  </div>
-                  {tier === "free" ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDrawerOpen(false);
-                        onOpenUpgrade();
-                      }}
-                      className="inline-flex min-h-[28px] shrink-0 items-center gap-1 rounded-full bg-[#FF4D2E] px-2.5 text-[11px] font-bold text-white shadow-xs transition-transform active:scale-95"
-                    >
-                      <Sparkles className="h-3 w-3" aria-hidden="true" />
-                      <span>{t.explicitMode.upgradeBtn}</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={explicitMode}
-                      aria-label={t.explicitMode.toggleLabel}
-                      disabled={updatingExplicitMode}
-                      onClick={() => {
-                        if (explicitMode) {
-                          void saveExplicitModeSetting(false);
-                        } else {
-                          setConfirm18Open(true);
-                        }
-                      }}
-                      className={`inline-flex min-h-[26px] shrink-0 items-center rounded-full px-2.5 text-[11px] font-extrabold tracking-wider transition-colors active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 ${
-                        explicitMode
-                          ? "bg-[#FF4D2E] text-white shadow-xs"
-                          : "bg-[#E9E9EB] text-[#6E6E73] ring-1 ring-black/[0.08]"
-                      }`}
-                    >
-                      {explicitMode ? "ON" : "OFF"}
-                    </button>
-                  )}
-              </div>
-            )}
 
             {superlatives.length > 0 && (
               <div className="mt-2 flex flex-col items-center">
@@ -1045,16 +909,6 @@ export function BanterTheater({
               </form>
             )}
           </div>
-          <ExplicitModeConfirmModal
-            open={confirm18Open}
-            onConfirm={() => {
-              setConfirm18Open(false);
-              void saveExplicitModeSetting(true);
-            }}
-            onCancel={() => {
-              setConfirm18Open(false);
-            }}
-          />
         </DrawerContent>
       </Drawer>
     </>
