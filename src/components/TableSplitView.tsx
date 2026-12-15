@@ -1095,8 +1095,6 @@ export function TableSplitView({
             {(state.receipt.splitMode !== "even" || evenItemsExpanded) && (
               <div className="mt-2 flex flex-col divide-y divide-black/[0.05]">
               {state.items.map((item) => {
-                const isClaimedByActive =
-                  item.claimedByDinerIds.includes(activeDinerId);
                 const claimers = item.claimedByDinerIds
                   .map((id) => state.diners.find((d) => d.id === id))
                   .filter((d): d is NonNullable<typeof d> => Boolean(d));
@@ -1135,16 +1133,10 @@ export function TableSplitView({
                         type="button"
                         disabled={state.receipt.splitMode === "even"}
                         onClick={() => handleToggleClaim(item.id)}
-                        className="flex min-h-[28px] flex-1 flex-wrap items-center gap-1 text-left"
+                        className="flex min-h-[32px] flex-1 flex-wrap items-center gap-1 text-left"
                       >
                         {claimers.length === 0 && !item.isSharedEvenly ? (
-                          <span
-                            className={`text-[12px] ${
-                              isClaimedByActive
-                                ? "font-semibold text-[#141416]"
-                                : "text-[#9C988F]"
-                            }`}
-                          >
+                          <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#ff4c2d12] px-3 text-[12px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] active:scale-[0.98] transition-transform duration-150">
                             {t.table.tapToClaim}
                           </span>
                         ) : (

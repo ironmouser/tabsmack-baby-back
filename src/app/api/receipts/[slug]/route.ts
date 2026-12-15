@@ -195,11 +195,22 @@ export async function PATCH(
           : `Welcome to ${receipt.restaurantName}. Time to see who suddenly develops amnesia about that last round.`;
     }
 
-    await db.insert(banterEvents).values({
-      receiptId: receipt.id,
-      type: "table_roast",
-      authorName: "TabSmack AI",
-      content: roastContent,
+    await db.transaction(async (tx) => {
+      await tx
+        .delete(banterEvents)
+        .where(
+          and(
+            eq(banterEvents.receiptId, receipt.id),
+            eq(banterEvents.type, "table_roast"),
+            eq(banterEvents.authorName, "TabSmack AI")
+          )
+        );
+      await tx.insert(banterEvents).values({
+        receiptId: receipt.id,
+        type: "table_roast",
+        authorName: "TabSmack AI",
+        content: roastContent,
+      });
     });
     publishTableEvent(slug, "banter_posted");
   }
