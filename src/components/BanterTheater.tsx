@@ -1099,19 +1099,18 @@ export function BanterTheater({
               </form>
             )}
           </div>
+          <ExplicitModeConfirmModal
+            open={confirm18Open}
+            onConfirm={() => {
+              setConfirm18Open(false);
+              void saveExplicitModeSetting(true);
+            }}
+            onCancel={() => {
+              setConfirm18Open(false);
+            }}
+          />
         </DrawerContent>
       </Drawer>
-
-      <ExplicitModeConfirmModal
-        open={confirm18Open}
-        onConfirm={() => {
-          setConfirm18Open(false);
-          void saveExplicitModeSetting(true);
-        }}
-        onCancel={() => {
-          setConfirm18Open(false);
-        }}
-      />
     </>
   );
 }

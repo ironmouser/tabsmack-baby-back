@@ -336,10 +336,14 @@ export function TableUpgradeDrawer({
     t.scanner.smackLevels[1];
 
   return (
-    <>
-    <Drawer open={open} onOpenChange={onOpenChange}>
+    <Drawer
+      open={open}
+      onOpenChange={onOpenChange}
+      shouldScaleBackground={false}
+      repositionInputs={false}
+    >
       <DrawerContent className="max-h-[90dvh]">
-        <DrawerHeader>
+        <DrawerHeader className="shrink-0">
           <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
             {t.upgrade.eyebrow}
@@ -352,7 +356,7 @@ export function TableUpgradeDrawer({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="flex flex-col gap-4 overflow-y-auto px-4 pt-3 pb-6">
+        <div className="min-h-0 flex-1 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-6">
           {clientSecret && stripePromise ? (
             <Elements
               stripe={stripePromise}
@@ -472,38 +476,6 @@ export function TableUpgradeDrawer({
                 </div>
               </div>
 
-              {/* Optional 18+ After Dark Mode Toggle */}
-              <div className="surface-recessed flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <ShieldAlert
-                      className="h-3.5 w-3.5 shrink-0 text-[#FF4D2E]"
-                      aria-hidden="true"
-                    />
-                    <span className="text-[12px] font-bold text-[#141416]">
-                      {t.explicitMode.toggleLabel}
-                    </span>
-                    <span className="rounded-full bg-[#141416] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
-                      {t.explicitMode.badgeShort}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-[#6B6860]">
-                    {t.explicitMode.toggleSublabel}
-                  </p>
-                </div>
-                <Switch
-                  checked={explicitMode}
-                  aria-label={t.explicitMode.toggleLabel}
-                  onCheckedChange={(checked) => {
-                    if (checked) {
-                      setConfirm18Open(true);
-                    } else {
-                      setExplicitMode(false);
-                    }
-                  }}
-                />
-              </div>
-
               {/* 5 Personas Selector with Free Voice Previews */}
               <div>
                 <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
@@ -571,7 +543,7 @@ export function TableUpgradeDrawer({
                   {t.scanner.smackSliderLabel}
                 </span>
 
-                <div className="mt-3 px-2">
+                <div className="mt-3 px-2" data-vaul-no-drag>
                   <Slider
                     min={1}
                     max={4}
@@ -611,6 +583,38 @@ export function TableUpgradeDrawer({
                 </p>
               </div>
 
+              {/* Optional 18+ After Dark Mode Toggle */}
+              <div className="surface-recessed flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldAlert
+                      className="h-3.5 w-3.5 shrink-0 text-[#FF4D2E]"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[12px] font-bold text-[#141416]">
+                      {t.explicitMode.toggleLabel}
+                    </span>
+                    <span className="rounded-full bg-[#141416] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
+                      {t.explicitMode.badgeShort}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#6B6860]">
+                    {t.explicitMode.toggleSublabel}
+                  </p>
+                </div>
+                <Switch
+                  checked={explicitMode}
+                  aria-label={t.explicitMode.toggleLabel}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setConfirm18Open(true);
+                    } else {
+                      setExplicitMode(false);
+                    }
+                  }}
+                />
+              </div>
+
               {!stripePromise && (
                 <p className="rounded-xl bg-[#EFECE5] px-3 py-2 text-[12px] text-[#6B6860]">
                   Stripe Checkout activates once{" "}
@@ -643,20 +647,18 @@ export function TableUpgradeDrawer({
             </>
           )}
         </div>
+        <ExplicitModeConfirmModal
+          open={confirm18Open}
+          onConfirm={() => {
+            setExplicitMode(true);
+            setConfirm18Open(false);
+          }}
+          onCancel={() => {
+            setExplicitMode(false);
+            setConfirm18Open(false);
+          }}
+        />
       </DrawerContent>
     </Drawer>
-
-    <ExplicitModeConfirmModal
-      open={confirm18Open}
-      onConfirm={() => {
-        setExplicitMode(true);
-        setConfirm18Open(false);
-      }}
-      onCancel={() => {
-        setExplicitMode(false);
-        setConfirm18Open(false);
-      }}
-    />
-  </>
   );
 }
