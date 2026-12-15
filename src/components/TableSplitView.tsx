@@ -794,6 +794,7 @@ export function TableSplitView({
 
       <RoastPopUpToast
         toast={roastPopup.activeToast}
+        explicitMode={state.receipt.explicitMode}
         topOffsetPx={headerBottomPx + 12}
         onSeeChat={roastPopup.handleSeeChat}
         onSwipeUpDismiss={roastPopup.dismiss}
@@ -820,12 +821,16 @@ export function TableSplitView({
           ] as const
         ).map((tab) => {
           const isActive = activeTab === tab.id;
+          const tabRadiusClass =
+            tab.id === "claim"
+              ? "rounded-[calc(var(--radius)*0.8)]"
+              : "rounded-full";
           return (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className="relative z-10 flex min-h-[38px] items-center justify-center rounded-full px-2 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]"
+              className={`relative z-10 flex min-h-[38px] items-center justify-center ${tabRadiusClass} px-2 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]`}
             >
               {isActive && (
                 <motion.span
@@ -835,7 +840,7 @@ export function TableSplitView({
                     stiffness: 420,
                     damping: 32,
                   }}
-                  className="absolute inset-0 -z-10 rounded-full bg-[#141416] shadow-xs"
+                  className={`absolute inset-0 -z-10 ${tabRadiusClass} bg-[#141416] shadow-xs`}
                 />
               )}
               <span className={isActive ? "text-white" : "text-[#6B6860]"}>
@@ -947,6 +952,8 @@ export function TableSplitView({
               roastLocale={state.receipt.locale}
               selectedPersona={state.receipt.selectedPersona}
               upgradedByName={state.receipt.upgradedByName}
+              upgradedByDinerId={state.receipt.upgradedByDinerId}
+              explicitMode={state.receipt.explicitMode}
               roastAudioUrl={state.receipt.roastAudioUrl}
               superlatives={state.receipt.superlatives}
               banter={state.banter}
@@ -2312,9 +2319,11 @@ export function TableSplitView({
               hostDiner?.firstName ??
               t.table.hostFallback
         }
+        upgradedByDinerId={isHostView ? null : (activeDiner?.id ?? null)}
         currentTier={state.receipt.tier}
         initialPersonaId={state.receipt.selectedPersona}
         initialRoastLocale={state.receipt.locale}
+        initialExplicitMode={state.receipt.explicitMode}
         onUpgraded={async () => {
           markUpgraded();
           const pendingNudge = pendingNudgeAfterUpgradeRef.current;

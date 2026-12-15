@@ -373,6 +373,7 @@ export function useRoastPopUpQueue({
 
 interface RoastPopUpToastProps {
   toast: ActiveRoastToast | null;
+  explicitMode?: boolean;
   topOffsetPx: number;
   onSeeChat: () => void;
   onSwipeUpDismiss: () => void;
@@ -384,6 +385,7 @@ interface RoastPopUpToastProps {
 
 export function RoastPopUpToast({
   toast,
+  explicitMode = false,
   topOffsetPx,
   onSeeChat,
   onSwipeUpDismiss,
@@ -439,6 +441,11 @@ export function RoastPopUpToast({
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF4D2E]/20 text-[#FF4D2E]">
                   <Flame className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
+                {explicitMode && (
+                  <span className="shrink-0 rounded-full bg-[#FF4D2E] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
+                    {t.explicitMode.badgeShort}
+                  </span>
+                )}
                 <span className="truncate text-[13px] font-semibold text-[#F7F6F2]">
                   {t.table.roastPopup.coalescedRoasts(toast.count)}
                 </span>
@@ -473,6 +480,11 @@ export function RoastPopUpToast({
                 )}
 
                 <p className="min-w-0 flex-1 text-[13px] leading-snug font-medium text-[#F7F6F2] line-clamp-3 break-words">
+                  {explicitMode && toast.event.type !== "clap_back" && (
+                    <span className="mr-1.5 inline-block rounded-full bg-[#FF4D2E] px-1.5 py-0.5 align-middle text-[9.5px] font-extrabold tracking-wider text-white">
+                      {t.explicitMode.badgeShort}
+                    </span>
+                  )}
                   {toast.event.content}
                 </p>
 

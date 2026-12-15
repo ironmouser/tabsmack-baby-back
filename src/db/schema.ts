@@ -161,6 +161,8 @@ export const receipts = pgTable("receipts", {
   roastAudioUrl: text("roast_audio_url"),
   superlativesJson: jsonb("superlatives_json").$type<TableSuperlative[]>(),
   upgradedByName: text("upgraded_by_name"),
+  upgradedByDinerId: integer("upgraded_by_diner_id"),
+  explicitMode: boolean("explicit_mode").default(false).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

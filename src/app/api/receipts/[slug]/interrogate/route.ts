@@ -30,6 +30,7 @@ export async function POST(
     unclaimedItems,
     smackLevel: state.receipt.smackLevel,
     locale: state.receipt.locale,
+    explicitMode: state.receipt.tier !== "free" && state.receipt.explicitMode,
   });
 
   const [event] = await db

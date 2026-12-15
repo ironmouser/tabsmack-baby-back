@@ -10,7 +10,8 @@ export type TableEventType =
   | "banter_posted"
   | "banter_reacted"
   | "table_upgraded"
-  | "roast_ready";
+  | "roast_ready"
+  | "settings_updated";
 
 export interface TableSseEvent {
   type: TableEventType;

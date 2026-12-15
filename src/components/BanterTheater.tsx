@@ -11,12 +11,14 @@ import {
   MessageCircle,
   Pause,
   Share2,
+  ShieldAlert,
   SmilePlus,
   Sparkles,
   Trophy,
   Volume2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
 import { useLocale } from "@/components/LocaleProvider";
 import { InChatLockedAudioBar } from "@/components/UpgradePlacements";
 import {
@@ -67,6 +69,8 @@ export interface BanterTheaterProps {
   selectedPersona: string;
   roastLocale: AppLocale;
   upgradedByName: string | null;
+  upgradedByDinerId: number | null;
+  explicitMode: boolean;
   roastAudioUrl: string | null;
   superlatives: TableSuperlative[];
   banter: HydratedBanterEvent[];
@@ -91,6 +95,8 @@ export function BanterTheater({
   selectedPersona,
   roastLocale,
   upgradedByName,
+  upgradedByDinerId,
+  explicitMode,
   roastAudioUrl,
   superlatives,
   banter,
@@ -130,6 +136,8 @@ export function BanterTheater({
   >({});
   const [clapBackText, setClapBackText] = useState("");
   const [submittingClapBack, setSubmittingClapBack] = useState(false);
+  const [confirm18Open, setConfirm18Open] = useState(false);
+  const [updatingExplicitMode, setUpdatingExplicitMode] = useState(false);
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const composerId = useId();
@@ -585,6 +593,44 @@ export function BanterTheater({
       ? getPersonaMetaById(selectedPersona, roastLocale).name
       : null;
 
+  const canToggleExplicitMode =
+    tier !== "free" &&
+    (isHostView ||
+      (activeDiner !== undefined &&
+        upgradedByDinerId !== null &&
+        activeDiner.id === upgradedByDinerId));
+
+  async function saveExplicitModeSetting(nextValue: boolean) {
+    if (updatingExplicitMode) return;
+    setUpdatingExplicitMode(true);
+    try {
+      const res = await fetch(`/api/receipts/${slug}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          explicitMode: nextValue,
+          dinerId: activeDiner?.id ?? null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || "Could not update 18+ mode");
+      }
+      toast.success(
+        nextValue
+          ? t.explicitMode.enabledToast
+          : t.explicitMode.disabledToast
+      );
+      await onRefreshState();
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : "Could not update 18+ mode"
+      );
+    } finally {
+      setUpdatingExplicitMode(false);
+    }
+  }
+
   return (
     <>
       <section className="elev-chat overflow-hidden rounded-2xl text-[#141416]">
@@ -629,39 +675,55 @@ export function BanterTheater({
         {tier === "audio_upgrade" && (
           <div className="flex flex-col gap-2 border-b border-black/[0.06] bg-[#F8F8FA]/60 px-4 py-2.5">
             {roastAudioUrl ? (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onToggleRoastAudio}
-                  className="flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-[#ff4c2d12] px-3.5 text-[13px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] transition-transform active:scale-[0.98]"
-                >
-                  {isPlayingRoast ? (
-                    <>
-                      <Pause className="h-4 w-4 fill-current" />
-                      <span>{t.banter.pauseAudio}</span>
-                    </>
-                  ) : isHostView ? (
-                    <>
-                      <Volume2 className="h-4 w-4" />
-                      <span>{t.banter.playTableRoast}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Headphones className="h-4 w-4" />
-                      <span>{t.banter.listenOnPhone}</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  disabled={sharingAudio}
-                  aria-label={t.banter.shareBtn}
-                  onClick={onShareAudio}
-                  className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#E9E9EB] px-3 text-[12px] font-medium text-[#141416] active:scale-[0.98]"
-                >
-                  <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{sharingAudio ? "..." : t.banter.shareBtn}</span>
-                </button>
+              <div className="flex flex-col gap-1.5">
+                {explicitMode && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#141416] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                      <ShieldAlert
+                        className="h-3 w-3 text-[#FF4D2E]"
+                        aria-hidden="true"
+                      />
+                      <span>{t.explicitMode.audioWarningBadge}</span>
+                    </span>
+                    <span className="text-[11px] text-[#6E6E73]">
+                      {t.explicitMode.audioVolumeHint}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={onToggleRoastAudio}
+                    className="flex min-h-[42px] flex-1 items-center justify-center gap-2 rounded-full bg-[#ff4c2d12] px-3.5 text-[13px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] transition-transform active:scale-[0.98]"
+                  >
+                    {isPlayingRoast ? (
+                      <>
+                        <Pause className="h-4 w-4 fill-current" />
+                        <span>{t.banter.pauseAudio}</span>
+                      </>
+                    ) : isHostView ? (
+                      <>
+                        <Volume2 className="h-4 w-4" />
+                        <span>{t.banter.playTableRoast}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Headphones className="h-4 w-4" />
+                        <span>{t.banter.listenOnPhone}</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={sharingAudio}
+                    aria-label={t.banter.shareBtn}
+                    onClick={onShareAudio}
+                    className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#E9E9EB] px-3 text-[12px] font-medium text-[#141416] active:scale-[0.98]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{sharingAudio ? "..." : t.banter.shareBtn}</span>
+                  </button>
+                </div>
               </div>
             ) : (
               isHostView && (
@@ -754,9 +816,41 @@ export function BanterTheater({
           handleClassName="bg-[#C7C7CC]"
         >
           <DrawerHeader className="shrink-0 border-b border-black/[0.07] bg-[#F8F8FA] pb-3 text-center">
-            <DrawerTitle className="text-[15px] font-semibold text-[#141416] [text-wrap:balance]">
-              {t.banter.drawerTitle}
-            </DrawerTitle>
+            <div className="flex items-center justify-center gap-2">
+              <DrawerTitle className="text-[15px] font-semibold text-[#141416] [text-wrap:balance]">
+                {t.banter.drawerTitle}
+              </DrawerTitle>
+              {canToggleExplicitMode ? (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={explicitMode}
+                  aria-label={t.explicitMode.toggleLabel}
+                  disabled={updatingExplicitMode}
+                  onClick={() => {
+                    if (explicitMode) {
+                      void saveExplicitModeSetting(false);
+                    } else {
+                      setConfirm18Open(true);
+                    }
+                  }}
+                  className={`inline-flex min-h-[26px] items-center gap-1 rounded-full px-2.5 text-[11px] font-extrabold tracking-wider transition-colors active:scale-95 disabled:opacity-60 ${
+                    explicitMode
+                      ? "bg-[#FF4D2E] text-white shadow-xs"
+                      : "bg-[#E9E9EB] text-[#6E6E73] ring-1 ring-black/[0.08]"
+                  }`}
+                >
+                  <span>{t.explicitMode.badgeShort}</span>
+                </button>
+              ) : (
+                tier !== "free" &&
+                explicitMode && (
+                  <span className="inline-flex min-h-[24px] items-center gap-1 rounded-full bg-[#141416] px-2 text-[10.5px] font-extrabold tracking-wider text-white">
+                    {t.explicitMode.badgeShort}
+                  </span>
+                )
+              )}
+            </div>
             <DrawerDescription className="text-[12px] text-[#6E6E73]">
               {t.banter.messagesCount(chronological.length)}
               {upgradedByName ? ` · ${t.banter.upgradedBy(upgradedByName)}` : ""}
@@ -885,6 +979,17 @@ export function BanterTheater({
           </div>
         </DrawerContent>
       </Drawer>
+
+      <ExplicitModeConfirmModal
+        open={confirm18Open}
+        onConfirm={() => {
+          setConfirm18Open(false);
+          void saveExplicitModeSetting(true);
+        }}
+        onCancel={() => {
+          setConfirm18Open(false);
+        }}
+      />
     </>
   );
 }

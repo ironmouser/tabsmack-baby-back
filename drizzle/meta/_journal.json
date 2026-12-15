@@ -57,6 +57,13 @@
       "when": 1797138373709,
       "tag": "0007_low_wrecking_crew",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797299443927,
+      "tag": "0008_silent_nebula",
+      "breakpoints": true
     }
   ]
 }

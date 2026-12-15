@@ -187,6 +187,7 @@ export async function PATCH(
         splitMode: nextSplitMode,
         smackLevel: nextSmackLevel,
         locale: nextLocale,
+        explicitMode: receipt.tier !== "free" && receipt.explicitMode,
       });
     } catch {
       roastContent =

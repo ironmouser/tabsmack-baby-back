@@ -42,6 +42,12 @@ export async function POST(req: NextRequest) {
     const tier = paymentIntent.metadata?.tier;
     const personaId = paymentIntent.metadata?.personaId || "east_coast";
     const hostName = paymentIntent.metadata?.hostName || "Host";
+    const rawUpgraderId = Number(paymentIntent.metadata?.upgradedByDinerId);
+    const upgradedByDinerId =
+      Number.isInteger(rawUpgraderId) && rawUpgraderId > 0
+        ? rawUpgraderId
+        : null;
+    const explicitMode = paymentIntent.metadata?.explicitMode === "true";
     const metaLocale =
       paymentIntent.metadata?.locale === "es"
         ? "es"
@@ -63,6 +69,8 @@ export async function POST(req: NextRequest) {
           ...(metaLocale ? { locale: metaLocale } : {}),
           stripePaymentIntentId: paymentIntent.id,
           upgradedByName: hostName,
+          upgradedByDinerId,
+          explicitMode,
           smackLevel: 4,
         })
         .where(eq(receipts.id, receiptId));

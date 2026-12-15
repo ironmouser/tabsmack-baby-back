@@ -123,6 +123,19 @@ export default async function TermsPage() {
             )}
           </p>
         </div>
+
+        <div>
+          <h2 className="text-[15px] font-extrabold text-[#141416]">
+            {isEs
+              ? "5. Sátira, Contenido Generado por IA y Modo Explícito"
+              : "5. Satire, AI-Generated Content & Explicit Mode"}
+          </h2>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6860]">
+            {isEs
+              ? "Todo el humor de TabSmack es sátira generada por IA sobre pedidos y división de cuentas, no asesoría real ni ataques personales. El Modo Nocturno (18+) es estrictamente opcional en mesas mejoradas, requiere confirmación explícita de mayoría de edad (18+) y agrega lenguaje adulto únicamente con fines cómicos; nunca genera discursos de odio, contenido sexual ni amenazas."
+              : "All TabSmack roasts are AI-generated satire about dining choices and bill-splitting, not factual claims or personal attacks. Optional After Dark Mode (18+) is available only on upgraded tables, requires explicit 18+ age confirmation, and adds adult profanity strictly for comedic emphasis—never hate speech, sexually explicit content, or threats. The host or upgrade purchaser may toggle it off at any time."}
+          </p>
+        </div>
       </section>
 
       <footer className="pt-2 text-center text-[12px] text-[#6B6860]">

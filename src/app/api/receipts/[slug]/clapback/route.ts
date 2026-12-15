@@ -64,6 +64,7 @@ export async function POST(
     defenseText: parsed.data.content,
     smackLevel: receipt.smackLevel,
     locale: normalizeLocale(receipt.locale),
+    explicitMode: receipt.tier !== "free" && receipt.explicitMode,
   });
 
   await db.transaction(async (tx) => {

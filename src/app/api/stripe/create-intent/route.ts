@@ -12,6 +12,8 @@ const CreateIntentSchema = z.object({
   personaId: z.string().trim().min(1),
   locale: z.enum(["en", "es"]).optional(),
   hostName: z.string().trim().min(1).max(60).optional(),
+  upgradedByDinerId: z.number().int().positive().nullable().optional(),
+  explicitMode: z.boolean().optional(),
 });
 
 const TIER_PRICES_CENTS = {
@@ -82,6 +84,10 @@ export async function POST(req: NextRequest) {
       personaId: persona.id,
       locale: locale ?? (receipt.locale === "es" ? "es" : "en"),
       hostName,
+      upgradedByDinerId: parsed.data.upgradedByDinerId
+        ? String(parsed.data.upgradedByDinerId)
+        : "",
+      explicitMode: parsed.data.explicitMode ? "true" : "false",
     },
   });
 

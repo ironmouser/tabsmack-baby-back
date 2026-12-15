@@ -96,6 +96,8 @@ export interface HydratedReceiptState {
     roastAudioUrl: string | null;
     superlatives: TableSuperlative[];
     upgradedByName: string | null;
+    upgradedByDinerId: number | null;
+    explicitMode: boolean;
     createdAt: string;
   };
   items: HydratedLineItem[];
@@ -255,6 +257,8 @@ export async function getReceiptStateBySlug(
       roastAudioUrl: receipt.roastAudioUrl,
       superlatives: receipt.superlativesJson ?? [],
       upgradedByName: receipt.upgradedByName,
+      upgradedByDinerId: receipt.upgradedByDinerId ?? null,
+      explicitMode: receipt.tier !== "free" && receipt.explicitMode,
       createdAt: receipt.createdAt.toISOString(),
     },
     items: hydratedItems,

@@ -179,8 +179,23 @@ function getToneDescription(
   return map[smackLevel] ?? map[2];
 }
 
-function getComedySystemPrompt(locale: "en" | "es" = "en"): string {
-  return locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT;
+export const EXPLICIT_MODE_PROMPT_BLOCK = `
+EXPLICIT MODE (18+ / AFTER DARK) — RULES & GUARDRAILS:
+- Tone: Sharp, stand-up comedy roast with natural adult profanity (e.g., damn, shit, hell, ass, fuck) used strictly for comedic emphasis and punchlines.
+- Target ONLY dining and bill-splitting behavior: expensive orders, cheap tips, dodging the tab, slow payment, weird food combos, or claiming too few items.
+- STRICTLY PROHIBITED:
+  * Slurs, hate speech, or attacks based on race, ethnicity, religion, gender, sexual orientation, disability, or national origin.
+  * Sexual content, graphic descriptions, or sexually explicit jokes.
+  * Body-shaming, eating-disorder jokes, or personal attacks on appearance, health, or family.
+  * Threats, violence, self-harm, or defamatory accusations of real-world crimes.
+- Delivery: Keep roasts punchy (1–2 sentences, under 35 words) so they land cleanly in text-to-speech audio. Use profanity as seasoning—1 to 2 swear words max per roast, never a string of curses.`;
+
+function getComedySystemPrompt(
+  locale: "en" | "es" = "en",
+  explicitMode = false
+): string {
+  const base = locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT;
+  return explicitMode ? `${base}\n${EXPLICIT_MODE_PROMPT_BLOCK}` : base;
 }
 
 export async function generateTableRoast(params: {
@@ -190,6 +205,7 @@ export async function generateTableRoast(params: {
   splitMode: SplitMode;
   smackLevel: number;
   locale?: "en" | "es";
+  explicitMode?: boolean;
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const sortedItems = [...params.items].sort(
@@ -222,7 +238,10 @@ Write ONE Main Table Roast (1-2 sentences, max 35 words). Call out the biggest o
     temperature: 0.9,
     max_tokens: 130,
     messages: [
-      { role: "system", content: getComedySystemPrompt(locale) },
+      {
+        role: "system",
+        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
+      },
       { role: "user", content: userPrompt },
     ],
   });
@@ -240,6 +259,7 @@ export async function generateCashRoast(params: {
   cashPaymentCount: number;
   smackLevel: number;
   locale?: "en" | "es";
+  explicitMode?: boolean;
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const userPrompt =
@@ -260,7 +280,10 @@ Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaym
     temperature: 0.9,
     max_tokens: 110,
     messages: [
-      { role: "system", content: getComedySystemPrompt(locale) },
+      {
+        role: "system",
+        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
+      },
       { role: "user", content: userPrompt },
     ],
   });
@@ -276,6 +299,7 @@ export async function generateUnclaimedInterrogation(params: {
   unclaimedItems: Array<{ name: string; priceCents: number }>;
   smackLevel: number;
   locale?: "en" | "es";
+  explicitMode?: boolean;
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const summary = params.unclaimedItems
@@ -299,7 +323,10 @@ Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER thre
     temperature: 0.9,
     max_tokens: 110,
     messages: [
-      { role: "system", content: getComedySystemPrompt(locale) },
+      {
+        role: "system",
+        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
+      },
       { role: "user", content: userPrompt },
     ],
   });
@@ -316,6 +343,7 @@ export async function generateClapBackMicDrop(params: {
   defenseText: string;
   smackLevel: number;
   locale?: "en" | "es";
+  explicitMode?: boolean;
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const userPrompt =
@@ -334,7 +362,10 @@ Write ONE 1-Turn Clap Back Mic-Drop closer. STRICT RULE: Under 15 words. Land th
     temperature: 0.9,
     max_tokens: 70,
     messages: [
-      { role: "system", content: getComedySystemPrompt(locale) },
+      {
+        role: "system",
+        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
+      },
       { role: "user", content: userPrompt },
     ],
   });

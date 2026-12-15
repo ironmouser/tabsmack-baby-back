@@ -15,11 +15,13 @@ import {
   Globe,
   Loader2,
   Play,
+  ShieldAlert,
   Sparkles,
   Square,
   Volume2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
 import { useLocale } from "@/components/LocaleProvider";
 import {
   Drawer,
@@ -28,6 +30,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
+import { Switch } from "@/components/ui/switch";
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonasForLocale, type TableTier } from "@/lib/personas";
 
@@ -40,9 +43,11 @@ interface TableUpgradeDrawerProps {
   onOpenChange: (open: boolean) => void;
   slug: string;
   hostName: string;
+  upgradedByDinerId?: number | null;
   currentTier: TableTier;
   initialPersonaId?: string;
   initialRoastLocale?: AppLocale;
+  initialExplicitMode?: boolean;
   onUpgraded: (result: {
     tier: "text_upgrade" | "audio_upgrade";
     personaId: string;
@@ -153,9 +158,11 @@ export function TableUpgradeDrawer({
   onOpenChange,
   slug,
   hostName,
+  upgradedByDinerId = null,
   currentTier,
   initialPersonaId = "east_coast",
   initialRoastLocale,
+  initialExplicitMode = false,
   onUpgraded,
 }: TableUpgradeDrawerProps) {
   const { locale: uiLocale, t } = useLocale();
@@ -167,6 +174,10 @@ export function TableUpgradeDrawer({
   const [roastLocale, setRoastLocale] = useState<AppLocale>(
     initialRoastLocale ?? uiLocale
   );
+  const [explicitMode, setExplicitMode] = useState<boolean>(
+    initialExplicitMode
+  );
+  const [confirm18Open, setConfirm18Open] = useState(false);
   const [playingPreviewId, setPlayingPreviewId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loadingIntent, setLoadingIntent] = useState(false);
@@ -176,8 +187,9 @@ export function TableUpgradeDrawer({
   useEffect(() => {
     if (open) {
       setRoastLocale(initialRoastLocale ?? uiLocale);
+      setExplicitMode(initialExplicitMode);
     }
-  }, [open, initialRoastLocale, uiLocale]);
+  }, [open, initialRoastLocale, initialExplicitMode, uiLocale]);
 
   useEffect(() => {
     if (!open && previewAudioRef.current) {
@@ -269,6 +281,8 @@ export function TableUpgradeDrawer({
           personaId: selectedPersona,
           locale: roastLocale,
           hostName,
+          upgradedByDinerId,
+          explicitMode,
         }),
       });
       const data = await res.json();
@@ -309,6 +323,7 @@ export function TableUpgradeDrawer({
   const personas = getPersonasForLocale(roastLocale);
 
   return (
+    <>
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="max-h-[90dvh]">
         <DrawerHeader>
@@ -444,6 +459,38 @@ export function TableUpgradeDrawer({
                 </div>
               </div>
 
+              {/* Optional 18+ After Dark Mode Toggle */}
+              <div className="surface-recessed flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <ShieldAlert
+                      className="h-3.5 w-3.5 shrink-0 text-[#FF4D2E]"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[12px] font-bold text-[#141416]">
+                      {t.explicitMode.toggleLabel}
+                    </span>
+                    <span className="rounded-full bg-[#141416] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
+                      {t.explicitMode.badgeShort}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#6B6860]">
+                    {t.explicitMode.toggleDesc}
+                  </p>
+                </div>
+                <Switch
+                  checked={explicitMode}
+                  aria-label={t.explicitMode.toggleLabel}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setConfirm18Open(true);
+                    } else {
+                      setExplicitMode(false);
+                    }
+                  }}
+                />
+              </div>
+
               {/* 5 Personas Selector with Free Voice Previews */}
               <div>
                 <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
@@ -539,5 +586,18 @@ export function TableUpgradeDrawer({
         </div>
       </DrawerContent>
     </Drawer>
+
+    <ExplicitModeConfirmModal
+      open={confirm18Open}
+      onConfirm={() => {
+        setExplicitMode(true);
+        setConfirm18Open(false);
+      }}
+      onCancel={() => {
+        setExplicitMode(false);
+        setConfirm18Open(false);
+      }}
+    />
+  </>
   );
 }

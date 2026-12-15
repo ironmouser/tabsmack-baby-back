@@ -12,6 +12,7 @@ import {
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
 import { normalizeLocale } from "@/lib/i18n";
 import { getPersonaServerById } from "@/lib/personas-server";
+import { EXPLICIT_MODE_PROMPT_BLOCK } from "@/lib/receipt-ocr";
 import { uploadRoastAudio } from "@/lib/s3";
 import { publishTableEvent } from "@/lib/sse-bus";
 
@@ -146,12 +147,16 @@ export async function POST(req: NextRequest) {
         diners: dinerSummaries,
       };
 
+      const systemPrompt = receipt.explicitMode
+        ? `${persona.systemPrompt}\n${EXPLICIT_MODE_PROMPT_BLOCK}`
+        : persona.systemPrompt;
+
       const completion = await callOpenRouter({
         model: getRoastModel(),
         response_format: { type: "json_object" },
         temperature: 0.9,
         messages: [
-          { role: "system", content: persona.systemPrompt },
+          { role: "system", content: systemPrompt },
           {
             role: "user",
             content:

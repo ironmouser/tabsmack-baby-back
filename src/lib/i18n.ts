@@ -444,6 +444,21 @@ export const UI_COPY = {
       unlockTextCta: (price: string) => `Unlock Text Roast (${price})`,
       upgradedToast: "Table upgraded! Generating your custom roast...",
     },
+    explicitMode: {
+      toggleLabel: "After Dark Mode (18+)",
+      toggleDesc: "Adds uncensored adult profanity to AI roasts. Included free with upgrade.",
+      badgeShort: "18+",
+      activeLabel: "18+ After Dark",
+      modalTitle: "Enable 18+ After Dark Mode?",
+      modalBody:
+        "After Dark Mode adds uncensored adult profanity to your table's AI roasts and audio. Everyone at the table will see and hear explicit language. Confirm you and your table are 18+ and want uncensored roasts.",
+      confirmCta: "I'm 18+ — Enable After Dark",
+      cancelCta: "Keep It Clean",
+      audioWarningBadge: "18+ Explicit Audio",
+      audioVolumeHint: "Contains adult profanity — check your volume before playing aloud.",
+      enabledToast: "18+ After Dark Mode enabled for new roasts.",
+      disabledToast: "After Dark Mode off — new roasts will stay clean.",
+    },
     upgradePlacements: {
       dismissAria: "Dismiss upgrade banner",
       summary: {
@@ -894,6 +909,21 @@ export const UI_COPY = {
       unlockAudioCta: (price: string) => `Desbloquear Voz IA (${price})`,
       unlockTextCta: (price: string) => `Desbloquear Roast Texto (${price})`,
       upgradedToast: "¡Mesa mejorada! Generando tu roast...",
+    },
+    explicitMode: {
+      toggleLabel: "Modo Nocturno (18+)",
+      toggleDesc: "Agrega groserías de adulto sin censura a los roasts. Incluido gratis con tu mejora.",
+      badgeShort: "18+",
+      activeLabel: "18+ Sin Censura",
+      modalTitle: "¿Activar Modo Nocturno (18+)?",
+      modalBody:
+        "El Modo Nocturno agrega groserías y lenguaje explícito para adultos a los roasts y audios de IA. Toda la mesa lo verá y escuchará. Confirma que tú y tu mesa son mayores de 18 años.",
+      confirmCta: "Soy 18+ — Activar Modo Nocturno",
+      cancelCta: "Mantenerlo Limpio",
+      audioWarningBadge: "Audio Explícito 18+",
+      audioVolumeHint: "Contiene lenguaje fuerte — revisa el volumen antes de reproducir en voz alta.",
+      enabledToast: "Modo Nocturno 18+ activado para nuevos roasts.",
+      disabledToast: "Modo Nocturno desactivado — los nuevos roasts serán limpios.",
     },
     upgradePlacements: {
       dismissAria: "Cerrar aviso de mejora",
