@@ -22,6 +22,7 @@ TabSmack is a 100% mobile-first web app for splitting restaurant bills and gener
    - Load `.agents/skills/railway-drizzle-practices/SKILL.md` before writing schema changes or migrations.
 5. **Contextual Ad Routing:** During receipt OCR, extract lightweight context tags (`cuisine`, `has_alcohol`, `ticket_size`) and pass them to `src/config/offers.ts` so ad and affiliate slots only render dining, rideshare, or cuisine-matched offers—never uncategorized generic banners.
 6. **Mandatory Bilingual Content Parity (`en` + `es`):** TabSmack is fully localized in English (`en`) and Spanish (`es`). **Every future change** to UI strings, labels, buttons, toasts, SMS templates, legal pages, comedy prompts, persona metadata/voice previews, or contextual affiliate offers **MUST be added or updated in BOTH English (`en`) and idiomatic Spanish (`es`)** at the same time (`src/lib/i18n.ts`, `src/lib/personas.ts`, `src/lib/personas-server.ts`, `src/lib/receipt-ocr.ts`, `src/config/offers.ts`, `src/app/privacy/page.tsx`, `src/app/terms/page.tsx`). Never introduce hardcoded single-language UI copy.
+7. **No Em-Dashes in Static Text or AI Chat Text:** Never use em-dashes (`—`) in any static UI copy, legal text, persona copy, or AI-generated chat/roast prompts and responses. Always use alternate punctuation (commas, periods, colons, parentheses, or ellipses `...`) so written text reads naturally and does not look AI-generated.
 
 ## Commands
 - `npm run dev` — Start local Next.js dev server on **port 2000** (`http://localhost:2000`)

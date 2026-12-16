@@ -342,7 +342,7 @@ export const UI_COPY = {
       toasts: {
         collectionsSent: "Petty Collections ($0.99) notice sent!",
         clapBackDropped: (name: string) =>
-          `🔥 ${name} clapped back — AI dropped a Mic Drop`,
+          `🔥 ${name} clapped back: AI dropped a Mic Drop`,
         cashRoastTriggered: (name: string) =>
           `💵 ${name} triggered a cash roast`,
         interrogating: "👀 TabSmack AI is interrogating unclaimed items",
@@ -473,9 +473,9 @@ export const UI_COPY = {
       confirmCta: "Yes, Unleash It (18+)",
       cancelCta: "Keep It Clean",
       audioWarningBadge: "18+ Explicit Audio",
-      audioVolumeHint: "Heads up: NSFW audio — check your volume.",
+      audioVolumeHint: "Heads up: NSFW audio. Check your volume.",
       enabledToast: "18+ After Dark Mode enabled for new roasts.",
-      disabledToast: "After Dark Mode off — new roasts will stay clean.",
+      disabledToast: "After Dark Mode off. New roasts will stay clean.",
     },
     upgradePlacements: {
       dismissAria: "Dismiss upgrade banner",
@@ -826,7 +826,7 @@ export const UI_COPY = {
       toasts: {
         collectionsSent: "¡Aviso de cobro enviado!",
         clapBackDropped: (name: string) =>
-          `🔥 ${name} respondió — la IA soltó un Mic Drop`,
+          `🔥 ${name} respondió: la IA soltó un Mic Drop`,
         cashRoastTriggered: (name: string) =>
           `💵 ${name} activó un roast por efectivo`,
         interrogating: "👀 TabSmack IA interroga por los platillos sin dueño",
@@ -957,9 +957,9 @@ export const UI_COPY = {
       confirmCta: "Sí, Sin Filtro (18+)",
       cancelCta: "Déjalo Limpio",
       audioWarningBadge: "Audio Explícito 18+",
-      audioVolumeHint: "Ojo: audio sin censura — revisa tu volumen.",
+      audioVolumeHint: "Ojo: audio sin censura. Revisa tu volumen.",
       enabledToast: "Modo Sin Filtro 18+ activado para nuevos roasts.",
-      disabledToast: "Modo Sin Filtro desactivado — los nuevos roasts serán limpios.",
+      disabledToast: "Modo Sin Filtro desactivado. Los nuevos roasts serán limpios.",
     },
     upgradePlacements: {
       dismissAria: "Cerrar aviso de mejora",

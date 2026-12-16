@@ -6,7 +6,7 @@ import { LocaleToggle } from "@/components/LocaleProvider";
 import { resolveServerLocale } from "@/lib/i18n-server";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy & Affiliate Disclosure — TabSmack",
+  title: "Privacy Policy & Affiliate Disclosure | TabSmack",
   description:
     "How TabSmack handles receipt splitting data, Zero Data Retention AI processing, and FTC affiliate partner disclosures.",
 };

@@ -6,7 +6,7 @@ import { LocaleToggle } from "@/components/LocaleProvider";
 import { resolveServerLocale } from "@/lib/i18n-server";
 
 export const metadata: Metadata = {
-  title: "Terms of Use — TabSmack",
+  title: "Terms of Use | TabSmack",
   description:
     "Terms of Use for TabSmack mobile restaurant bill splitting, AI roasts, and partner offers.",
 };
@@ -178,7 +178,7 @@ export default async function TermsPage() {
             <p className="mt-1 text-[13px] leading-relaxed text-[#6B6860]">
               {isEs
                 ? "Eres el único responsable de cómo y dónde reproduces, muestras o compartes el contenido de TabSmack, incluyendo reproducir audios en voz alta en lugares públicos o enviar enlaces de Roasts, textos o recordatorios de pago por SMS, apps de mensajería o redes sociales. TabSmack no es responsable por ofensas, molestias o reclamos de terceros derivados de tu decisión de compartir o reproducir contenido generado."
-                : "You are solely responsible for how and where you play, display, or share TabSmack content—including playing audio Roasts aloud in public venues or sending Roast links, text, or payment reminders via SMS, messaging apps, or social media. TabSmack is not responsible for any offense, disruption, or third-party claims resulting from your decision to share or play generated content with others."}
+                : "You are solely responsible for how and where you play, display, or share TabSmack content, including playing audio Roasts aloud in public venues or sending Roast links, text, or payment reminders via SMS, messaging apps, or social media. TabSmack is not responsible for any offense, disruption, or third-party claims resulting from your decision to share or play generated content with others."}
             </p>
           </div>
 

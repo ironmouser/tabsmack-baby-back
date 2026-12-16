@@ -35,20 +35,20 @@ const PERSONA_CATALOG: BilingualPersonaEntry[] = [
     },
   },
   {
-    id: "conspiracy_podcaster",
+    id: "deadpan_confused",
     en: {
-      name: "Conspiracy Podcaster",
-      tagline: "Just asking questions about your receipt—follow the money.",
-      previewAudioUrl: "/previews/conspiracy_podcaster.mp3",
+      name: "Deadpan Confused",
+      tagline: "Calm, polite bewilderment at how dinner math works.",
+      previewAudioUrl: "/previews/deadpan_confused.mp3",
       previewScript:
-        "Wake up, people—nobody orders two top-shelf Old Fashioneds and 'forgets' to claim them until the subtotal drops. Follow the money.",
+        "I'm just trying to follow the logic here. You ordered two top-shelf Old Fashioneds, and now you're confused why your total is higher than my iced tea.",
     },
     es: {
-      name: "Podcaster Conspiranoico",
-      tagline: "Solo hace preguntas sobre la cuenta—sigan el dinero.",
-      previewAudioUrl: "/previews/es/conspiracy_podcaster.mp3",
+      name: "Despistado Serio",
+      tagline: "Confusión tranquila y educada ante las cuentas de la mesa.",
+      previewAudioUrl: "/previews/es/deadpan_confused.mp3",
       previewScript:
-        "Despierten, gente—nadie pide dos Old Fashioneds de los caros y se le 'olvida' reclamarlos hasta que baja el subtotal. Sigan el dinero.",
+        "Solo trato de seguir la lógica aquí. Pediste dos Old Fashioneds de los caros, y ahora te sorprende que tu cuenta sea más alta que mi té helado.",
     },
   },
   {
@@ -122,9 +122,8 @@ export function getPersonaMetaById(
   id: string | null | undefined,
   locale: AppLocale = "en"
 ): RoastPersonaMeta {
-  const normalizedId = id === "hype_man" ? "conspiracy_podcaster" : id;
   const entry =
-    PERSONA_CATALOG.find((p) => p.id === normalizedId) ?? PERSONA_CATALOG[0];
+    PERSONA_CATALOG.find((p) => p.id === id) ?? PERSONA_CATALOG[0];
   return {
     id: entry.id,
     ...(locale === "es" ? entry.es : entry.en),

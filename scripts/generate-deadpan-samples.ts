@@ -1,10 +1,10 @@
 /**
  * CLI script to generate ElevenLabs audio samples (and optionally Voice Design voices)
- * for the `conspiracy_podcaster` persona across EN and ES and all 5 intensity levels.
+ * for the `deadpan_confused` persona across EN and ES and all 5 intensity levels.
  *
  * Usage:
- *   npx tsx scripts/generate-podcaster-samples.ts
- *   npx tsx scripts/generate-podcaster-samples.ts --create-voices
+ *   npx tsx scripts/generate-deadpan-samples.ts
+ *   npx tsx scripts/generate-deadpan-samples.ts --create-voices
  */
 
 import fs from "node:fs";
@@ -20,66 +20,67 @@ interface VoiceSettings {
   use_speaker_boost: boolean;
 }
 
+// Deadpan Confused stays calm, flat, and conversational across all 5 levels
 const VOICE_SETTINGS_BY_LEVEL: Record<SampleLevel, VoiceSettings> = {
   mild: {
-    stability: 0.45,
+    stability: 0.62,
     similarity_boost: 0.78,
-    style: 0.35,
+    style: 0.22,
     use_speaker_boost: true,
   },
   spicy: {
-    stability: 0.4,
+    stability: 0.6,
     similarity_boost: 0.78,
-    style: 0.45,
+    style: 0.25,
     use_speaker_boost: true,
   },
   ruthless: {
-    stability: 0.45,
-    similarity_boost: 0.75,
-    style: 0.45,
+    stability: 0.58,
+    similarity_boost: 0.78,
+    style: 0.28,
     use_speaker_boost: true,
   },
   unhinged: {
-    stability: 0.3,
-    similarity_boost: 0.75,
-    style: 0.65,
+    stability: 0.56,
+    similarity_boost: 0.78,
+    style: 0.32,
     use_speaker_boost: true,
   },
   after_dark: {
-    stability: 0.35,
-    similarity_boost: 0.75,
-    style: 0.6,
+    stability: 0.58,
+    similarity_boost: 0.78,
+    style: 0.3,
     use_speaker_boost: true,
   },
 };
 
 const VOICE_DESIGN_PROMPTS: Record<Locale, string> = {
-  en: "Native American English. Male voice in his late 30s to mid 40s, close-mic podcast quality. Deep, slightly raspy baritone with expressive dynamic shifts, conspiratorial side-eye emphasis, and punchy pauses before key punchlines.",
-  es: "Español latinoamericano neutro. Locutor masculino de unos 40 años, calidad de micrófono de estudio cercana. Voz grave y ligeramente rasposa con cambios dinámicos de ritmo, tono sospechoso y pausas dramáticas para remarcar cada remate.",
+  en: "Native American English. Male comedian in his late 30s with a subtle, warm Southern drawl. Calm, unhurried, deadpan conversational delivery—flat, polite tone with natural pauses and mild bewilderment, never shouting.",
+  es: "Español latinoamericano neutro. Comediante masculino de unos 38 años con tono tranquilo, pausado y inexpresivo. Entrega conversacional seca y educada, con pausas naturales y ligera perplejidad, sin gritar.",
 };
 
 const SAMPLE_LINES: Record<Locale, Record<SampleLevel, string>> = {
   en: {
-    mild: "I'm not saying Devon ordering the $62 ribeye and then suggesting an even split was a coordinated inside job... I'm just asking questions.",
+    mild: "I don't know, man... I'm not great at math, so maybe you can help me out. How did Devon eat a $62 ribeye and end up suggesting an even split?",
     spicy:
-      "Wake up, people—nobody orders two top-shelf Old Fashioneds and 'forgets' to claim them until the subtotal drops. Follow the money.",
+      "I'm just trying to follow the logic here. You ordered two top-shelf Old Fashioneds, and now you're confused why your total is higher than my iced tea.",
     ruthless:
-      "We have the documents, Devon! You ordered surf-and-turf like a billionaire and now you're trying to socialize the losses across five innocent people!",
+      "It's wild how Devon ordered surf-and-turf like he owns the restaurant, and the second the check arrived he suddenly started acting like a struggling artist.",
     unhinged:
-      "ARE YOU KIDDING ME?! I guess Bigfoot ordered the chili fries and took off before we could get a photo of him paying for it—come on, Bigfoot, pay up!",
+      "I'm not angry, I'm just amazed. You ordered a $62 steak, two cocktails, and a dessert, and you looked me dead in the eye and said 'let's just split it evenly.' Wow—wish I had that kind of lack of empathy.",
     after_dark:
-      "Wake the fuck up—Devon ordered a $62 ribeye and two top-shelf drinks and now this bastard wants to 'split it evenly'? That's a straight-up heist!",
+      "I don't know how to tell you this gently, Devon, so I won't—you ordered a $62 ribeye and two drinks, and there is no fucking way I'm splitting that evenly with you.",
   },
   es: {
-    mild: "No digo que Diego pidiendo el ribeye de $62 y luego proponiendo dividir en partes iguales fuera un trabajo interno... solo hago preguntas.",
+    mild: "No soy muy bueno para las matemáticas, pero tal vez me puedas ayudar... ¿cómo fue que Diego se comió un ribeye de $62 y terminó proponiendo dividir en partes iguales?",
     spicy:
-      "Despierten, gente—nadie pide dos Old Fashioneds de los caros y se le 'olvida' reclamarlos hasta que baja el subtotal. Sigan el dinero.",
+      "Solo trato de seguir la lógica aquí. Pediste dos Old Fashioneds de los caros, y ahora te sorprende que tu total sea más alto que mi té helado.",
     ruthless:
-      "¡Tenemos los documentos, Diego! Pediste mar y tierra como millonario y ahora quieres socializar las pérdidas entre cinco inocentes.",
+      "Qué curioso cómo Diego pidió mar y tierra como si fuera dueño del restaurante, y en cuanto llegó la cuenta empezó a actuar como artista en quiebra.",
     unhinged:
-      "¿¡ME ESTÁS TOMANDO EL PELO?! Supongo que Pie Grande pidió las papas con chili y huyó antes de que le tomáramos foto pagando—¡vamos, Pie Grande, paga!",
+      "No estoy enojado, solo sorprendido. Pediste un ribeye de $62, dos cocteles y un postre, me viste directo a los ojos y dijiste 'dividámoslo parejo'. Qué envidia esa falta de empatía.",
     after_dark:
-      "Despierta de una puta vez—Diego pidió un ribeye de $62 y dos tragos finos y ahora el cabrón quiere 'dividir parejo'. ¡Eso es un robo a mano armada!",
+      "No sé cómo decírtelo con tacto, Diego, así que no lo haré—pediste un ribeye de $62 y dos tragos, y ni de puta broma voy a dividir eso en partes iguales contigo.",
   },
 };
 
@@ -151,7 +152,7 @@ async function createVoiceFromDesign(
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        voice_name: `TabSmack Conspiracy Podcaster (${locale.toUpperCase()})`,
+        voice_name: `TabSmack Deadpan Confused (${locale.toUpperCase()})`,
         voice_description: VOICE_DESIGN_PROMPTS[locale],
         generated_voice_id: generatedVoiceId,
       }),
@@ -220,27 +221,23 @@ async function main() {
     : "eleven_multilingual_v2";
 
   let enVoiceId =
-    process.env.ELEVENLABS_VOICE_CONSPIRACY_PODCASTER?.trim() ||
-    process.env.ELEVENLABS_VOICE_HYPE_MAN?.trim() ||
-    "";
+    process.env.ELEVENLABS_VOICE_DEADPAN_CONFUSED_EN?.trim() || "";
   let esVoiceId =
-    process.env.ELEVENLABS_VOICE_CONSPIRACY_PODCASTER_ES?.trim() ||
-    process.env.ELEVENLABS_VOICE_HYPE_MAN_ES?.trim() ||
-    enVoiceId;
+    process.env.ELEVENLABS_VOICE_DEADPAN_CONFUSED_ES?.trim() || enVoiceId;
 
   if (shouldCreateVoices) {
     console.log("Creating EN Voice Design voice...");
     enVoiceId = await createVoiceFromDesign(apiKey, "en");
-    console.log(`ELEVENLABS_VOICE_CONSPIRACY_PODCASTER="${enVoiceId}"`);
+    console.log(`ELEVENLABS_VOICE_DEADPAN_CONFUSED_EN="${enVoiceId}"`);
 
     console.log("Creating ES Voice Design voice...");
     esVoiceId = await createVoiceFromDesign(apiKey, "es");
-    console.log(`ELEVENLABS_VOICE_CONSPIRACY_PODCASTER_ES="${esVoiceId}"`);
+    console.log(`ELEVENLABS_VOICE_DEADPAN_CONFUSED_ES="${esVoiceId}"`);
   }
 
   if (!enVoiceId) {
     console.error(
-      "Missing ELEVENLABS_VOICE_CONSPIRACY_PODCASTER (or run with --create-voices)."
+      "Missing ELEVENLABS_VOICE_DEADPAN_CONFUSED_EN (or run with --create-voices)."
     );
     process.exit(1);
   }
@@ -260,7 +257,7 @@ async function main() {
     ] as const) {
       const outPath = path.resolve(
         process.cwd(),
-        "public/samples/conspiracy-podcaster",
+        "public/samples/deadpan-confused",
         locale,
         `${level}.mp3`
       );
@@ -280,18 +277,18 @@ async function main() {
   // Copy spicy samples as persona preview audio files
   const enPreviewDest = path.resolve(
     process.cwd(),
-    "public/previews/conspiracy_podcaster.mp3"
+    "public/previews/deadpan_confused.mp3"
   );
   const esPreviewDest = path.resolve(
     process.cwd(),
-    "public/previews/es/conspiracy_podcaster.mp3"
+    "public/previews/es/deadpan_confused.mp3"
   );
   fs.copyFileSync(
-    path.resolve(process.cwd(), "public/samples/conspiracy-podcaster/en/spicy.mp3"),
+    path.resolve(process.cwd(), "public/samples/deadpan-confused/en/spicy.mp3"),
     enPreviewDest
   );
   fs.copyFileSync(
-    path.resolve(process.cwd(), "public/samples/conspiracy-podcaster/es/spicy.mp3"),
+    path.resolve(process.cwd(), "public/samples/deadpan-confused/es/spicy.mp3"),
     esPreviewDest
   );
   console.log("Updated persona preview MP3s in public/previews/");
