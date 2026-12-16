@@ -74,7 +74,7 @@ export function PaymentHandlesDrawer({
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent>
-        <DrawerHeader>
+        <DrawerHeader className="shrink-0">
           <DrawerTitle className="flex items-center justify-center gap-2 text-base font-extrabold tracking-tight text-[#141416]">
             <Wallet className="h-4 w-4 text-[#FF4D2E]" />
             {t.handles.drawerTitle}
@@ -84,7 +84,11 @@ export function PaymentHandlesDrawer({
           </DrawerDescription>
         </DrawerHeader>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3 px-4 pb-6">
+        <form
+          onSubmit={handleSubmit}
+          data-vaul-no-drag=""
+          className="min-h-0 flex-1 flex flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-6"
+        >
           {showMissingHandlesCallout && (
             <div className="rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-[#141416] ring-1 ring-[#FF4D2E]/25">
               {t.handles.missingHandlesCallout}
@@ -100,7 +104,7 @@ export function PaymentHandlesDrawer({
               placeholder="@username"
               value={venmo}
               onChange={(e) => setVenmo(e.target.value)}
-              className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3.5 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+              className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3.5 text-base text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none sm:text-sm"
             />
           </label>
 
@@ -114,7 +118,7 @@ export function PaymentHandlesDrawer({
               placeholder="$cashtag"
               value={cashapp}
               onChange={(e) => setCashapp(e.target.value)}
-              className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3.5 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+              className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3.5 text-base text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none sm:text-sm"
             />
           </label>
 
@@ -128,7 +132,7 @@ export function PaymentHandlesDrawer({
               placeholder={t.handles.zellePlaceholder}
               value={zelle}
               onChange={(e) => setZelle(e.target.value)}
-              className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3.5 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+              className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3.5 text-base text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none sm:text-sm"
             />
           </label>
 

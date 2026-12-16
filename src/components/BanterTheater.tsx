@@ -837,7 +837,7 @@ export function BanterTheater({
 
           <div
             data-vaul-no-drag=""
-            className="flex-1 overflow-y-auto overscroll-contain bg-white px-4 py-4"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-4 py-4"
           >
             <div className="flex flex-col gap-3">
               {threadedItems.map((item) => renderMessageRow(item, "full"))}
@@ -854,7 +854,10 @@ export function BanterTheater({
             />
           )}
 
-          <div className="shrink-0 border-t border-black/[0.07] bg-[#F8F8FA] px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
+          <div
+            data-vaul-no-drag=""
+            className="shrink-0 border-t border-black/[0.07] bg-[#F8F8FA] px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
+          >
             {!activeDiner ? (
               <button
                 type="button"
@@ -894,7 +897,7 @@ export function BanterTheater({
                       lastCompositionEndRef.current = e.timeStamp;
                     }}
                     onKeyDown={handleComposerKeyDown}
-                    className="h-auto max-h-[5lh] min-h-[40px] w-full resize-none rounded-[20px] bg-white px-3.5 py-2 text-[14px] leading-snug text-[#141416] ring-1 ring-[#D1D1D6] [field-sizing:content] placeholder:text-[#8E8E93] focus:ring-[#8E8E93] focus:outline-none"
+                    className="h-auto max-h-[5lh] min-h-[40px] w-full resize-none rounded-[20px] bg-white px-3.5 py-2 text-[16px] leading-snug text-[#141416] ring-1 ring-[#D1D1D6] [field-sizing:content] placeholder:text-[#8E8E93] focus:ring-[#8E8E93] focus:outline-none sm:text-[14px]"
                   />
                   <button
                     type="submit"
