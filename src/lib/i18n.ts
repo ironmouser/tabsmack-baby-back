@@ -460,6 +460,13 @@ export const UI_COPY = {
       unlockAudioCta: (price: string) => `Unlock Voice Roast (${price})`,
       unlockTextCta: (price: string) => `Unlock Text Roast (${price})`,
       upgradedToast: "Table upgraded! Generating your custom roast...",
+      promoPlaceholder: "Promo code",
+      promoApply: "Apply",
+      promoApplying: "...",
+      promoRemove: "Remove",
+      promoApplied: (code: string, amt: string) =>
+        `Code ${code} applied (${amt} off)`,
+      promoInvalid: "Invalid or expired promo code.",
     },
     explicitMode: {
       toggleLabel: "After Dark Mode (18+)",
@@ -944,6 +951,13 @@ export const UI_COPY = {
       unlockAudioCta: (price: string) => `Desbloquear Voz IA (${price})`,
       unlockTextCta: (price: string) => `Desbloquear Roast Texto (${price})`,
       upgradedToast: "¡Mesa mejorada! Generando tu roast...",
+      promoPlaceholder: "Código promocional",
+      promoApply: "Aplicar",
+      promoApplying: "...",
+      promoRemove: "Quitar",
+      promoApplied: (code: string, amt: string) =>
+        `Código ${code} aplicado (-${amt})`,
+      promoInvalid: "Código promocional inválido o expirado.",
     },
     explicitMode: {
       toggleLabel: "Modo Sin Filtro (18+)",

@@ -61,10 +61,26 @@ interface TableUpgradeDrawerProps {
 
 function StripeCheckoutForm({
   amountLabel,
+  promoInput,
+  onPromoInputChange,
+  appliedPromoCode,
+  discountCents,
+  applyingPromo,
+  promoError,
+  onApplyPromo,
+  onRemovePromo,
   onPaymentSucceeded,
   onBack,
 }: {
   amountLabel: string;
+  promoInput: string;
+  onPromoInputChange: (val: string) => void;
+  appliedPromoCode: string | null;
+  discountCents: number;
+  applyingPromo: boolean;
+  promoError: string | null;
+  onApplyPromo: () => void;
+  onRemovePromo: () => void;
   onPaymentSucceeded: (paymentIntentId: string) => Promise<void>;
   onBack: () => void;
 }) {
@@ -108,6 +124,58 @@ function StripeCheckoutForm({
 
   return (
     <div className="flex flex-col gap-3">
+      {/* Promo Code Input */}
+      <div className="rounded-xl bg-[#F7F6F2] p-2.5 ring-1 ring-black/[0.06]">
+        {appliedPromoCode ? (
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-bold text-[#16A34A]">
+              {t.upgrade.promoApplied(
+                appliedPromoCode,
+                `$${(discountCents / 100).toFixed(2)}`
+              )}
+            </span>
+            <button
+              type="button"
+              disabled={applyingPromo || submitting}
+              onClick={onRemovePromo}
+              className="text-[12px] font-semibold text-[#6B6860] hover:text-[#141416] disabled:opacity-50"
+            >
+              {t.upgrade.promoRemove}
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={promoInput}
+              onChange={(e) => onPromoInputChange(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  onApplyPromo();
+                }
+              }}
+              placeholder={t.upgrade.promoPlaceholder}
+              disabled={applyingPromo || submitting}
+              className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-white px-3 text-base text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none sm:text-[13px]"
+            />
+            <button
+              type="button"
+              disabled={applyingPromo || submitting || !promoInput.trim()}
+              onClick={onApplyPromo}
+              className="min-h-[38px] shrink-0 rounded-lg bg-[#141416] px-3.5 text-[12px] font-bold text-white disabled:opacity-50 active:scale-[0.98]"
+            >
+              {applyingPromo ? t.upgrade.promoApplying : t.upgrade.promoApply}
+            </button>
+          </div>
+        )}
+        {promoError && (
+          <p className="mt-1.5 text-[11.5px] font-medium text-[#FF4D2E]">
+            {promoError}
+          </p>
+        )}
+      </div>
+
       <ExpressCheckoutElement
         onConfirm={() => {
           void confirmStripePayment();
@@ -187,6 +255,14 @@ export function TableUpgradeDrawer({
   const [playingPreviewId, setPlayingPreviewId] = useState<string | null>(null);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loadingIntent, setLoadingIntent] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const [appliedPromoCode, setAppliedPromoCode] = useState<string | null>(null);
+  const [discountCents, setDiscountCents] = useState(0);
+  const [effectiveAmountCents, setEffectiveAmountCents] = useState<
+    number | null
+  >(null);
+  const [applyingPromo, setApplyingPromo] = useState(false);
+  const [promoError, setPromoError] = useState<string | null>(null);
 
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -206,6 +282,11 @@ export function TableUpgradeDrawer({
     }
     if (!open) {
       setClientSecret(null);
+      setPromoInput("");
+      setAppliedPromoCode(null);
+      setDiscountCents(0);
+      setEffectiveAmountCents(null);
+      setPromoError(null);
     }
   }, [open]);
 
@@ -268,6 +349,47 @@ export function TableUpgradeDrawer({
     });
   }
 
+  async function completeUpgradeSuccess() {
+    toast.success(t.upgrade.upgradedToast);
+    onOpenChange(false);
+    await onUpgraded({
+      tier: selectedTier,
+      personaId: selectedPersona,
+      locale: roastLocale,
+      explicitMode,
+      smackLevel,
+    });
+  }
+
+  async function requestUpgradeIntent(promoCodeOverride?: string | null) {
+    const res = await fetch("/api/stripe/create-intent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        slug,
+        tier: selectedTier,
+        personaId: selectedPersona,
+        locale: roastLocale,
+        hostName,
+        upgradedByDinerId,
+        explicitMode,
+        smackLevel,
+        ...(promoCodeOverride ? { promoCode: promoCodeOverride } : {}),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Could not start checkout");
+    }
+    return data as {
+      freeUpgrade?: boolean;
+      clientSecret?: string;
+      amountCents: number;
+      discountCents?: number;
+      appliedPromoCode?: string | null;
+    };
+  }
+
   async function handleStartCheckout() {
     if (!stripePromise) {
       toast.error(
@@ -278,32 +400,66 @@ export function TableUpgradeDrawer({
 
     stopPreview();
     setLoadingIntent(true);
+    setPromoError(null);
     try {
-      const res = await fetch("/api/stripe/create-intent", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          slug,
-          tier: selectedTier,
-          personaId: selectedPersona,
-          locale: roastLocale,
-          hostName,
-          upgradedByDinerId,
-          explicitMode,
-          smackLevel,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Could not start checkout");
+      const data = await requestUpgradeIntent(appliedPromoCode);
+      if (data.freeUpgrade) {
+        await completeUpgradeSuccess();
+        return;
       }
-      setClientSecret(data.clientSecret);
+      setEffectiveAmountCents(data.amountCents);
+      setDiscountCents(data.discountCents ?? 0);
+      setAppliedPromoCode(data.appliedPromoCode ?? null);
+      setClientSecret(data.clientSecret ?? null);
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Could not start checkout"
       );
     } finally {
       setLoadingIntent(false);
+    }
+  }
+
+  async function handleApplyPromo() {
+    const code = promoInput.trim();
+    if (!code) return;
+    setApplyingPromo(true);
+    setPromoError(null);
+    try {
+      const data = await requestUpgradeIntent(code);
+      if (data.freeUpgrade) {
+        await completeUpgradeSuccess();
+        return;
+      }
+      setEffectiveAmountCents(data.amountCents);
+      setDiscountCents(data.discountCents ?? 0);
+      setAppliedPromoCode(data.appliedPromoCode ?? code);
+      setClientSecret(data.clientSecret ?? null);
+    } catch (err) {
+      setPromoError(
+        err instanceof Error ? err.message : t.upgrade.promoInvalid
+      );
+    } finally {
+      setApplyingPromo(false);
+    }
+  }
+
+  async function handleRemovePromo() {
+    setApplyingPromo(true);
+    setPromoError(null);
+    try {
+      const data = await requestUpgradeIntent(null);
+      setPromoInput("");
+      setAppliedPromoCode(null);
+      setDiscountCents(0);
+      setEffectiveAmountCents(data.amountCents);
+      setClientSecret(data.clientSecret ?? null);
+    } catch (err) {
+      setPromoError(
+        err instanceof Error ? err.message : "Could not update checkout"
+      );
+    } finally {
+      setApplyingPromo(false);
     }
   }
 
@@ -318,18 +474,12 @@ export function TableUpgradeDrawer({
       throw new Error(err.error || "Could not confirm upgrade");
     }
 
-    toast.success(t.upgrade.upgradedToast);
-    onOpenChange(false);
-    await onUpgraded({
-      tier: selectedTier,
-      personaId: selectedPersona,
-      locale: roastLocale,
-      explicitMode,
-      smackLevel,
-    });
+    await completeUpgradeSuccess();
   }
 
-  const priceLabel = selectedTier === "audio_upgrade" ? "$3.99" : "$1.99";
+  const basePriceCents = selectedTier === "audio_upgrade" ? 399 : 199;
+  const displayAmountCents = effectiveAmountCents ?? basePriceCents;
+  const priceLabel = `$${(displayAmountCents / 100).toFixed(2)}`;
   const personas = getPersonasForLocale(roastLocale);
   const activeSmack =
     t.scanner.smackLevels.find((s) => s.level === smackLevel) ??
@@ -359,6 +509,7 @@ export function TableUpgradeDrawer({
         <div className="min-h-0 flex-1 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-6">
           {clientSecret && stripePromise ? (
             <Elements
+              key={clientSecret}
               stripe={stripePromise}
               options={{
                 clientSecret,
@@ -367,8 +518,22 @@ export function TableUpgradeDrawer({
             >
               <StripeCheckoutForm
                 amountLabel={priceLabel}
+                promoInput={promoInput}
+                onPromoInputChange={setPromoInput}
+                appliedPromoCode={appliedPromoCode}
+                discountCents={discountCents}
+                applyingPromo={applyingPromo}
+                promoError={promoError}
+                onApplyPromo={() => void handleApplyPromo()}
+                onRemovePromo={() => void handleRemovePromo()}
                 onPaymentSucceeded={handlePaymentSucceeded}
-                onBack={() => setClientSecret(null)}
+                onBack={() => {
+                  setClientSecret(null);
+                  setEffectiveAmountCents(null);
+                  setAppliedPromoCode(null);
+                  setDiscountCents(0);
+                  setPromoError(null);
+                }}
               />
             </Elements>
           ) : (

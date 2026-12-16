@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { receipts } from "@/db/schema";
 import { getPersonaMetaById } from "@/lib/personas";
+import { publishTableEvent } from "@/lib/sse-bus";
 
 const CreateIntentSchema = z.object({
   slug: z.string().trim().min(1),
@@ -15,6 +16,7 @@ const CreateIntentSchema = z.object({
   upgradedByDinerId: z.number().int().positive().nullable().optional(),
   explicitMode: z.boolean().optional(),
   smackLevel: z.number().int().min(1).max(4).optional(),
+  promoCode: z.string().trim().max(64).optional(),
 });
 
 const TIER_PRICES_CENTS = {
@@ -70,10 +72,100 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const amountCents = TIER_PRICES_CENTS[tier];
+  const baseAmountCents = TIER_PRICES_CENTS[tier];
   const hostName = parsed.data.hostName?.trim() || "Host";
+  const resolvedLocale = locale ?? (receipt.locale === "es" ? "es" : "en");
+  const resolvedSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
+  const resolvedExplicitMode = Boolean(parsed.data.explicitMode);
 
   const stripe = new Stripe(secretKey);
+  let amountCents: number = baseAmountCents;
+  let discountCents = 0;
+  let appliedPromoCode: string | null = null;
+
+  const rawPromoCode = parsed.data.promoCode?.trim();
+  if (rawPromoCode) {
+    const promos = await stripe.promotionCodes.list({
+      code: rawPromoCode,
+      active: true,
+      limit: 1,
+      expand: ["data.coupon"],
+    });
+    const promo = promos.data[0];
+    if (!promo) {
+      return NextResponse.json(
+        { error: "Invalid or expired promo code." },
+        { status: 400 }
+      );
+    }
+
+    const promoRecord = promo as unknown as {
+      coupon?: Stripe.Coupon | string;
+      promotion?: { coupon?: Stripe.Coupon | string | null };
+    };
+    const rawCoupon = promoRecord.coupon ?? promoRecord.promotion?.coupon;
+    const coupon =
+      typeof rawCoupon === "string"
+        ? await stripe.coupons.retrieve(rawCoupon)
+        : rawCoupon;
+
+    if (!coupon || !coupon.valid) {
+      return NextResponse.json(
+        { error: "Invalid or expired promo code." },
+        { status: 400 }
+      );
+    }
+
+    if (coupon.percent_off) {
+      discountCents = Math.round((baseAmountCents * coupon.percent_off) / 100);
+    } else if (coupon.amount_off) {
+      if (coupon.currency && coupon.currency.toLowerCase() !== "usd") {
+        return NextResponse.json(
+          { error: "Promo code currency does not match USD." },
+          { status: 400 }
+        );
+      }
+      discountCents = coupon.amount_off;
+    }
+
+    discountCents = Math.min(baseAmountCents, Math.max(0, discountCents));
+    amountCents = baseAmountCents - discountCents;
+    appliedPromoCode = promo.code;
+  }
+
+  // 100% off promo code unlocks immediately without charging a card
+  if (amountCents === 0) {
+    await db
+      .update(receipts)
+      .set({
+        tier,
+        selectedPersona: persona.id,
+        locale: resolvedLocale,
+        upgradedByName: hostName,
+        upgradedByDinerId: parsed.data.upgradedByDinerId ?? null,
+        explicitMode: resolvedExplicitMode,
+        smackLevel: resolvedSmackLevel,
+        roastScript: null,
+        roastAudioUrl: null,
+      })
+      .where(eq(receipts.id, receipt.id));
+
+    publishTableEvent(slug, "table_upgraded");
+
+    return NextResponse.json({
+      freeUpgrade: true,
+      amountCents: 0,
+      discountCents,
+      appliedPromoCode,
+    });
+  }
+
+  // Stripe requires a minimum charge of $0.50 USD
+  if (amountCents < 50) {
+    amountCents = 50;
+    discountCents = baseAmountCents - 50;
+  }
+
   const paymentIntent = await stripe.paymentIntents.create({
     amount: amountCents,
     currency: "usd",
@@ -84,13 +176,14 @@ export async function POST(req: NextRequest) {
       slug: receipt.slug,
       tier,
       personaId: persona.id,
-      locale: locale ?? (receipt.locale === "es" ? "es" : "en"),
+      locale: resolvedLocale,
       hostName,
       upgradedByDinerId: parsed.data.upgradedByDinerId
         ? String(parsed.data.upgradedByDinerId)
         : "",
-      explicitMode: parsed.data.explicitMode ? "true" : "false",
-      smackLevel: String(parsed.data.smackLevel ?? receipt.smackLevel),
+      explicitMode: resolvedExplicitMode ? "true" : "false",
+      smackLevel: String(resolvedSmackLevel),
+      ...(appliedPromoCode ? { promoCode: appliedPromoCode } : {}),
     },
   });
 
@@ -98,5 +191,7 @@ export async function POST(req: NextRequest) {
     clientSecret: paymentIntent.client_secret,
     paymentIntentId: paymentIntent.id,
     amountCents,
+    discountCents,
+    appliedPromoCode,
   });
 }
