@@ -35,20 +35,20 @@ const PERSONA_CATALOG: BilingualPersonaEntry[] = [
     },
   },
   {
-    id: "hype_man",
+    id: "conspiracy_podcaster",
     en: {
-      name: "The High-Energy Hype-Man",
-      tagline: "Loud, animated, dramatic call-outs.",
-      previewAudioUrl: "/previews/hype_man.mp3",
+      name: "Conspiracy Podcaster",
+      tagline: "Just asking questions about your receipt—follow the money.",
+      previewAudioUrl: "/previews/conspiracy_podcaster.mp3",
       previewScript:
-        "Hold up, hold up! Who ordered two steaks and a water with lemon?! Expose them right now!",
+        "Wake up, people—nobody orders two top-shelf Old Fashioneds and 'forgets' to claim them until the subtotal drops. Follow the money.",
     },
     es: {
-      name: "El Hype-Man Escandaloso",
-      tagline: "Ruidoso, exagerado y balconeando a toda la mesa.",
-      previewAudioUrl: "/previews/es/hype_man.mp3",
+      name: "Podcaster Conspiranoico",
+      tagline: "Solo hace preguntas sobre la cuenta—sigan el dinero.",
+      previewAudioUrl: "/previews/es/conspiracy_podcaster.mp3",
       previewScript:
-        "¡Aguanta, aguanta, aguanta! ¿¡Quién pidió dos cortes de carne y un vasito de agua con limón!? ¡Que dé la cara ahora mismo!",
+        "Despierten, gente—nadie pide dos Old Fashioneds de los caros y se le 'olvida' reclamarlos hasta que baja el subtotal. Sigan el dinero.",
     },
   },
   {
@@ -122,8 +122,9 @@ export function getPersonaMetaById(
   id: string | null | undefined,
   locale: AppLocale = "en"
 ): RoastPersonaMeta {
+  const normalizedId = id === "hype_man" ? "conspiracy_podcaster" : id;
   const entry =
-    PERSONA_CATALOG.find((p) => p.id === id) ?? PERSONA_CATALOG[0];
+    PERSONA_CATALOG.find((p) => p.id === normalizedId) ?? PERSONA_CATALOG[0];
   return {
     id: entry.id,
     ...(locale === "es" ? entry.es : entry.en),
