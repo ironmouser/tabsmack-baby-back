@@ -139,6 +139,8 @@ export function HomeWorkspace({
       <ReceiptScannerForm
         currentUser={{ id: user.id, name: user.name }}
         initialGroups={initialGroups}
+        initialHandles={handles}
+        onHandlesUpdated={setHandles}
       />
 
       {receipts.length > 0 && (

@@ -24,6 +24,10 @@ import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
+import {
+  PaymentHandlesDrawer,
+  type PaymentHandlesValue,
+} from "@/components/PaymentHandlesDrawer";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
 import { SlimPrePaymentUpgradeBanner } from "@/components/UpgradePlacements";
 import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
@@ -32,7 +36,9 @@ import { getPersonaMetaById, type TableTier } from "@/lib/personas";
 import type { SplitMode } from "@/lib/split-math";
 import type { GroupWithMembers } from "@/lib/groups-data";
 
-type WizardStep = "capture" | "review" | "setup";
+type WizardStep = "capture" | "review" | "setup" | "roast" | "launch";
+
+const HANDLES_SKIP_KEY = "tabsmack_skip_handles_prompt";
 
 interface ReceiptScannerFormProps {
   currentUser?: {
@@ -40,6 +46,8 @@ interface ReceiptScannerFormProps {
     name: string;
   } | null;
   initialGroups?: GroupWithMembers[];
+  initialHandles?: PaymentHandlesValue;
+  onHandlesUpdated?: (handles: PaymentHandlesValue) => void;
 }
 
 interface ScannedReceiptResponse {
@@ -81,6 +89,8 @@ function getInitials(name: string): string {
 export function ReceiptScannerForm({
   currentUser = null,
   initialGroups = [],
+  initialHandles,
+  onHandlesUpdated,
 }: ReceiptScannerFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -133,7 +143,25 @@ export function ReceiptScannerForm({
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>("east_coast");
   const [explicitMode, setExplicitMode] = useState<boolean>(false);
   const [confirm18Open, setConfirm18Open] = useState<boolean>(false);
+  const [upgradeSource, setUpgradeSource] = useState<
+    "after_dark" | "cheapskates_banner" | null
+  >(null);
+  const [captureFailure, setCaptureFailure] = useState<boolean>(false);
+  const [handles, setHandles] = useState<PaymentHandlesValue>(
+    initialHandles ?? {
+      venmoHandle: null,
+      cashappHandle: null,
+      zelleContact: null,
+    }
+  );
+  const [handlesPromptOpen, setHandlesPromptOpen] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialHandles) {
+      setHandles(initialHandles);
+    }
+  }, [initialHandles]);
 
   const {
     showTipSetupBanner,
@@ -319,6 +347,7 @@ export function ReceiptScannerForm({
     if (!file) return;
 
     setError(null);
+    setCaptureFailure(false);
     setIsScanning(true);
 
     try {
@@ -334,9 +363,20 @@ export function ReceiptScannerForm({
         body: formData,
       });
 
-      const data: ScannedReceiptResponse & { error?: string } = await res.json();
+      const data: ScannedReceiptResponse & {
+        error?: string;
+        code?: string;
+      } = await res.json();
 
       if (!res.ok) {
+        if (res.status === 422 || data.code === "UNABLE_TO_CAPTURE") {
+          setCaptureFailure(true);
+          setError(t.scanner.unableToCaptureMessage);
+          if (fileInputRef.current) {
+            fileInputRef.current.value = "";
+          }
+          return;
+        }
         throw new Error(data.error || "Could not scan receipt");
       }
 
@@ -356,6 +396,7 @@ export function ReceiptScannerForm({
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Failed to scan receipt. Try again.";
+      setCaptureFailure(true);
       setError(message);
       toast.error(message);
       if (fileInputRef.current) {
@@ -366,7 +407,24 @@ export function ReceiptScannerForm({
     }
   }
 
-  async function handleLaunchSplit() {
+  const hasAnyHandle = Boolean(
+    handles.venmoHandle || handles.cashappHandle || handles.zelleContact
+  );
+
+  function handleLaunchSplitClick() {
+    if (!scanned || isLaunching) return;
+    const hasSkipped =
+      typeof window !== "undefined" &&
+      window.localStorage.getItem(HANDLES_SKIP_KEY) === "1";
+
+    if (!hasAnyHandle && !hasSkipped) {
+      setHandlesPromptOpen(true);
+      return;
+    }
+    void executeLaunchSplit();
+  }
+
+  async function executeLaunchSplit() {
     if (!scanned) return;
     setError(null);
     setIsLaunching(true);
@@ -530,28 +588,40 @@ export function ReceiptScannerForm({
             ? t.scanner.stepCapture
             : step === "review"
               ? t.scanner.stepReview
-              : t.scanner.stepSetup}
+              : step === "setup"
+                ? t.scanner.stepSetup
+                : step === "roast"
+                  ? t.scanner.stepRoastSettings
+                  : t.scanner.stepTipSplit}
         </p>
 
-        {/* 3-Step Micro Indicator */}
-        <div className="mt-2.5 flex items-center justify-center gap-2 text-[12px] font-semibold text-[#9C988F]">
+        {/* 4-Step Micro Indicator */}
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[11.5px] font-semibold text-[#9C988F]">
           {(
             [
               {
                 id: "capture",
-                label: uiLocale === "es" ? "1. Foto" : "1. Snap Receipt",
+                label: uiLocale === "es" ? "1. Foto" : "1. Snap",
               },
               {
                 id: "review",
-                label: uiLocale === "es" ? "2. Propina" : "2. Set Tip",
+                label: uiLocale === "es" ? "2. Propina" : "2. Tip",
               },
               {
                 id: "setup",
-                label: uiLocale === "es" ? "3. Amigos" : "3. Add Diners",
+                label: uiLocale === "es" ? "3. Amigos" : "3. Diners",
+              },
+              {
+                id: "roast",
+                label: uiLocale === "es" ? "4. Roast" : "4. Roast",
+              },
+              {
+                id: "launch",
+                label: uiLocale === "es" ? "5. Lanzar" : "5. Split",
               },
             ] as const
           ).map((item, idx) => (
-            <span key={item.id} className="flex items-center gap-2">
+            <span key={item.id} className="flex items-center gap-1.5">
               <span
                 className={
                   step === item.id ? "text-[#FF4D2E]" : "text-[#9C988F]"
@@ -559,7 +629,7 @@ export function ReceiptScannerForm({
               >
                 {item.label}
               </span>
-              {idx < 2 && <span aria-hidden="true">&middot;</span>}
+              {idx < 4 && <span aria-hidden="true">&middot;</span>}
             </span>
           ))}
         </div>
@@ -581,54 +651,84 @@ export function ReceiptScannerForm({
                 <Receipt className="h-7 w-7" aria-hidden="true" />
               </div>
 
-              <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#141416]">
-                {t.scanner.snapHeading}
-              </h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6860]">
-                {t.scanner.snapSub}
-              </p>
-
-              {error && (
-                <p
-                  role="alert"
-                  className="mt-4 rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
-                >
-                  {error}
-                </p>
-              )}
-
-              <label
-                htmlFor="receipt-upload"
-                className={`mt-5 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98] ${
-                  isScanning ? "pointer-events-none opacity-80" : ""
-                }`}
-              >
-                {isScanning ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    <span>{t.scanner.scanningBtn}</span>
-                  </>
-                ) : (
-                  <>
+              {captureFailure ? (
+                <>
+                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#141416]">
+                    {t.scanner.unableToCaptureTitle}
+                  </h3>
+                  <p
+                    role="alert"
+                    className="mt-2 rounded-xl bg-[#FF4D2E]/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-[#141416] ring-1 ring-[#FF4D2E]/25"
+                  >
+                    {error || t.scanner.unableToCaptureMessage}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCaptureFailure(false);
+                      setError(null);
+                      if (fileInputRef.current) {
+                        fileInputRef.current.value = "";
+                      }
+                    }}
+                    className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98]"
+                  >
                     <Camera className="h-4 w-4" aria-hidden="true" />
-                    <span>{t.scanner.snapBtn}</span>
-                  </>
-                )}
-                <input
-                  ref={fileInputRef}
-                  id="receipt-upload"
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  disabled={isScanning}
-                  onChange={handleFileChange}
-                  className="sr-only"
-                />
-              </label>
+                    <span>{t.scanner.tryAgainBtn}</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#141416]">
+                    {t.scanner.snapHeading}
+                  </h3>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6860]">
+                    {t.scanner.snapSub}
+                  </p>
 
-              <p className="mt-3 text-[12px] font-medium text-[#9C988F]">
-                {t.scanner.noLoginHint}
-              </p>
+                  {error && (
+                    <p
+                      role="alert"
+                      className="mt-4 rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
+                    >
+                      {error}
+                    </p>
+                  )}
+
+                  <label
+                    htmlFor="receipt-upload"
+                    className={`mt-5 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98] ${
+                      isScanning ? "pointer-events-none opacity-80" : ""
+                    }`}
+                  >
+                    {isScanning ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>{t.scanner.scanningBtn}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Camera className="h-4 w-4" aria-hidden="true" />
+                        <span>{t.scanner.snapBtn}</span>
+                      </>
+                    )}
+                    <input
+                      ref={fileInputRef}
+                      id="receipt-upload"
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      disabled={isScanning}
+                      onChange={handleFileChange}
+                      className="sr-only"
+                    />
+                  </label>
+
+                  <p className="mt-3 text-[12px] font-medium text-[#9C988F]">
+                    {t.scanner.noLoginHint}
+                  </p>
+                </>
+              )}
             </section>
           </motion.div>
         )}
@@ -1212,9 +1312,48 @@ export function ReceiptScannerForm({
                     })}
                   </div>
                 </section>
+              </div>
+            </div>
 
+            <button
+              type="button"
+              disabled={isLaunching}
+              onClick={() => setStep("roast")}
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98] disabled:opacity-75"
+            >
+              <span>{t.scanner.nextToRoastBtn}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              disabled={isLaunching}
+              onClick={() => setStep("review")}
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] disabled:opacity-50 transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.scanner.backToTipItems}</span>
+            </button>
+          </motion.div>
+        )}
+
+        {step === "roast" && scanned && (
+          <motion.div
+            key="step-roast"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="flex flex-col gap-5"
+          >
+            <div className="flex flex-col gap-2.5">
+              <div className="px-0.5">
+                <h2 className="section-title">{t.scanner.roastSettingsTitle}</h2>
+              </div>
+
+              <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
                 {/* SMACK SLIDER */}
-                <section className="border-t border-black/[0.07] pt-3.5">
+                <section>
                   <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
                     {t.scanner.smackSliderLabel}
                   </span>
@@ -1306,7 +1445,10 @@ export function ReceiptScannerForm({
                       <button
                         type="button"
                         disabled={isLaunching}
-                        onClick={() => setUpgradeOpen(true)}
+                        onClick={() => {
+                          setUpgradeSource("after_dark");
+                          setUpgradeOpen(true);
+                        }}
                         className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#FF4D2E] px-3 text-[11px] font-bold text-white shadow-xs transition-transform active:scale-95 disabled:opacity-60"
                       >
                         <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -1354,7 +1496,10 @@ export function ReceiptScannerForm({
                   headline={t.upgradePlacements.tipSetup.headline}
                   body={t.upgradePlacements.tipSetup.body}
                   cta={t.upgradePlacements.tipSetup.cta}
-                  onUpgrade={() => setUpgradeOpen(true)}
+                  onUpgrade={() => {
+                    setUpgradeSource("cheapskates_banner");
+                    setUpgradeOpen(true);
+                  }}
                   onDismiss={dismissPrePayment}
                 />
               ) : null
@@ -1378,11 +1523,76 @@ export function ReceiptScannerForm({
               </div>
             )}
 
+            <button
+              type="button"
+              disabled={isLaunching}
+              onClick={() => setStep("launch")}
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98] disabled:opacity-75"
+            >
+              <span>{t.scanner.nextToTipSplitBtn}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              disabled={isLaunching}
+              onClick={() => setStep("setup")}
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] disabled:opacity-50 transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.scanner.backToDinersBtn}</span>
+            </button>
+          </motion.div>
+        )}
+
+        {step === "launch" && scanned && (
+          <motion.div
+            key="step-launch"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="flex flex-col gap-5"
+          >
+            <section className="elev-3 rounded-2xl p-6 text-center">
+              <div className="surface-recessed mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-[#FF4D2E]">
+                <Sparkles className="h-7 w-7" aria-hidden="true" />
+              </div>
+
+              <h2 className="mt-4 text-xl font-extrabold tracking-tight text-[#141416]">
+                {t.scanner.showMeMoneyTitle}
+              </h2>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#6B6860]">
+                {t.scanner.showMeMoneySub}
+              </p>
+
+              <div className="surface-recessed mt-4 flex items-center justify-between rounded-xl px-4 py-3 text-left text-[13px]">
+                <span className="font-medium text-[#6B6860]">
+                  {scanned.receipt.restaurantName}
+                </span>
+                <span className="font-bold tabular-nums text-[#141416]">
+                  <NumberFlow
+                    value={reviewGrandTotalCents / 100}
+                    format={CURRENCY_FORMAT}
+                  />
+                </span>
+              </div>
+            </section>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
+              >
+                {error}
+              </p>
+            )}
+
             {/* Primary LAUNCH SPLIT CTA */}
             <button
               type="button"
               disabled={isLaunching}
-              onClick={handleLaunchSplit}
+              onClick={handleLaunchSplitClick}
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98] disabled:opacity-75"
             >
               {isLaunching ? (
@@ -1414,13 +1624,24 @@ export function ReceiptScannerForm({
       {scanned && (
         <TableUpgradeDrawer
           open={upgradeOpen}
-          onOpenChange={setUpgradeOpen}
+          onOpenChange={(nextOpen) => {
+            setUpgradeOpen(nextOpen);
+            if (!nextOpen) {
+              setUpgradeSource(null);
+            }
+          }}
           slug={scanned.slug}
           hostName={hostDisplayName}
           currentTier={tableTier}
           initialPersonaId={selectedPersonaId}
           initialRoastLocale={roastLocale}
-          initialExplicitMode={explicitMode}
+          initialExplicitMode={
+            upgradeSource === "after_dark"
+              ? true
+              : upgradeSource === "cheapskates_banner"
+                ? false
+                : explicitMode
+          }
           initialSmackLevel={smackLevel}
           onUpgraded={({
             tier,
@@ -1436,9 +1657,31 @@ export function ReceiptScannerForm({
             setExplicitMode(upgradedExplicitMode);
             setSmackLevel(upgradedSmackLevel);
             markUpgraded(scanned.slug);
+            setUpgradeSource(null);
+            setStep("launch");
           }}
         />
       )}
+
+      <PaymentHandlesDrawer
+        open={handlesPromptOpen}
+        onOpenChange={setHandlesPromptOpen}
+        initialHandles={handles}
+        showMissingHandlesCallout={!hasAnyHandle}
+        onSaved={(saved) => {
+          setHandles(saved);
+          onHandlesUpdated?.(saved);
+          setHandlesPromptOpen(false);
+          void executeLaunchSplit();
+        }}
+        onSkip={() => {
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem(HANDLES_SKIP_KEY, "1");
+          }
+          setHandlesPromptOpen(false);
+          void executeLaunchSplit();
+        }}
+      />
 
       <ExplicitModeConfirmModal
         open={confirm18Open}

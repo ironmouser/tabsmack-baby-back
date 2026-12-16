@@ -9,7 +9,6 @@ import {
   banterEvents,
 } from "@/db/schema";
 import { generateCashRoast } from "@/lib/receipt-ocr";
-import { resolveRequestUserId } from "@/lib/auth";
 import { normalizeLocale } from "@/lib/i18n";
 import { publishTableEvent } from "@/lib/sse-bus";
 
@@ -63,26 +62,16 @@ export async function POST(
   }
 
   const nextMethod = parsed.data.paymentMethod ?? diner.paymentMethod;
+  const isEditingMethodOrTip =
+    (parsed.data.paymentMethod !== undefined &&
+      parsed.data.paymentMethod !== diner.paymentMethod) ||
+    parsed.data.tipPercentOverride !== undefined;
+
   const nextStatus =
     parsed.data.paymentStatus ??
-    (parsed.data.paymentMethod
-      ? parsed.data.paymentMethod === "card"
-        ? "paid"
-        : "pending"
+    (isEditingMethodOrTip || parsed.data.paymentMethod !== undefined
+      ? "pending"
       : diner.paymentStatus);
-
-  if (
-    parsed.data.paymentStatus === "paid" &&
-    nextMethod !== "card"
-  ) {
-    const callerUserId = await resolveRequestUserId();
-    if (callerUserId === null || callerUserId !== receipt.ownerId) {
-      return NextResponse.json(
-        { error: "Only the host can mark non-card payments as paid" },
-        { status: 403 }
-      );
-    }
-  }
 
   let updatedCashCount = 1;
 

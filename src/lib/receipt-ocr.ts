@@ -8,6 +8,13 @@ import {
   type SplitMode,
 } from "./split-math";
 
+export class UnableToCaptureReceiptError extends Error {
+  constructor(message = "Unable to confidently capture receipt items") {
+    super(message);
+    this.name = "UnableToCaptureReceiptError";
+  }
+}
+
 export interface ScannedReceiptData {
   restaurantName: string;
   items: ExpandedLineItem[];
@@ -119,6 +126,10 @@ Rules:
     (sum, item) => sum + item.priceCents,
     0
   );
+
+  if (expandedItems.length === 0 || subtotalCents <= 0) {
+    throw new UnableToCaptureReceiptError();
+  }
 
   const discountCents = Math.max(
     parsed.discount_cents,

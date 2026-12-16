@@ -10,7 +10,11 @@ import {
   receiptDiners,
   banterEvents,
 } from "@/db/schema";
-import { scanReceiptImage, generateTableRoast } from "@/lib/receipt-ocr";
+import {
+  scanReceiptImage,
+  generateTableRoast,
+  UnableToCaptureReceiptError,
+} from "@/lib/receipt-ocr";
 import { uploadReceiptImage } from "@/lib/s3";
 import { getSession } from "@/lib/auth";
 import { normalizeLocale } from "@/lib/i18n";
@@ -242,6 +246,18 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error) {
+    if (
+      error instanceof UnableToCaptureReceiptError ||
+      error instanceof SyntaxError
+    ) {
+      return NextResponse.json(
+        {
+          code: "UNABLE_TO_CAPTURE",
+          error: "Unable to capture receipt",
+        },
+        { status: 422 }
+      );
+    }
     console.error("Receipt scan failed:", error);
     return NextResponse.json(
       { error: "Failed to scan receipt" },

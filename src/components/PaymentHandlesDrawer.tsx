@@ -23,6 +23,8 @@ interface PaymentHandlesDrawerProps {
   onOpenChange: (open: boolean) => void;
   initialHandles: PaymentHandlesValue;
   onSaved?: (handles: PaymentHandlesValue) => void;
+  showMissingHandlesCallout?: boolean;
+  onSkip?: () => void;
 }
 
 export function PaymentHandlesDrawer({
@@ -30,6 +32,8 @@ export function PaymentHandlesDrawer({
   onOpenChange,
   initialHandles,
   onSaved,
+  showMissingHandlesCallout = false,
+  onSkip,
 }: PaymentHandlesDrawerProps) {
   const [venmo, setVenmo] = useState(initialHandles.venmoHandle ?? "");
   const [cashapp, setCashapp] = useState(initialHandles.cashappHandle ?? "");
@@ -81,6 +85,11 @@ export function PaymentHandlesDrawer({
         </DrawerHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3 px-4 pb-6">
+          {showMissingHandlesCallout && (
+            <div className="rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-[#141416] ring-1 ring-[#FF4D2E]/25">
+              {t.handles.missingHandlesCallout}
+            </div>
+          )}
           <label className="flex flex-col gap-1">
             <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
               {t.handles.venmoLabel}
@@ -131,6 +140,17 @@ export function PaymentHandlesDrawer({
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{saving ? t.common.saving : t.handles.saveBtn}</span>
           </button>
+
+          {onSkip && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onSkip}
+              className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] disabled:opacity-50 transition-colors"
+            >
+              {t.handles.skipForNowBtn}
+            </button>
+          )}
         </form>
       </DrawerContent>
     </Drawer>

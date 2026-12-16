@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { receipts, lineItems, itemClaims } from "@/db/schema";
+import { receipts, lineItems, itemClaims, receiptDiners } from "@/db/schema";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const ClaimActionSchema = z.object({
@@ -84,6 +84,18 @@ export async function POST(
       dinerId: parsed.data.dinerId,
     });
   }
+
+  // Reset self-reported paid status to pending if a diner edits their claims
+  await db
+    .update(receiptDiners)
+    .set({ paymentStatus: "pending" })
+    .where(
+      and(
+        eq(receiptDiners.id, parsed.data.dinerId),
+        eq(receiptDiners.receiptId, receipt.id),
+        eq(receiptDiners.paymentStatus, "paid")
+      )
+    );
 
   publishTableEvent(slug, "claim_toggled");
   return NextResponse.json({ ok: true });

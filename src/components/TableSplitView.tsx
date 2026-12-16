@@ -109,6 +109,9 @@ export function TableSplitView({
   const [sharingAudio, setSharingAudio] = useState(false);
   const [generatingRoast, setGeneratingRoast] = useState(false);
   const [customTipInput, setCustomTipInput] = useState("");
+  const [launchedAppMethod, setLaunchedAppMethod] = useState<
+    "venmo" | "cashapp" | "zelle" | null
+  >(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const roastAudioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -370,6 +373,7 @@ export function TableSplitView({
     method: "venmo" | "cashapp" | "zelle",
     amountCents: number
   ) {
+    setLaunchedAppMethod(method);
     const amountDecimal = (amountCents / 100).toFixed(2);
     const handles = state.hostPaymentHandles;
 
@@ -415,6 +419,7 @@ export function TableSplitView({
 
   async function handleSelectPayment(method: Exclude<PaymentMethod, null>) {
     if (!activeDinerId) return;
+    setLaunchedAppMethod(null);
     setBusyAction(`pay-${method}`);
     try {
       await fetch(`/api/receipts/${slug}/payment`, {
@@ -1773,30 +1778,103 @@ export function TableSplitView({
                           {(option.id === "venmo" ||
                             option.id === "cashapp" ||
                             option.id === "zelle") && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleLaunchPaymentApp(
-                                  option.id,
-                                  option.amountCents
-                                )
-                              }
-                              className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#141416] px-3 text-[13px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
-                            >
-                              <span>
-                                {option.id === "zelle"
-                                  ? t.common.copy
-                                  : t.table.openAppBtn(option.label)}
-                                {" ("}
-                                <NumberFlow
-                                  value={option.amountCents / 100}
-                                  format={CURRENCY_FORMAT}
-                                />
-                                {")"}
-                              </span>
-                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleLaunchPaymentApp(
+                                    option.id,
+                                    option.amountCents
+                                  )
+                                }
+                                className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#141416] px-3 text-[13px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
+                              >
+                                <span>
+                                  {option.id === "zelle"
+                                    ? t.common.copy
+                                    : t.table.openAppBtn(option.label)}
+                                  {" ("}
+                                  <NumberFlow
+                                    value={option.amountCents / 100}
+                                    format={CURRENCY_FORMAT}
+                                  />
+                                  {")"}
+                                </span>
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+
+                              {activeDiner &&
+                                (launchedAppMethod === option.id ||
+                                  activeDiner.paymentStatus === "paid") && (
+                                  <button
+                                    type="button"
+                                    disabled={
+                                      activeDiner.paymentStatus === "paid" ||
+                                      busyAction === `mark-paid-${activeDiner.id}`
+                                    }
+                                    onClick={() =>
+                                      void handleMarkPaid(
+                                        activeDiner.id,
+                                        activeDiner.firstName,
+                                        option.id
+                                      )
+                                    }
+                                    className={`mt-2 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-transform duration-150 active:scale-[0.98] ${
+                                      activeDiner.paymentStatus === "paid"
+                                        ? "bg-[#16A34A] text-white"
+                                        : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.12] hover:bg-[#EAE8E1]"
+                                    }`}
+                                  >
+                                    {activeDiner.paymentStatus === "paid" ? (
+                                      <>
+                                        <Check
+                                          className="h-4 w-4 stroke-[3]"
+                                          aria-hidden="true"
+                                        />
+                                        <span>{t.table.alreadyPaidDoneBtn}</span>
+                                      </>
+                                    ) : (
+                                      <span>{t.table.alreadyPaidBtn}</span>
+                                    )}
+                                  </button>
+                                )}
+                            </>
                           )}
+
+                          {(option.id === "cash" || option.id === "card") &&
+                            activeDiner && (
+                              <button
+                                type="button"
+                                disabled={
+                                  activeDiner.paymentStatus === "paid" ||
+                                  busyAction === `mark-paid-${activeDiner.id}`
+                                }
+                                onClick={() =>
+                                  void handleMarkPaid(
+                                    activeDiner.id,
+                                    activeDiner.firstName,
+                                    option.id
+                                  )
+                                }
+                                className={`mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-transform duration-150 active:scale-[0.98] ${
+                                  activeDiner.paymentStatus === "paid"
+                                    ? "bg-[#16A34A] text-white"
+                                    : "bg-[#141416] text-white"
+                                }`}
+                              >
+                                {activeDiner.paymentStatus === "paid" ? (
+                                  <>
+                                    <Check
+                                      className="h-4 w-4 stroke-[3]"
+                                      aria-hidden="true"
+                                    />
+                                    <span>{t.table.alreadyPaidDoneBtn}</span>
+                                  </>
+                                ) : (
+                                  <span>{t.table.alreadyPaidBtn}</span>
+                                )}
+                              </button>
+                            )}
                         </div>
                       )}
                     </div>
