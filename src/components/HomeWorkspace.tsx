@@ -10,7 +10,10 @@ import { ArrowRight, LogOut, Receipt, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { LocaleToggle, useLocale } from "@/components/LocaleProvider";
 import { signOut } from "@/lib/auth-client";
-import { ReceiptScannerForm } from "@/components/ReceiptScannerForm";
+import {
+  ReceiptScannerForm,
+  type WizardStep,
+} from "@/components/ReceiptScannerForm";
 import {
   PaymentHandlesDrawer,
   type PaymentHandlesValue,
@@ -46,6 +49,7 @@ export function HomeWorkspace({
   const [receipts, setReceipts] = useState<RecentReceiptSummary[]>(recentReceipts);
   const [swipedSlug, setSwipedSlug] = useState<string | null>(null);
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null);
+  const [scannerStep, setScannerStep] = useState<WizardStep>("capture");
   const { t } = useLocale();
 
   useEffect(() => {
@@ -141,9 +145,10 @@ export function HomeWorkspace({
         initialGroups={initialGroups}
         initialHandles={handles}
         onHandlesUpdated={setHandles}
+        onStepChange={setScannerStep}
       />
 
-      {receipts.length > 0 && (
+      {scannerStep === "capture" && receipts.length > 0 && (
         <>
           <div aria-hidden="true" className="section-band" />
           <section className="flex flex-col gap-2.5">

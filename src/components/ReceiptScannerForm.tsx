@@ -36,7 +36,7 @@ import { getPersonaMetaById, type TableTier } from "@/lib/personas";
 import type { SplitMode } from "@/lib/split-math";
 import type { GroupWithMembers } from "@/lib/groups-data";
 
-type WizardStep = "capture" | "review" | "setup" | "roast" | "launch";
+export type WizardStep = "capture" | "review" | "setup" | "roast" | "launch";
 
 const HANDLES_SKIP_KEY = "tabsmack_skip_handles_prompt";
 
@@ -48,6 +48,7 @@ interface ReceiptScannerFormProps {
   initialGroups?: GroupWithMembers[];
   initialHandles?: PaymentHandlesValue;
   onHandlesUpdated?: (handles: PaymentHandlesValue) => void;
+  onStepChange?: (step: WizardStep) => void;
 }
 
 interface ScannedReceiptResponse {
@@ -91,12 +92,17 @@ export function ReceiptScannerForm({
   initialGroups = [],
   initialHandles,
   onHandlesUpdated,
+  onStepChange,
 }: ReceiptScannerFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { locale: uiLocale, t } = useLocale();
 
   const [step, setStep] = useState<WizardStep>("capture");
+
+  useEffect(() => {
+    onStepChange?.(step);
+  }, [step, onStepChange]);
   const [scanned, setScanned] = useState<ScannedReceiptResponse | null>(null);
   const [roastLocale, setRoastLocale] = useState<AppLocale>(uiLocale);
   const [roastLocaleTouched, setRoastLocaleTouched] = useState(false);
@@ -155,6 +161,8 @@ export function ReceiptScannerForm({
     }
   );
   const [handlesPromptOpen, setHandlesPromptOpen] = useState<boolean>(false);
+  const [roastBannerDismissed, setRoastBannerDismissed] =
+    useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -163,11 +171,10 @@ export function ReceiptScannerForm({
     }
   }, [initialHandles]);
 
-  const {
-    showTipSetupBanner,
-    dismissPrePayment,
-    markUpgraded,
-  } = useUpgradePromptState(scanned?.slug ?? "", tableTier);
+  const { markUpgraded } = useUpgradePromptState(
+    scanned?.slug ?? "",
+    tableTier
+  );
 
   const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null;
 
@@ -595,7 +602,7 @@ export function ReceiptScannerForm({
                   : t.scanner.stepTipSplit}
         </p>
 
-        {/* 4-Step Micro Indicator */}
+        {/* Step Micro Indicator */}
         <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[11.5px] font-semibold text-[#9C988F]">
           {(
             [
@@ -615,12 +622,16 @@ export function ReceiptScannerForm({
                 id: "roast",
                 label: uiLocale === "es" ? "4. Roast" : "4. Roast",
               },
-              {
-                id: "launch",
-                label: uiLocale === "es" ? "5. Lanzar" : "5. Split",
-              },
+              ...(step === "launch"
+                ? [
+                    {
+                      id: "launch" as const,
+                      label: uiLocale === "es" ? "5. Lanzar" : "5. Tab Split",
+                    },
+                  ]
+                : []),
             ] as const
-          ).map((item, idx) => (
+          ).map((item, idx, arr) => (
             <span key={item.id} className="flex items-center gap-1.5">
               <span
                 className={
@@ -629,7 +640,7 @@ export function ReceiptScannerForm({
               >
                 {item.label}
               </span>
-              {idx < 4 && <span aria-hidden="true">&middot;</span>}
+              {idx < arr.length - 1 && <span aria-hidden="true">&middot;</span>}
             </span>
           ))}
         </div>
@@ -1489,9 +1500,9 @@ export function ReceiptScannerForm({
               </p>
             )}
 
-            {/* Optional Two-Tier Table Roast Upgrade Trigger (Placement 3: Tip Setup) */}
+            {/* Optional Two-Tier Table Roast Upgrade Trigger (Placement 3: Roast Settings) */}
             {tableTier === "free" ? (
-              showTipSetupBanner ? (
+              !roastBannerDismissed ? (
                 <SlimPrePaymentUpgradeBanner
                   headline={t.upgradePlacements.tipSetup.headline}
                   body={t.upgradePlacements.tipSetup.body}
@@ -1500,7 +1511,7 @@ export function ReceiptScannerForm({
                     setUpgradeSource("cheapskates_banner");
                     setUpgradeOpen(true);
                   }}
-                  onDismiss={dismissPrePayment}
+                  onDismiss={() => setRoastBannerDismissed(true)}
                 />
               ) : null
             ) : (
@@ -1523,14 +1534,32 @@ export function ReceiptScannerForm({
               </div>
             )}
 
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl bg-[#FF4D2E]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25"
+              >
+                {error}
+              </p>
+            )}
+
             <button
               type="button"
               disabled={isLaunching}
-              onClick={() => setStep("launch")}
+              onClick={handleLaunchSplitClick}
               className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98] disabled:opacity-75"
             >
-              <span>{t.scanner.nextToTipSplitBtn}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              {isLaunching ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>{t.scanner.launchingBtn}</span>
+                </>
+              ) : (
+                <>
+                  <span>{t.scanner.launchSplitBtn}</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </>
+              )}
             </button>
 
             <button

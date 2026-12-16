@@ -117,7 +117,7 @@ export const UI_COPY = {
       stepReview: "REVIEW RECEIPT & TIP",
       stepSetup: "ADD DINERS & SPLIT",
       stepRoastSettings: "ROAST SETTINGS",
-      stepTipSplit: "TIP SPLIT",
+      stepTipSplit: "TAB SPLIT",
       unableToCaptureTitle: "Trouble Reading Receipt",
       unableToCaptureMessage:
         "Oops looks like I'm having some trouble capturing the receipt. Try moving closer, adding more light, or placing the receipt on a contrasting background.",
@@ -168,7 +168,6 @@ export const UI_COPY = {
       splitEvenly: "Split Evenly",
       roastSettingsTitle: "Roast Settings",
       nextToRoastBtn: "Next: Roast Settings",
-      nextToTipSplitBtn: "Next: Tip Split",
       backToDinersBtn: "Back to Diners & Split",
       showMeMoneyTitle: "Show me the moneyyy!",
       showMeMoneySub:
@@ -486,7 +485,7 @@ export const UI_COPY = {
         cta: "Upgrade Roasts",
       },
       tipSetup: {
-        headline: "Make the cheapskates sweat.",
+        headline: "Make them laugh even harder.",
         body: "Add voiced comedian roasts to the table chat.",
         cta: "Upgrade Roasts",
       },
@@ -652,7 +651,6 @@ export const UI_COPY = {
       splitEvenly: "Partes Iguales",
       roastSettingsTitle: "Ajustes del Roast",
       nextToRoastBtn: "Siguiente: Ajustes del Roast",
-      nextToTipSplitBtn: "Siguiente: Repartir Cuenta",
       backToDinersBtn: "Volver a Amigos y División",
       showMeMoneyTitle: "¡Muéstrame el dinerooo!",
       showMeMoneySub:
@@ -971,7 +969,7 @@ export const UI_COPY = {
         cta: "Mejorar Roasts",
       },
       tipSetup: {
-        headline: "Haz sudar a los tacaños.",
+        headline: "Hazlos reír aún más fuerte.",
         body: "Agrega comediantes con voz al chat de la mesa.",
         cta: "Mejorar Roasts",
       },
