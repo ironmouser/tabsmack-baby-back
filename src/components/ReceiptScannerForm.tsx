@@ -590,7 +590,7 @@ export function ReceiptScannerForm({
             className="h-10 w-auto"
           />
         </div>
-        <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#71717A]">
+        <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
           {step === "capture"
             ? t.scanner.stepCapture
             : step === "review"
@@ -603,7 +603,7 @@ export function ReceiptScannerForm({
         </p>
 
         {/* Step Micro Indicator */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[11.5px] font-semibold text-[#71717A]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[11.5px] font-semibold text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
           {(
             [
               {
@@ -635,7 +635,7 @@ export function ReceiptScannerForm({
             <span key={item.id} className="flex items-center gap-1.5">
               <span
                 className={
-                  step === item.id ? "text-[#F04E23]" : "text-[#71717A]"
+                  step === item.id ? "text-[#F04E23]" : "text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
                 }
               >
                 {item.label}
@@ -664,12 +664,12 @@ export function ReceiptScannerForm({
 
               {captureFailure ? (
                 <>
-                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#18181B]">
+                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#18181B] dark:text-[#E4DFDB]">
                     {t.scanner.unableToCaptureTitle}
                   </h3>
                   <p
                     role="alert"
-                    className="mt-2 rounded-xl bg-[#F04E23]/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-[#18181B] ring-1 ring-[#F04E23]/25"
+                    className="mt-2 rounded-xl bg-[#F04E23]/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-[#F04E23]/25"
                   >
                     {error || t.scanner.unableToCaptureMessage}
                   </p>
@@ -690,10 +690,10 @@ export function ReceiptScannerForm({
                 </>
               ) : (
                 <>
-                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#18181B]">
+                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#18181B] dark:text-[#E4DFDB]">
                     {t.scanner.snapHeading}
                   </h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A]">
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                     {t.scanner.snapSub}
                   </p>
 
@@ -735,7 +735,7 @@ export function ReceiptScannerForm({
                     />
                   </label>
 
-                  <p className="mt-3 text-[12px] font-medium text-[#71717A]">
+                  <p className="mt-3 text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                     {t.scanner.noLoginHint}
                   </p>
                 </>
@@ -765,19 +765,19 @@ export function ReceiptScannerForm({
             <div className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <h2 className="section-title">{t.scanner.verifyReceiptTitle}</h2>
-                <span className="text-[12px] font-medium text-[#71717A]">
+                <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                   {t.scanner.itemsCount(scanned.items.length)}
                 </span>
               </div>
               <section className="elev-3 rounded-2xl p-4.5">
                 <div className="flex items-center justify-between gap-2 border-b border-black/[0.08] pb-2.5">
-                  <span className="truncate text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                  <span className="truncate text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                     {scanned.receipt.restaurantName}
                   </span>
                   <button
                     type="button"
                     onClick={() => setEditingItems((v) => !v)}
-                    className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-[#FAF9F6] px-2.5 text-[12px] font-semibold text-[#18181B] ring-1 ring-black/[0.08] active:scale-[0.98]"
+                    className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-lg bg-[#FAF9F6] dark:bg-white/[0.06] px-2.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] active:scale-[0.98]"
                   >
                     <Pencil className="h-3 w-3" aria-hidden="true" />
                     <span>
@@ -805,7 +805,7 @@ export function ReceiptScannerForm({
                             )
                           );
                         }}
-                        className="min-h-[36px] min-w-0 flex-1 rounded-lg bg-[#FAF9F6] px-2.5 text-[13px] text-[#18181B] ring-1 ring-black/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                        className="min-h-[36px] min-w-0 flex-1 rounded-lg bg-[#FAF9F6] dark:bg-white/[0.06] px-2.5 text-[13px] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                       />
                       <input
                         type="number"
@@ -824,7 +824,7 @@ export function ReceiptScannerForm({
                             );
                           }
                         }}
-                        className="min-h-[36px] w-20 rounded-lg bg-[#FAF9F6] px-2 text-right text-[13px] tabular-nums text-[#18181B] ring-1 ring-black/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                        className="min-h-[36px] w-20 rounded-lg bg-[#FAF9F6] dark:bg-white/[0.06] px-2 text-right text-[13px] tabular-nums text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                       />
                       <button
                         type="button"
@@ -835,7 +835,7 @@ export function ReceiptScannerForm({
                           )
                         }
                         aria-label={t.scanner.removeAria(item.name)}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#71717A] hover:text-[#F04E23] disabled:opacity-30"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] hover:text-[#F04E23] disabled:opacity-30"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </button>
@@ -845,10 +845,10 @@ export function ReceiptScannerForm({
                       key={item.id}
                       className="flex items-center justify-between gap-3 py-2.5 text-[14px]"
                     >
-                      <span className="truncate font-medium text-[#18181B]">
+                      <span className="truncate font-medium text-[#18181B] dark:text-[#E4DFDB]">
                         {item.name}
                       </span>
-                      <span className="shrink-0 font-medium tabular-nums text-[#18181B]">
+                      <span className="shrink-0 font-medium tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
                         <NumberFlow
                           value={item.priceCents / 100}
                           format={CURRENCY_FORMAT}
@@ -870,7 +870,7 @@ export function ReceiptScannerForm({
                     placeholder={t.scanner.addMissingPlaceholder}
                     value={newItemName}
                     onChange={(e) => setNewItemName(e.target.value)}
-                    className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-[#FAF9F6] px-2.5 text-[13px] text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                    className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-[#FAF9F6] dark:bg-white/[0.06] px-2.5 text-[13px] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                   />
                   <input
                     type="number"
@@ -880,7 +880,7 @@ export function ReceiptScannerForm({
                     placeholder="0.00"
                     value={newItemDollars}
                     onChange={(e) => setNewItemDollars(e.target.value)}
-                    className="min-h-[38px] w-20 rounded-lg bg-[#FAF9F6] px-2 text-right text-[13px] tabular-nums text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                    className="min-h-[38px] w-20 rounded-lg bg-[#FAF9F6] dark:bg-white/[0.06] px-2 text-right text-[13px] tabular-nums text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                   />
                   <button
                     type="submit"
@@ -891,7 +891,7 @@ export function ReceiptScannerForm({
                 </form>
               )}
 
-              <div className="mt-3 space-y-1.5 border-t border-dashed border-black/[0.14] pt-3.5 text-[13px] text-[#71717A]">
+              <div className="mt-3 space-y-1.5 border-t border-dashed border-black/[0.14] pt-3.5 text-[13px] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                 <div className="flex justify-between tabular-nums">
                   <span>{t.scanner.subtotal}</span>
                   <NumberFlow
@@ -943,7 +943,7 @@ export function ReceiptScannerForm({
                   />
                 </div>
                 <Separator className="my-1.5 bg-black/[0.08]" />
-                <div className="flex justify-between text-[15px] font-bold tabular-nums text-[#18181B]">
+                <div className="flex justify-between text-[15px] font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
                   <span>{t.scanner.estimatedTotal}</span>
                   <NumberFlow
                     value={reviewGrandTotalCents / 100}
@@ -960,7 +960,7 @@ export function ReceiptScannerForm({
             <div className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <h2 className="section-title">{t.scanner.defaultTipTitle}</h2>
-                <span className="text-[12px] font-medium text-[#71717A]">
+                <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                   {scanned.receipt.hasAutoGratuity
                     ? t.scanner.tipZeroRec
                     : t.scanner.tipStandard}
@@ -978,7 +978,7 @@ export function ReceiptScannerForm({
                         className={`min-h-[44px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
                           isSelected
                             ? "bg-[#F04E23] text-white shadow-sm"
-                            : "bg-white text-[#18181B] ring-1 ring-black/[0.08]"
+                            : "bg-white dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
                         }`}
                       >
                         {tip}%
@@ -1004,7 +1004,7 @@ export function ReceiptScannerForm({
             <button
               type="button"
               onClick={handleRetakePhoto}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] hover:text-[#18181B] transition-colors"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] hover:text-[#18181B] dark:text-[#E4DFDB] transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.scanner.retakePhoto}</span>
@@ -1025,7 +1025,7 @@ export function ReceiptScannerForm({
             <div className="flex flex-col gap-2.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <h2 className="section-title">{t.scanner.whosAtTableTitle}</h2>
-                <span className="text-[12px] font-medium text-[#71717A]">
+                <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                   {t.scanner.presentCount(selectedCrew.length)}
                 </span>
               </div>
@@ -1033,7 +1033,7 @@ export function ReceiptScannerForm({
               <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
                 {/* SELECT GROUP */}
                 <section>
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                     {t.scanner.selectGroupLabel}
                   </span>
                   <div className="mt-2 flex flex-wrap gap-2">
@@ -1048,7 +1048,7 @@ export function ReceiptScannerForm({
                           className={`min-h-[38px] rounded-full px-3.5 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                             isSelected
                               ? "bg-[#F04E23] text-white shadow-xs"
-                              : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08]"
+                              : "bg-[#FAF9F6] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
                           }`}
                         >
                           {group.name}
@@ -1059,16 +1059,16 @@ export function ReceiptScannerForm({
                       type="button"
                       disabled={isLaunching || savingGroup}
                       onClick={() => setShowNewGroup((v) => !v)}
-                      className="flex min-h-[38px] items-center gap-1 rounded-full bg-[#FAF9F6] px-3.5 text-[13px] font-semibold text-[#18181B] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                      className="flex min-h-[38px] items-center gap-1 rounded-full bg-[#FAF9F6] dark:bg-white/[0.06] px-3.5 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] active:scale-[0.98] transition-transform duration-150"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       {t.scanner.newGroupBtn}
                     </button>
                   </div>
                   {groups.length === 0 && !showNewGroup && (
-                    <p className="mt-2 text-[13px] text-[#71717A]">
+                    <p className="mt-2 text-[13px] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                       {t.scanner.noGroupsHintPrefix}{" "}
-                      <span className="font-semibold text-[#18181B]">
+                      <span className="font-semibold text-[#18181B] dark:text-[#E4DFDB]">
                         + {t.scanner.newGroupBtn}
                       </span>{" "}
                       {t.scanner.noGroupsHintSuffix}
@@ -1090,7 +1090,7 @@ export function ReceiptScannerForm({
                           placeholder={t.scanner.groupNamePlaceholder}
                           value={newGroupName}
                           onChange={(e) => setNewGroupName(e.target.value)}
-                          className="min-h-[44px] flex-1 rounded-xl bg-[#FAF9F6] px-3 text-sm text-[#18181B] ring-1 ring-black/[0.1] placeholder:text-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                          className="min-h-[44px] flex-1 rounded-xl bg-[#FAF9F6] dark:bg-white/[0.06] px-3 text-sm text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.1] dark:ring-white/[0.12] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:bg-white dark:focus:bg-white/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                         />
                         <button
                           type="submit"
@@ -1107,7 +1107,7 @@ export function ReceiptScannerForm({
                 {/* WHO'S HERE TONIGHT? */}
                 <section className="border-t border-black/[0.07] pt-3.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                       {t.scanner.whosHereLabel(selectedCrew.length)}
                     </span>
                   </div>
@@ -1133,8 +1133,8 @@ export function ReceiptScannerForm({
                             }}
                             className={`relative flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold tracking-tight transition-colors ${
                               isSelected
-                                ? "bg-[#FAF9F6] text-[#18181B] ring-2 ring-[#18181B]"
-                                : "bg-[#FAF9F6]/60 text-[#71717A] ring-1 ring-black/12"
+                                ? "bg-[#FAF9F6] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-2 ring-[#18181B]"
+                                : "bg-[#FAF9F6] dark:bg-white/[0.06]/60 text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] ring-1 ring-black/12"
                             }`}
                           >
                             {friend.initials}
@@ -1158,7 +1158,7 @@ export function ReceiptScannerForm({
                           </motion.div>
                           <span
                             className={`text-[12px] font-medium ${
-                              isSelected ? "text-[#18181B]" : "text-[#71717A]"
+                              isSelected ? "text-[#18181B] dark:text-[#E4DFDB]" : "text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
                             }`}
                           >
                             {friend.name}
@@ -1173,10 +1173,10 @@ export function ReceiptScannerForm({
                       onClick={() => setShowAddFriend((v) => !v)}
                       className="flex min-h-[44px] shrink-0 flex-col items-center gap-1.5 active:scale-[0.98] transition-transform duration-150"
                     >
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF9F6] text-[#71717A] ring-1 ring-dashed ring-black/20">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF9F6] dark:bg-white/[0.06] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] ring-1 ring-dashed ring-black/20">
                         <Plus className="h-4 w-4" />
                       </span>
-                      <span className="text-[12px] font-medium text-[#71717A]">
+                      <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                         {t.scanner.addFriendShort}
                       </span>
                     </button>
@@ -1197,7 +1197,7 @@ export function ReceiptScannerForm({
                           placeholder={t.scanner.friendNamePlaceholder}
                           value={newFriendName}
                           onChange={(e) => setNewFriendName(e.target.value)}
-                          className="min-h-[44px] flex-1 rounded-xl bg-[#FAF9F6] px-3 text-sm text-[#18181B] ring-1 ring-black/[0.1] placeholder:text-[#71717A] focus:bg-white focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                          className="min-h-[44px] flex-1 rounded-xl bg-[#FAF9F6] dark:bg-white/[0.06] px-3 text-sm text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.1] dark:ring-white/[0.12] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:bg-white dark:focus:bg-white/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                         />
                         <button
                           type="submit"
@@ -1226,10 +1226,10 @@ export function ReceiptScannerForm({
                 <section>
                   <div className="surface-recessed flex items-center justify-between rounded-xl px-3.5 py-2.5">
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                         {t.scanner.chosenTipLabel}
                       </span>
-                      <span className="text-sm font-bold tabular-nums text-[#18181B]">
+                      <span className="text-sm font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
                         {tipPercent}% (
                         <NumberFlow
                           value={reviewTipCents / 100}
@@ -1242,7 +1242,7 @@ export function ReceiptScannerForm({
                       type="button"
                       disabled={isLaunching}
                       onClick={() => setEditingTip((v) => !v)}
-                      className="min-h-[30px] rounded-lg bg-white px-2.5 text-[12px] font-semibold text-[#18181B] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                      className="min-h-[30px] rounded-lg bg-white px-2.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] active:scale-[0.98] transition-transform duration-150"
                     >
                       {editingTip ? t.common.done : t.scanner.updateBtn}
                     </button>
@@ -1269,7 +1269,7 @@ export function ReceiptScannerForm({
                               className={`min-h-[42px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
                                 tipPercent === tip
                                   ? "bg-[#18181B] text-white"
-                                  : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08]"
+                                  : "bg-[#FAF9F6] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
                               }`}
                             >
                               {tip}%
@@ -1283,7 +1283,7 @@ export function ReceiptScannerForm({
 
                 {/* SPLIT MODE */}
                 <section className="border-t border-black/[0.07] pt-3.5">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                     {t.scanner.splitModeLabel}
                   </span>
                   <div className="surface-recessed mt-2 grid grid-cols-2 rounded-full p-1">
@@ -1314,7 +1314,7 @@ export function ReceiptScannerForm({
                             />
                           )}
                           <span
-                            className={isActive ? "text-white" : "text-[#18181B]"}
+                            className={isActive ? "text-white" : "text-[#18181B] dark:text-[#E4DFDB]"}
                           >
                             {option.label}
                           </span>
@@ -1340,7 +1340,7 @@ export function ReceiptScannerForm({
               type="button"
               disabled={isLaunching}
               onClick={() => setStep("review")}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] hover:text-[#18181B] disabled:opacity-50 transition-colors"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] hover:text-[#18181B] dark:text-[#E4DFDB] disabled:opacity-50 transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.scanner.backToTipItems}</span>
@@ -1365,7 +1365,7 @@ export function ReceiptScannerForm({
               <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
                 {/* SMACK SLIDER */}
                 <section>
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                     {t.scanner.smackSliderLabel}
                   </span>
 
@@ -1397,7 +1397,7 @@ export function ReceiptScannerForm({
                           className={`min-h-[36px] text-center text-[13px] transition-colors active:scale-[0.98] ${
                             isSelected
                               ? "font-bold text-[#F04E23]"
-                              : "font-medium text-[#71717A]"
+                              : "font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
                           }`}
                         >
                           {item.label}
@@ -1414,7 +1414,7 @@ export function ReceiptScannerForm({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -3 }}
                         transition={{ duration: 0.16 }}
-                        className="text-[12px] leading-snug text-[#71717A]"
+                        className="text-[12px] leading-snug text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
                       >
                         {activeSmack.vibe}
                       </motion.p>
@@ -1422,13 +1422,13 @@ export function ReceiptScannerForm({
                   </div>
 
                   {/* After Dark (18+) Toggle */}
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] px-3 py-2.5 ring-1 ring-black/[0.06]">
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] dark:bg-white/[0.06] px-3 py-2.5 ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <ShieldAlert
                           className={`h-3.5 w-3.5 shrink-0 ${
                             tableTier === "free"
-                              ? "text-[#71717A]"
+                              ? "text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
                               : "text-[#F04E23]"
                           }`}
                           aria-hidden="true"
@@ -1436,8 +1436,8 @@ export function ReceiptScannerForm({
                         <span
                           className={`text-[12px] font-bold ${
                             tableTier === "free"
-                              ? "text-[#71717A]"
-                              : "text-[#18181B]"
+                              ? "text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
+                              : "text-[#18181B] dark:text-[#E4DFDB]"
                           }`}
                         >
                           {t.explicitMode.toggleLabel}
@@ -1446,7 +1446,7 @@ export function ReceiptScannerForm({
                           {t.explicitMode.badgeShort}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11px] leading-snug text-[#71717A]">
+                      <p className="mt-0.5 text-[11px] leading-snug text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                         {tableTier === "free"
                           ? t.explicitMode.requiresUpgrade
                           : t.explicitMode.toggleSublabel}
@@ -1566,7 +1566,7 @@ export function ReceiptScannerForm({
               type="button"
               disabled={isLaunching}
               onClick={() => setStep("setup")}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] hover:text-[#18181B] disabled:opacity-50 transition-colors"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] hover:text-[#18181B] dark:text-[#E4DFDB] disabled:opacity-50 transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.scanner.backToDinersBtn}</span>
@@ -1588,18 +1588,18 @@ export function ReceiptScannerForm({
                 <Sparkles className="h-7 w-7" aria-hidden="true" />
               </div>
 
-              <h2 className="mt-4 text-xl font-extrabold tracking-tight text-[#18181B]">
+              <h2 className="mt-4 text-xl font-extrabold tracking-tight text-[#18181B] dark:text-[#E4DFDB]">
                 {t.scanner.showMeMoneyTitle}
               </h2>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A]">
+              <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                 {t.scanner.showMeMoneySub}
               </p>
 
               <div className="surface-recessed mt-4 flex items-center justify-between rounded-xl px-4 py-3 text-left text-[13px]">
-                <span className="font-medium text-[#71717A]">
+                <span className="font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                   {scanned.receipt.restaurantName}
                 </span>
-                <span className="font-bold tabular-nums text-[#18181B]">
+                <span className="font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
                   <NumberFlow
                     value={reviewGrandTotalCents / 100}
                     format={CURRENCY_FORMAT}
@@ -1641,7 +1641,7 @@ export function ReceiptScannerForm({
               type="button"
               disabled={isLaunching}
               onClick={() => setStep("review")}
-              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] hover:text-[#18181B] disabled:opacity-50 transition-colors"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] hover:text-[#18181B] dark:text-[#E4DFDB] disabled:opacity-50 transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.scanner.backToTipItems}</span>

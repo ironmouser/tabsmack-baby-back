@@ -23,7 +23,7 @@ export function AppHeader({
   showGuestQr = false,
   onGuestQrClick,
   onMenuClick,
-  href,
+  href = "/",
   transparent = false,
 }: AppHeaderProps) {
   const { t } = useLocale();
@@ -90,7 +90,7 @@ export function AppHeader({
             className="flex min-h-[36px] shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-0.5 py-0.5 text-[#18181B] dark:text-[#E4DFDB] active:scale-[0.96] transition-transform"
           >
             <Menu className="h-5 w-5 text-[#18181B]/80 dark:text-[#E4DFDB]/80" aria-hidden="true" />
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] dark:bg-[#E4DFDB] text-[12px] font-bold text-white dark:text-[#160f0f]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] dark:bg-[#E4DFDB] text-[12px] font-bold text-white dark:text-[#161921]">
               {initial ?? "TS"}
             </span>
           </button>

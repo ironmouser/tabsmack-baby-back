@@ -623,7 +623,7 @@ export function BanterTheater({
     <>
       <section
         id="table-chat-section"
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 pt-[12px]"
       >
         {/* Collapsible Table Banter Card (Collapsed by Default, 10px side inset) */}
         <div className="px-[10px]">
@@ -632,7 +632,7 @@ export function BanterTheater({
             aria-expanded={isExpanded}
             aria-controls={banterBodyId}
             onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[linear-gradient(145deg,#18181f,#121216)] px-4 py-3.5 text-left border border-[#F04E23]/20 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#FFF4F0] to-[#FDE6DE] dark:bg-none dark:bg-[#812e17] px-4 py-3.5 text-left border border-[#F04E23]/25 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span
@@ -951,7 +951,7 @@ export function BanterTheater({
           className="h-[85dvh] max-h-[88dvh] bg-[#FAF9F6] dark:bg-[#000000] text-[#18181B] dark:text-[#E4DFDB] border-[#EBE8E2] dark:border-white/[0.06]"
           handleClassName="bg-[#D4D1CA] dark:bg-white/20"
         >
-          <DrawerHeader className="shrink-0 border-b border-[#F0EDE8] dark:border-white/[0.06] bg-white dark:bg-[#160f0f] pb-3 text-center">
+          <DrawerHeader className="shrink-0 border-b border-[#F0EDE8] dark:border-white/[0.06] bg-white dark:bg-[#161921] pb-3 text-center">
             <div className="flex items-center justify-center gap-2">
               <DrawerTitle className="text-[16px] font-bold text-[#18181B] dark:text-[#E4DFDB] [text-wrap:balance]">
                 {t.banter.drawerTitle}
@@ -1009,7 +1009,7 @@ export function BanterTheater({
 
           <div
             data-vaul-no-drag=""
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-[#160f0f] px-4 py-4"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-[#161921] px-4 py-4"
           >
             <div className="flex flex-col gap-4">
               {threadedItems.map((item) => renderThreadsRow(item, "full"))}
