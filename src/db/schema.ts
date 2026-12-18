@@ -16,6 +16,18 @@ export interface TableSuperlative {
   reason: string;
 }
 
+export interface ElevenLabsAlignment {
+  characters: string[];
+  character_start_times_seconds: number[];
+  character_end_times_seconds: number[];
+}
+
+export interface CachedReelAudioSegment {
+  s3Key: string;
+  durationSec: number;
+  alignment: ElevenLabsAlignment;
+}
+
 export const tableTierEnum = pgEnum("table_tier", [
   "free",
   "text_upgrade",
@@ -159,6 +171,15 @@ export const receipts = pgTable("receipts", {
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   roastScript: text("roast_script"),
   roastAudioUrl: text("roast_audio_url"),
+  roastAlignmentJson: jsonb("roast_alignment_json").$type<ElevenLabsAlignment>(),
+  reelAudioCacheJson:
+    jsonb("reel_audio_cache_json").$type<Record<string, CachedReelAudioSegment>>(),
+  roastReelUrl: text("roast_reel_url"),
+  roastReelCacheKey: text("roast_reel_cache_key"),
+  roastReelCreatedBy: text("roast_reel_created_by"),
+  roastReelCreatedAt: timestamp("roast_reel_created_at", {
+    withTimezone: true,
+  }),
   superlativesJson: jsonb("superlatives_json").$type<TableSuperlative[]>(),
   upgradedByName: text("upgraded_by_name"),
   upgradedByDinerId: integer("upgraded_by_diner_id"),

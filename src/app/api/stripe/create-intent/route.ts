@@ -6,10 +6,14 @@ import { db } from "@/db";
 import { receipts } from "@/db/schema";
 import { getPersonaMetaById } from "@/lib/personas";
 import { publishTableEvent } from "@/lib/sse-bus";
+import {
+  normalizeUpgradeTargetTier,
+  resolveUpgradePricing,
+} from "@/lib/upgrade-pricing";
 
 const CreateIntentSchema = z.object({
   slug: z.string().trim().min(1),
-  tier: z.enum(["text_upgrade", "audio_upgrade"]),
+  tier: z.enum(["text_upgrade", "audio_upgrade", "t_roast", "full"]),
   personaId: z.string().trim().min(1),
   locale: z.enum(["en", "es"]).optional(),
   hostName: z.string().trim().min(1).max(60).optional(),
@@ -18,11 +22,6 @@ const CreateIntentSchema = z.object({
   smackLevel: z.number().int().min(1).max(4).optional(),
   promoCode: z.string().trim().max(64).optional(),
 });
-
-const TIER_PRICES_CENTS = {
-  text_upgrade: 199,
-  audio_upgrade: 399,
-} as const;
 
 export async function POST(req: NextRequest) {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
@@ -42,7 +41,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { slug, tier, personaId, locale } = parsed.data;
+  const { slug, personaId, locale } = parsed.data;
+  const tier = normalizeUpgradeTargetTier(parsed.data.tier);
   const persona = getPersonaMetaById(personaId, locale ?? "en");
 
   const [receipt] = await db
@@ -53,6 +53,8 @@ export async function POST(req: NextRequest) {
       tier: receipts.tier,
       locale: receipts.locale,
       smackLevel: receipts.smackLevel,
+      selectedPersona: receipts.selectedPersona,
+      explicitMode: receipts.explicitMode,
     })
     .from(receipts)
     .where(eq(receipts.slug, slug))
@@ -62,21 +64,33 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
   }
 
-  if (
-    receipt.tier === "audio_upgrade" ||
-    (receipt.tier === "text_upgrade" && tier === "text_upgrade")
-  ) {
+  const pricing = resolveUpgradePricing(receipt.tier, tier);
+  if (pricing.amountCents <= 0 || !pricing.priceSlot) {
     return NextResponse.json(
       { error: "This table already has that upgrade" },
       { status: 409 }
     );
   }
 
-  const baseAmountCents = TIER_PRICES_CENTS[tier];
+  const configuredStripePriceId =
+    pricing.priceSlot === "PRICE_T_ROAST_199"
+      ? process.env.PRICE_T_ROAST_199?.trim() ||
+        process.env.STRIPE_PRICE_T_ROAST_199?.trim() ||
+        ""
+      : process.env.PRICE_FULL_UPGRADE_399?.trim() ||
+        process.env.STRIPE_PRICE_FULL_UPGRADE_399?.trim() ||
+        "";
+
+  const baseAmountCents = pricing.amountCents;
   const hostName = parsed.data.hostName?.trim() || "Host";
   const resolvedLocale = locale ?? (receipt.locale === "es" ? "es" : "en");
   const resolvedSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
   const resolvedExplicitMode = Boolean(parsed.data.explicitMode);
+  const settingsChanged =
+    receipt.selectedPersona !== persona.id ||
+    receipt.locale !== resolvedLocale ||
+    receipt.smackLevel !== resolvedSmackLevel ||
+    receipt.explicitMode !== resolvedExplicitMode;
 
   const stripe = new Stripe(secretKey);
   let amountCents: number = baseAmountCents;
@@ -145,8 +159,11 @@ export async function POST(req: NextRequest) {
         upgradedByDinerId: parsed.data.upgradedByDinerId ?? null,
         explicitMode: resolvedExplicitMode,
         smackLevel: resolvedSmackLevel,
-        roastScript: null,
+        ...(receipt.tier === "free" || settingsChanged
+          ? { roastScript: null }
+          : {}),
         roastAudioUrl: null,
+        roastAlignmentJson: null,
       })
       .where(eq(receipts.id, receipt.id));
 
@@ -170,11 +187,20 @@ export async function POST(req: NextRequest) {
     amount: amountCents,
     currency: "usd",
     automatic_payment_methods: { enabled: true },
-    description: `TabSmack ${tier === "audio_upgrade" ? "Audio + Text Roast" : "Text Roast"} (${persona.name}) for ${receipt.restaurantName}`,
+    description: `TabSmack ${
+      tier === "audio_upgrade"
+        ? pricing.isPayTheDifference
+          ? "Upgrade to Full Table + RoastReel (Difference)"
+          : "Full Table + RoastReel"
+        : "T-Roast Text Upgrade"
+    } (${persona.name}) for ${receipt.restaurantName}`,
     metadata: {
       receiptId: String(receipt.id),
       slug: receipt.slug,
       tier,
+      priceSlot: pricing.priceSlot,
+      ...(configuredStripePriceId ? { stripePriceId: configuredStripePriceId } : {}),
+      isPayTheDifference: pricing.isPayTheDifference ? "true" : "false",
       personaId: persona.id,
       locale: resolvedLocale,
       hostName,

@@ -158,3 +158,28 @@ export function getPersonaServerById(
     systemPrompt: promptMap[meta.id] ?? promptMap.east_coast,
   };
 }
+
+/**
+ * Selects a contrasting ElevenLabs voice ID for reading a diner's Clap Back
+ * in a RoastReel so it sounds distinct from the table's Roast persona voice.
+ */
+export function getContrastingClapBackVoiceId(
+  roastPersonaId: string,
+  locale: AppLocale = "en"
+): string {
+  const candidates = [
+    "deadpan_confused",
+    "east_coast",
+    "auntie",
+    "sommelier",
+    "disappointed_parent",
+  ].filter((id) => id !== roastPersonaId);
+
+  for (const candidateId of candidates) {
+    const voiceId = resolveVoiceId(candidateId, locale);
+    if (voiceId) {
+      return voiceId;
+    }
+  }
+  return resolveVoiceId(roastPersonaId, locale);
+}

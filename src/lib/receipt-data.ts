@@ -94,6 +94,9 @@ export interface HydratedReceiptState {
     selectedPersona: string;
     roastScript: string | null;
     roastAudioUrl: string | null;
+    roastReelUrl: string | null;
+    roastReelCreatedBy: string | null;
+    roastReelExpiresAt: string | null;
     superlatives: TableSuperlative[];
     upgradedByName: string | null;
     upgradedByDinerId: number | null;
@@ -255,6 +258,19 @@ export async function getReceiptStateBySlug(
       selectedPersona: receipt.selectedPersona,
       roastScript: receipt.roastScript,
       roastAudioUrl: receipt.roastAudioUrl,
+      roastReelUrl:
+        receipt.roastReelUrl &&
+        (!receipt.roastReelCreatedAt ||
+          Date.now() - receipt.roastReelCreatedAt.getTime() <
+            72 * 60 * 60 * 1000)
+          ? receipt.roastReelUrl
+          : null,
+      roastReelCreatedBy: receipt.roastReelCreatedBy ?? null,
+      roastReelExpiresAt: receipt.roastReelCreatedAt
+        ? new Date(
+            receipt.roastReelCreatedAt.getTime() + 72 * 60 * 60 * 1000
+          ).toISOString()
+        : null,
       superlatives: receipt.superlativesJson ?? [],
       upgradedByName: receipt.upgradedByName,
       upgradedByDinerId: receipt.upgradedByDinerId ?? null,

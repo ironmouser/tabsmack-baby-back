@@ -34,6 +34,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonasForLocale, type TableTier } from "@/lib/personas";
+import { resolveUpgradePricing } from "@/lib/upgrade-pricing";
 
 const publishableKey =
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || "";
@@ -50,6 +51,7 @@ interface TableUpgradeDrawerProps {
   initialRoastLocale?: AppLocale;
   initialExplicitMode?: boolean;
   initialSmackLevel?: number;
+  lockedToFullUpgrade?: boolean;
   onUpgraded: (result: {
     tier: "text_upgrade" | "audio_upgrade";
     personaId: string;
@@ -236,6 +238,7 @@ export function TableUpgradeDrawer({
   initialRoastLocale,
   initialExplicitMode = false,
   initialSmackLevel = 2,
+  lockedToFullUpgrade = false,
   onUpgraded,
 }: TableUpgradeDrawerProps) {
   const { locale: uiLocale, t } = useLocale();
@@ -271,8 +274,19 @@ export function TableUpgradeDrawer({
       setRoastLocale(initialRoastLocale ?? uiLocale);
       setExplicitMode(initialExplicitMode);
       setSmackLevel(initialSmackLevel);
+      if (currentTier === "text_upgrade" || lockedToFullUpgrade) {
+        setSelectedTier("audio_upgrade");
+      }
     }
-  }, [open, initialRoastLocale, initialExplicitMode, initialSmackLevel, uiLocale]);
+  }, [
+    open,
+    initialRoastLocale,
+    initialExplicitMode,
+    initialSmackLevel,
+    uiLocale,
+    currentTier,
+    lockedToFullUpgrade,
+  ]);
 
   useEffect(() => {
     if (!open && previewAudioRef.current) {
@@ -477,7 +491,9 @@ export function TableUpgradeDrawer({
     await completeUpgradeSuccess();
   }
 
-  const basePriceCents = selectedTier === "audio_upgrade" ? 399 : 199;
+  const activePricing = resolveUpgradePricing(currentTier, selectedTier);
+  const audioPricing = resolveUpgradePricing(currentTier, "audio_upgrade");
+  const basePriceCents = activePricing.amountCents || 399;
   const displayAmountCents = effectiveAmountCents ?? basePriceCents;
   const priceLabel = `$${(displayAmountCents / 100).toFixed(2)}`;
   const personas = getPersonasForLocale(roastLocale);
@@ -542,7 +558,9 @@ export function TableUpgradeDrawer({
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
-                  disabled={currentTier === "text_upgrade"}
+                  disabled={
+                    currentTier === "text_upgrade" || lockedToFullUpgrade
+                  }
                   onClick={() => setSelectedTier("text_upgrade")}
                   className={`flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] disabled:opacity-50 ${
                     selectedTier === "text_upgrade"
@@ -580,16 +598,25 @@ export function TableUpgradeDrawer({
                   }`}
                 >
                   <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#FF4D2E] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                    {t.upgrade.bestForTable}
+                    {audioPricing.isPayTheDifference
+                      ? t.upgrade.payTheDifferenceBadge
+                      : t.upgrade.bestForTable}
                   </span>
                   <div>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider opacity-70">
                       <Volume2 className="h-3 w-3" />
                       {t.upgrade.audioTextLabel}
                     </span>
-                    <p className="mt-1 text-xl font-extrabold tabular-nums">
-                      $3.99
-                    </p>
+                    <div className="mt-1 flex items-baseline gap-1.5">
+                      <p className="text-xl font-extrabold tabular-nums">
+                        {audioPricing.isPayTheDifference ? "$1.99" : "$3.99"}
+                      </p>
+                      {audioPricing.isPayTheDifference && (
+                        <span className="text-xs font-semibold tabular-nums line-through opacity-60">
+                          $3.99
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <ul className="mt-2.5 space-y-1 text-[11px] leading-snug opacity-85">
                     <li className="flex items-center gap-1">
@@ -598,7 +625,7 @@ export function TableUpgradeDrawer({
                     </li>
                     <li className="flex items-center gap-1">
                       <Check className="h-3 w-3 shrink-0 text-[#FF4D2E]" />
-                      {t.upgrade.shareAdFreeBullet}
+                      {t.upgrade.roastReelIncludedBullet}
                     </li>
                   </ul>
                 </button>
@@ -803,7 +830,9 @@ export function TableUpgradeDrawer({
                     <Sparkles className="h-4 w-4" aria-hidden="true" />
                     <span>
                       {selectedTier === "audio_upgrade"
-                        ? t.upgrade.unlockAudioCta(priceLabel)
+                        ? activePricing.isPayTheDifference
+                          ? t.upgrade.upgradeDiffCta(priceLabel)
+                          : t.upgrade.unlockAudioCta(priceLabel)
                         : t.upgrade.unlockTextCta(priceLabel)}
                     </span>
                   </>

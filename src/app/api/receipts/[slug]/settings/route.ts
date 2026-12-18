@@ -100,7 +100,11 @@ export async function PATCH(
       explicitMode: nextExplicitMode,
       smackLevel: nextSmackLevel,
       ...(shouldInvalidateUpgradeCache
-        ? { roastScript: null, roastAudioUrl: null }
+        ? {
+            roastScript: null,
+            roastAudioUrl: null,
+            roastAlignmentJson: null,
+          }
         : {}),
     })
     .where(eq(receipts.id, receipt.id));

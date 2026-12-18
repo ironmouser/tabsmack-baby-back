@@ -467,6 +467,10 @@ export const UI_COPY = {
       promoApplied: (code: string, amt: string) =>
         `Code ${code} applied (${amt} off)`,
       promoInvalid: "Invalid or expired promo code.",
+      payTheDifferenceBadge: "Pay just the difference",
+      roastReelIncludedBullet: "9:16 RoastReel MP4 + Share",
+      upgradeDiffCta: (price: string) =>
+        `Upgrade to Full Table + RoastReel (${price})`,
     },
     explicitMode: {
       toggleLabel: "After Dark Mode (18+)",
@@ -506,6 +510,55 @@ export const UI_COPY = {
         body: "Unlock voiced roasts and savage comedian personas.",
         cta: "Unlock Audio",
       },
+    },
+    reels: {
+      stickyTitle: "Capture the Table Reel",
+      stickyCta: "Capture",
+      droppedBanner: (name: string) =>
+        `${name} just dropped the Table Reel. Grab it.`,
+      grabBtn: "Grab Reel",
+      sheetEyebrow: "SMACKSHOTS & ROASTREELS",
+      sheetTitle: "Share Tonight's Banter",
+      sheetDesc:
+        "Snap the crew or use the receipt backdrop, then drop a 4:5 SmackShot or 9:16 RoastReel.",
+      photoPromptTitle: "Add a Group Photo",
+      photoPromptDesc:
+        "Frame the crew at the table, pick from your library, or skip straight to the receipt backdrop.",
+      takePhotoBtn: "Take Group Photo",
+      chooseLibraryBtn: "Choose from Library",
+      skipPhotoBtn: "Skip photo (use receipt backdrop)",
+      changePhotoBtn: "Change Photo",
+      useReceiptBtn: "Use Receipt Backdrop",
+      smackShotTab: "SmackShot (Free 4:5)",
+      roastReelTab: "RoastReel (9:16 Video + Audio)",
+      roastQuoteLabel: (idx: number, total: number) =>
+        `Roast (${idx}/${total})`,
+      clapBackQuoteLabel: (idx: number, total: number) =>
+        `Clap Back (${idx}/${total})`,
+      noClapBackYet: "No clap back yet",
+      friendsOnlyStamp: "TABSMACK ROAST • FRIENDS ONLY",
+      socialSafeLabel: "Social-Safe (Mask Profanity)",
+      socialSafeSub: "Masks harsh words (f***, s***) on cards & captions.",
+      afterDarkWarning:
+        "Spicy After Dark audio? Best dropped in group chats. IG/TikTok may mute explicit language.",
+      preparingShot: "Preparing SmackShot...",
+      shareSmackShotBtn: "Share SmackShot",
+      saveToPhotosBtn: "Save to Photos",
+      unlockFullReelBtn: (price: string) =>
+        `Unlock Full Table + RoastReel (${price})`,
+      upgradeDiffReelBtn: (price: string) =>
+        `Upgrade to Full Table + RoastReel (Pay just the difference: ${price})`,
+      buildRoastReelBtn: "Build RoastReel",
+      syncingCaptions: "Syncing captions...",
+      renderingReel: "Rendering reel...",
+      tapToShareReelBtn: "Tap to Share Reel",
+      saveVideoBtn: "Save Video",
+      rebuildReelBtn: "Rebuild with New Selection",
+      reelReadyToast: "RoastReel is ready! Tap to share.",
+      reelErrorToast: "Could not render RoastReel. Please try again.",
+      shotSavedToast: "SmackShot saved!",
+      videoSavedToast: "RoastReel saved!",
+      openBuilderTrigger: "SmackShot / Reel",
     },
   },
   es: {
@@ -958,6 +1011,10 @@ export const UI_COPY = {
       promoApplied: (code: string, amt: string) =>
         `Código ${code} aplicado (-${amt})`,
       promoInvalid: "Código promocional inválido o expirado.",
+      payTheDifferenceBadge: "Paga solo la diferencia",
+      roastReelIncludedBullet: "RoastReel 9:16 MP4 + Compartir",
+      upgradeDiffCta: (price: string) =>
+        `Subir a Mesa Completa + RoastReel (${price})`,
     },
     explicitMode: {
       toggleLabel: "Modo Sin Filtro (18+)",
@@ -997,6 +1054,55 @@ export const UI_COPY = {
         body: "Desbloquea roasts con voz y comediantes sin filtro.",
         cta: "Desbloquear Voz",
       },
+    },
+    reels: {
+      stickyTitle: "Captura el Reel de la Mesa",
+      stickyCta: "Capturar",
+      droppedBanner: (name: string) =>
+        `${name} acaba de soltar el Reel de la Mesa. Descárgalo.`,
+      grabBtn: "Ver Reel",
+      sheetEyebrow: "SMACKSHOTS Y ROASTREELS",
+      sheetTitle: "Comparte la Carrilla de Hoy",
+      sheetDesc:
+        "Toma foto del grupo o usa el fondo del ticket para crear un SmackShot 4:5 o RoastReel 9:16.",
+      photoPromptTitle: "Agrega Foto del Grupo",
+      photoPromptDesc:
+        "Toma una foto en la mesa, elige de tu galería o salta directo al fondo del ticket.",
+      takePhotoBtn: "Tomar Foto del Grupo",
+      chooseLibraryBtn: "Elegir de la Galería",
+      skipPhotoBtn: "Saltar foto (usar fondo de ticket)",
+      changePhotoBtn: "Cambiar Foto",
+      useReceiptBtn: "Usar Fondo de Ticket",
+      smackShotTab: "SmackShot (Gratis 4:5)",
+      roastReelTab: "RoastReel (Video 9:16 + Audio)",
+      roastQuoteLabel: (idx: number, total: number) =>
+        `Roast (${idx}/${total})`,
+      clapBackQuoteLabel: (idx: number, total: number) =>
+        `Respuesta (${idx}/${total})`,
+      noClapBackYet: "Aún sin respuesta",
+      friendsOnlyStamp: "TABSMACK ROAST • SOLO AMIGOS",
+      socialSafeLabel: "Modo Redes (Ocultar Groserías)",
+      socialSafeSub: "Oculta palabras fuertes en tarjetas y subtítulos.",
+      afterDarkWarning:
+        "¿Audio 18+ sin filtro? Mejor compártelo en chats grupales. IG/TikTok pueden silenciar groserías.",
+      preparingShot: "Preparando SmackShot...",
+      shareSmackShotBtn: "Compartir SmackShot",
+      saveToPhotosBtn: "Guardar en Fotos",
+      unlockFullReelBtn: (price: string) =>
+        `Desbloquear Mesa Completa + RoastReel (${price})`,
+      upgradeDiffReelBtn: (price: string) =>
+        `Subir a Mesa Completa + RoastReel (Paga solo la diferencia: ${price})`,
+      buildRoastReelBtn: "Crear RoastReel",
+      syncingCaptions: "Sincronizando subtítulos...",
+      renderingReel: "Renderizando video...",
+      tapToShareReelBtn: "Toca para Compartir Reel",
+      saveVideoBtn: "Guardar Video",
+      rebuildReelBtn: "Recrear con Nueva Selección",
+      reelReadyToast: "¡RoastReel listo! Toca para compartir.",
+      reelErrorToast: "No se pudo crear el RoastReel. Intenta de nuevo.",
+      shotSavedToast: "¡SmackShot guardado!",
+      videoSavedToast: "¡RoastReel guardado!",
+      openBuilderTrigger: "SmackShot / Reel",
     },
   },
 } as const;

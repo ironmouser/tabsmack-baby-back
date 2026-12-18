@@ -40,6 +40,11 @@ import {
   RoastPopUpToast,
   useRoastPopUpQueue,
 } from "@/components/RoastPopUpToast";
+import {
+  TableReelSheet,
+  TableReelStickyPrompt,
+  type ReelMediaMode,
+} from "@/components/TableReelSheet";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
 import {
   PostSettlementUpgradeCard,
@@ -99,10 +104,16 @@ export function TableSplitView({
   const [evenItemsExpanded, setEvenItemsExpanded] = useState(false);
   const [whoAreYouOpen, setWhoAreYouOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [upgradeLockedToFull, setUpgradeLockedToFull] = useState(false);
+  const [reelOpen, setReelOpen] = useState(false);
+  const [reelInitialMode, setReelInitialMode] =
+    useState<ReelMediaMode>("smackshot");
+  const [reelSkipPhotoPrompt, setReelSkipPhotoPrompt] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [customTipFocused, setCustomTipFocused] = useState(false);
   const [nudgeTarget, setNudgeTarget] = useState<NudgeTarget | null>(null);
   const pendingNudgeAfterUpgradeRef = useRef<NudgeTarget | null>(null);
+  const pendingReelAfterUpgradeRef = useRef(false);
   const headerRef = useRef<HTMLElement | null>(null);
   const [headerBottomPx, setHeaderBottomPx] = useState(58);
   const [isPlayingRoast, setIsPlayingRoast] = useState(false);
@@ -188,6 +199,8 @@ export function TableSplitView({
 
   const openUpgradeDrawer = useCallback((forNudgeTarget: NudgeTarget | null = null) => {
     pendingNudgeAfterUpgradeRef.current = forNudgeTarget;
+    pendingReelAfterUpgradeRef.current = false;
+    setUpgradeLockedToFull(false);
     if (forNudgeTarget) {
       setNudgeTarget(null);
     }
@@ -220,7 +233,7 @@ export function TableSplitView({
   }, []);
 
   const popUpSuppressed =
-    upgradeOpen || customTipFocused || Boolean(nudgeTarget);
+    upgradeOpen || reelOpen || customTipFocused || Boolean(nudgeTarget);
   const roastPopup = useRoastPopUpQueue({
     chatOpen,
     suppressed: popUpSuppressed,
@@ -281,6 +294,12 @@ export function TableSplitView({
         toast(t.table.toasts.tableUpgraded(upgrader, tierLabel));
       } else if (sseType === "roast_ready") {
         toast(t.table.toasts.roastReady);
+      } else if (sseType === "reel_ready") {
+        toast.success(
+          t.reels.droppedBanner(
+            next.receipt.roastReelCreatedBy || t.table.toasts.theHost
+          )
+        );
       } else if (
         sseType === "diner_joined" &&
         next.diners.length > prev.diners.length
@@ -294,7 +313,7 @@ export function TableSplitView({
       prevStateRef.current = next;
       setState(next);
     },
-    [slug, isHostView, t.table]
+    [slug, isHostView, t.table, t.reels]
   );
 
   useEffect(() => {
@@ -970,6 +989,11 @@ export function TableSplitView({
               onShareAudio={handleShareAudio}
               onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
               onOpenUpgrade={() => openUpgradeDrawer(null)}
+              onOpenReelBuilder={() => {
+                setReelInitialMode("smackshot");
+                setReelSkipPhotoPrompt(false);
+                setReelOpen(true);
+              }}
               onPromptSelectDiner={() => setWhoAreYouOpen(true)}
               chatOpen={chatOpen}
               onChatOpenChange={setChatOpen}
@@ -2217,6 +2241,23 @@ export function TableSplitView({
         </>
       )}
 
+      {/* Step A Sticky Bottom Card: Capture the Table Reel / Dropped Reel Broadcast */}
+      <TableReelStickyPrompt
+        banter={state.banter}
+        roastReelUrl={state.receipt.roastReelUrl}
+        roastReelCreatedBy={state.receipt.roastReelCreatedBy}
+        onOpenCapture={() => {
+          setReelInitialMode("smackshot");
+          setReelSkipPhotoPrompt(false);
+          setReelOpen(true);
+        }}
+        onOpenGrabReel={() => {
+          setReelInitialMode("roastreel");
+          setReelSkipPhotoPrompt(true);
+          setReelOpen(true);
+        }}
+      />
+
       {/* Bottom Settlement Summary */}
       <footer className="border-t border-black/[0.08] pt-3 text-center text-[13px] font-bold tabular-nums text-[#141416]">
         {t.table.footerSettled(settledCount, state.diners.length)} &bull;{" "}
@@ -2384,10 +2425,46 @@ export function TableSplitView({
         }
       />
 
+      {/* Vaul Drawer: SmackShots (4:5 Free PNG) & RoastReels (9:16 Paid MP4) */}
+      <TableReelSheet
+        open={reelOpen}
+        onOpenChange={setReelOpen}
+        initialMode={reelInitialMode}
+        skipPhotoPromptInitially={reelSkipPhotoPrompt}
+        slug={slug}
+        restaurantName={state.receipt.restaurantName}
+        tier={state.receipt.tier}
+        explicitMode={state.receipt.explicitMode}
+        banter={state.banter}
+        creatorName={
+          isHostView
+            ? hostDiner?.firstName ?? t.table.hostFallback
+            : activeDiner?.firstName ??
+              hostDiner?.firstName ??
+              t.table.hostFallback
+        }
+        existingReelUrl={state.receipt.roastReelUrl}
+        onRequestFullUpgrade={() => {
+          setReelOpen(false);
+          pendingNudgeAfterUpgradeRef.current = null;
+          pendingReelAfterUpgradeRef.current = true;
+          setUpgradeLockedToFull(true);
+          setUpgradeOpen(true);
+        }}
+        onReelGenerated={async () => {
+          await refreshState();
+        }}
+      />
+
       {/* Vaul Drawer: Two-Tier Table Roast Upgrade */}
       <TableUpgradeDrawer
         open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
+        onOpenChange={(nextOpen) => {
+          setUpgradeOpen(nextOpen);
+          if (!nextOpen) {
+            setUpgradeLockedToFull(false);
+          }
+        }}
         slug={slug}
         hostName={
           isHostView
@@ -2402,11 +2479,22 @@ export function TableSplitView({
         initialRoastLocale={state.receipt.locale}
         initialExplicitMode={state.receipt.explicitMode}
         initialSmackLevel={state.receipt.smackLevel}
+        lockedToFullUpgrade={upgradeLockedToFull}
         onUpgraded={async ({ tier }) => {
           markUpgraded();
           const pendingNudge = pendingNudgeAfterUpgradeRef.current;
           pendingNudgeAfterUpgradeRef.current = null;
+          const pendingReel = pendingReelAfterUpgradeRef.current;
+          pendingReelAfterUpgradeRef.current = false;
+          setUpgradeLockedToFull(false);
           await refreshState();
+          if (pendingReel) {
+            setReelInitialMode("roastreel");
+            setReelSkipPhotoPrompt(true);
+            setReelOpen(true);
+            void handleGenerateUpgradedRoast();
+            return;
+          }
           setTimeout(() => {
             const initialTarget =
               (tier === "audio_upgrade"

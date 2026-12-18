@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
+  Camera,
   CornerDownRight,
   Flame,
   Headphones,
@@ -81,6 +82,7 @@ export interface BanterTheaterProps {
   onShareAudio: () => void;
   onGenerateUpgradedRoast: () => void;
   onOpenUpgrade: () => void;
+  onOpenReelBuilder?: () => void;
   onPromptSelectDiner: () => void;
   onRefreshState: () => Promise<void>;
   chatOpen?: boolean;
@@ -106,6 +108,7 @@ export function BanterTheater({
   onShareAudio,
   onGenerateUpgradedRoast,
   onOpenUpgrade,
+  onOpenReelBuilder,
   onPromptSelectDiner,
   onRefreshState,
   chatOpen,
@@ -749,6 +752,17 @@ export function BanterTheater({
               >
                 <Trophy className="h-3.5 w-3.5 text-[#6E6E73]" aria-hidden="true" />
                 <span>{t.banter.awardsCount(superlatives.length)}</span>
+              </button>
+            )}
+
+            {onOpenReelBuilder && chronological.length > 0 && (
+              <button
+                type="button"
+                onClick={onOpenReelBuilder}
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#141416] ring-1 ring-black/[0.08] hover:bg-[#F2F2F7] active:scale-[0.98]"
+              >
+                <Camera className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
+                <span>{t.reels.openBuilderTrigger}</span>
               </button>
             )}
           </div>

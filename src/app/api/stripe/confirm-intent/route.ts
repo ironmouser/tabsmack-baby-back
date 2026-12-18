@@ -72,6 +72,27 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const [existingReceipt] = await db
+    .select({
+      tier: receipts.tier,
+      selectedPersona: receipts.selectedPersona,
+      locale: receipts.locale,
+      smackLevel: receipts.smackLevel,
+      explicitMode: receipts.explicitMode,
+    })
+    .from(receipts)
+    .where(eq(receipts.id, receiptId))
+    .limit(1);
+
+  const settingsChanged =
+    !existingReceipt ||
+    existingReceipt.tier === "free" ||
+    existingReceipt.selectedPersona !== personaId ||
+    (metaLocale !== undefined && existingReceipt.locale !== metaLocale) ||
+    (metaSmackLevel !== undefined &&
+      existingReceipt.smackLevel !== metaSmackLevel) ||
+    existingReceipt.explicitMode !== explicitMode;
+
   await db
     .update(receipts)
     .set({
@@ -83,8 +104,9 @@ export async function POST(req: NextRequest) {
       upgradedByDinerId,
       explicitMode,
       ...(metaSmackLevel !== undefined ? { smackLevel: metaSmackLevel } : {}),
-      roastScript: null,
+      ...(settingsChanged ? { roastScript: null } : {}),
       roastAudioUrl: null,
+      roastAlignmentJson: null,
     })
     .where(eq(receipts.id, receiptId));
 

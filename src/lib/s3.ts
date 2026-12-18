@@ -4,6 +4,9 @@ import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
+  GetBucketLifecycleConfigurationCommand,
+  PutBucketLifecycleConfigurationCommand,
+  type LifecycleRule,
 } from "@aws-sdk/client-s3";
 
 let cachedS3Client: S3Client | undefined;
@@ -191,4 +194,167 @@ export async function getAudioObject(
     }
     throw err;
   }
+}
+
+let lifecycleConfigured = false;
+
+/**
+ * Best-effort idempotent setup of the 72-hour (3-day) S3 Lifecycle Rule on the `reels/` prefix.
+ * Preserves any existing lifecycle rules on the bucket.
+ */
+export async function ensureReelsLifecycleRule(): Promise<void> {
+  if (lifecycleConfigured || !isS3Configured()) {
+    return;
+  }
+  lifecycleConfigured = true;
+
+  const bucket = getS3Bucket()!;
+  const client = getS3Client();
+  const ruleId = "tabsmack-expire-reels-72h";
+
+  try {
+    let existingRules: LifecycleRule[] = [];
+    try {
+      const current = await client.send(
+        new GetBucketLifecycleConfigurationCommand({ Bucket: bucket })
+      );
+      existingRules = current.Rules ?? [];
+    } catch (err: unknown) {
+      const name = (err as { name?: string })?.name;
+      if (name !== "NoSuchLifecycleConfiguration") {
+        throw err;
+      }
+    }
+
+    if (existingRules.some((r) => r.ID === ruleId && r.Status === "Enabled")) {
+      return;
+    }
+
+    const filtered = existingRules.filter((r) => r.ID !== ruleId);
+    const nextRule: LifecycleRule = {
+      ID: ruleId,
+      Status: "Enabled",
+      Filter: { Prefix: "reels/" },
+      Expiration: { Days: 3 },
+    };
+
+    await client.send(
+      new PutBucketLifecycleConfigurationCommand({
+        Bucket: bucket,
+        LifecycleConfiguration: {
+          Rules: [...filtered, nextRule],
+        },
+      })
+    );
+  } catch (err) {
+    console.warn(
+      "[s3] Could not auto-configure reels/ 72h lifecycle rule (configure on bucket if IAM lacks s3:PutLifecycleConfiguration):",
+      err
+    );
+  }
+}
+
+/**
+ * Uploads a cached ElevenLabs audio segment buffer to a custom S3 key (e.g. `reels-audio/<slug>/<hash>.mp3`).
+ */
+export async function uploadAudioBufferByKey(params: {
+  key: string;
+  buffer: Buffer;
+}): Promise<void> {
+  if (!isS3Configured()) {
+    throw new Error("S3 storage is not configured for audio upload");
+  }
+
+  const bucket = getS3Bucket()!;
+  await getS3Client().send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: params.key,
+      Body: params.buffer,
+      ContentType: "audio/mpeg",
+      CacheControl: "private, max-age=259200",
+    })
+  );
+}
+
+/**
+ * Downloads a raw Buffer from S3 by object key, or returns null if missing.
+ */
+export async function getObjectBuffer(key: string): Promise<Buffer | null> {
+  if (!isS3Configured()) {
+    return null;
+  }
+
+  const bucket = getS3Bucket()!;
+  try {
+    const response = await getS3Client().send(
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+      })
+    );
+    if (!response.Body) {
+      return null;
+    }
+    const bytes = await response.Body.transformToByteArray();
+    return Buffer.from(bytes);
+  } catch (err: unknown) {
+    const name = (err as { name?: string })?.name;
+    if (name === "NoSuchKey" || name === "NotFound") {
+      return null;
+    }
+    throw err;
+  }
+}
+
+/**
+ * Uploads a rendered 9:16 RoastReel MP4 to `reels/<slug>.mp4` in S3
+ * and returns the same-origin CORS-enabled proxy URL `/api/receipts/<slug>/reel?v=<cacheTag>`.
+ */
+export async function uploadRoastReelVideo(params: {
+  buffer: Buffer;
+  slug: string;
+  cacheTag: string;
+}): Promise<string> {
+  if (!isS3Configured()) {
+    throw new Error("S3 storage is not configured for RoastReel upload");
+  }
+
+  void ensureReelsLifecycleRule();
+
+  const bucket = getS3Bucket()!;
+  const key = `reels/${params.slug}.mp4`;
+
+  await getS3Client().send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: params.buffer,
+      ContentType: "video/mp4",
+      CacheControl: "public, max-age=259200",
+    })
+  );
+
+  return `/api/receipts/${params.slug}/reel?v=${encodeURIComponent(params.cacheTag)}`;
+}
+
+/**
+ * Streams an MP4 object from S3 (`reels/<slug>.mp4`) with HTTP Range support.
+ */
+export async function getVideoObject(
+  key: string,
+  rangeHeader?: string | null
+): Promise<{
+  body: ReadableStream<Uint8Array>;
+  contentType: string;
+  contentLength?: number;
+  contentRange?: string;
+  status: 200 | 206;
+} | null> {
+  const obj = await getAudioObject(key, rangeHeader);
+  if (!obj) return null;
+  return {
+    ...obj,
+    contentType: "video/mp4",
+  };
 }

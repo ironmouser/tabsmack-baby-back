@@ -11,6 +11,7 @@ export type TableEventType =
   | "banter_reacted"
   | "table_upgraded"
   | "roast_ready"
+  | "reel_ready"
   | "settings_updated";
 
 export interface TableSseEvent {

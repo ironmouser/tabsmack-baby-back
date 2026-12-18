@@ -165,7 +165,11 @@ export async function PATCH(
         locale: nextLocale,
         groupId: nextGroupId,
         ...(roastNeedsRegen && receipt.tier !== "free"
-          ? { roastScript: null, roastAudioUrl: null }
+          ? {
+              roastScript: null,
+              roastAudioUrl: null,
+              roastAlignmentJson: null,
+            }
           : {}),
       })
       .where(eq(receipts.id, receipt.id));

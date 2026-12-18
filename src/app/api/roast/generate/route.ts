@@ -10,6 +10,7 @@ import {
   receipts,
 } from "@/db/schema";
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
+import { synthesizeElevenLabsWithTimestamps } from "@/lib/elevenlabs";
 import { normalizeLocale } from "@/lib/i18n";
 import { getPersonaServerById } from "@/lib/personas-server";
 import {
@@ -210,38 +211,22 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const ttsRes = await fetch(
-        `https://api.elevenlabs.io/v1/text-to-speech/${persona.elevenLabsVoiceId}?output_format=mp3_44100_128`,
-        {
-          method: "POST",
-          headers: {
-            "xi-api-key": elevenLabsKey,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            text: script,
-            model_id: "eleven_turbo_v2_5",
-            language_code: roastLocale,
-            voice_settings:
-              getElevenLabsVoiceSettings(
-                receipt.smackLevel,
-                Boolean(receipt.explicitMode)
-              ) ?? persona.voiceSettings,
-          }),
-        }
-      );
-
-      if (!ttsRes.ok) {
-        const errText = await ttsRes.text();
-        throw new Error(`ElevenLabs failed (${ttsRes.status}): ${errText}`);
-      }
-
-      const audioBuffer = Buffer.from(await ttsRes.arrayBuffer());
+      const { buffer: audioBuffer, alignment } =
+        await synthesizeElevenLabsWithTimestamps({
+          voiceId: persona.elevenLabsVoiceId,
+          text: script,
+          locale: roastLocale,
+          voiceSettings:
+            getElevenLabsVoiceSettings(
+              receipt.smackLevel,
+              Boolean(receipt.explicitMode)
+            ) ?? persona.voiceSettings,
+        });
       roastAudioUrl = await uploadRoastAudio({ buffer: audioBuffer, slug });
 
       await db
         .update(receipts)
-        .set({ roastAudioUrl })
+        .set({ roastAudioUrl, roastAlignmentJson: alignment })
         .where(eq(receipts.id, receipt.id));
     }
 
