@@ -59,7 +59,7 @@ export function AppHeader({
       className={`sticky top-0 z-30 w-full transition-colors ${
         transparent
           ? "bg-transparent"
-          : "bg-[#FAF9F6]/90 dark:bg-[#231313] backdrop-blur-md border-b border-black/[0.05] dark:border-white/[0.06]"
+          : "bg-[#FAF9F6] dark:bg-[#231313] border-b border-black/[0.05] dark:border-white/[0.06]"
       }`}
     >
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)]">

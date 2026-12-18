@@ -632,7 +632,7 @@ export function BanterTheater({
             aria-expanded={isExpanded}
             aria-controls={banterBodyId}
             onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#160f0f] px-4 py-3.5 text-left border border-[#F04E23]/20 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[linear-gradient(145deg,#18181f,#121216)] px-4 py-3.5 text-left border border-[#F04E23]/20 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span
@@ -679,11 +679,11 @@ export function BanterTheater({
         >
           <div className="overflow-hidden">
             <div className="flex flex-col gap-3.5 pt-0.5">
-              {/* 1. Dark Media Audio Player Card (Reels-Inspired) */}
+              {/* 1. Audio Player Section (Transparent Child) */}
               {tier === "audio_upgrade" && (
                 <div
                   id="table-roast-audio-section"
-                  className="elev-dark-media rounded-[20px] p-4 text-white"
+                  className="bg-transparent px-4 py-3 text-[#18181B] dark:text-[#E4DFDB]"
                 >
                   {roastAudioUrl ? (
                     <div className="flex flex-col gap-3">
@@ -856,12 +856,12 @@ export function BanterTheater({
 
               {/* Utility Pills when not Audio Upgrade (Free / Text Upgrade) */}
               {tier !== "audio_upgrade" && (
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1.5 px-4 pt-1">
                   {tier === "free" && (
                     <button
                       type="button"
                       onClick={onOpenUpgrade}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#18181B] px-3.5 text-[12px] font-semibold text-white active:scale-[0.98] transition-transform"
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#18181B] dark:bg-white/[0.1] px-3.5 text-[12px] font-semibold text-white dark:text-[#E4DFDB] active:scale-[0.98] transition-transform"
                     >
                       <Flame
                         className="h-3.5 w-3.5 text-[#F04E23]"
@@ -877,10 +877,10 @@ export function BanterTheater({
                         setSuperlativesOpen(true);
                         openChatDrawer(false);
                       }}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#18181B] border border-[#EBE8E2] active:scale-[0.98] transition-transform"
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-transparent px-3 text-[12px] font-medium text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] active:scale-[0.98] transition-transform"
                     >
                       <Trophy
-                        className="h-3.5 w-3.5 text-[#71717A]"
+                        className="h-3.5 w-3.5 text-[#71717A] dark:text-[#E4DFDB]/65"
                         aria-hidden="true"
                       />
                       <span>{t.banter.awardsCount(superlatives.length)}</span>
@@ -890,7 +890,7 @@ export function BanterTheater({
                     <button
                       type="button"
                       onClick={onOpenReelBuilder}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-medium text-[#18181B] border border-[#EBE8E2] active:scale-[0.98] transition-transform"
+                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-transparent px-3 text-[12px] font-medium text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] active:scale-[0.98] transition-transform"
                     >
                       <Camera
                         className="h-3.5 w-3.5 text-[#F04E23]"
@@ -902,13 +902,13 @@ export function BanterTheater({
                 </div>
               )}
 
-              {/* 2. Full-Width Facebook-Style Comment Feed */}
-              <div className="flex flex-col gap-3.5 bg-white dark:bg-[#160f0f] px-4 py-4">
+              {/* 2. Full-Width Facebook-Style Comment Feed (No Background) */}
+              <div className="flex flex-col gap-3.5 bg-transparent px-4 py-3">
                 {chronological.length > 2 && (
                   <button
                     type="button"
                     onClick={() => openChatDrawer(false)}
-                    className="self-start pl-10 text-left text-[12px] font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-white"
+                    className="self-start pl-10 text-left text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60 hover:text-[#18181B] dark:hover:text-[#E4DFDB]"
                   >
                     {t.banter.viewEarlier(chronological.length - 2)}
                   </button>
@@ -924,18 +924,18 @@ export function BanterTheater({
                     <button
                       type="button"
                       onClick={() => openChatDrawer(true)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-white dark:bg-[#18181F] px-4 text-[13px] font-semibold text-[#18181B] dark:text-white border border-[#EBE8E2] dark:border-white/[0.1] hover:bg-[#FAF9F6] dark:hover:bg-white/[0.06] active:scale-[0.98] transition-transform"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition-transform"
                     >
-                      <MessageCircle className="h-4 w-4 text-[#18181B] dark:text-white" aria-hidden="true" />
+                      <MessageCircle className="h-4 w-4 text-[#18181B] dark:text-[#E4DFDB]" aria-hidden="true" />
                       <span>{t.banter.clapBackAt(personaName)}</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => openChatDrawer(false)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-white dark:bg-[#18181F] px-4 text-[13px] font-semibold text-[#18181B] dark:text-white border border-[#EBE8E2] dark:border-white/[0.1] hover:bg-[#FAF9F6] dark:hover:bg-white/[0.06] active:scale-[0.98] transition-transform"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition-transform"
                     >
-                      <SmilePlus className="h-4 w-4 text-[#71717A] dark:text-[#A1A1AA]" aria-hidden="true" />
+                      <SmilePlus className="h-4 w-4 text-[#71717A] dark:text-[#E4DFDB]/65" aria-hidden="true" />
                       <span>{t.banter.reactBtn}</span>
                     </button>
                   )}
