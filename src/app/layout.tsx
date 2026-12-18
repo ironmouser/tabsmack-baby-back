@@ -53,7 +53,11 @@ export default async function RootLayout({
   const initialLocale = await resolveServerLocale();
 
   return (
-    <html lang={initialLocale} className={`${inter.variable} dark`} suppressHydrationWarning>
+    <html
+      lang={initialLocale}
+      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#231313]`}
+      suppressHydrationWarning
+    >
       <head>
         <meta
           name="impact-site-verification"

@@ -426,7 +426,7 @@ export const UI_COPY = {
       generateVoice: "Generate Voice Roast",
       viewEarlier: (n: number) =>
         `View ${n} earlier ${n === 1 ? "message" : "messages"}…`,
-      spiceUpBtn: "Spice Up Tab",
+      spiceUpBtn: "Upgrade Roast",
       awardsCount: (n: number) => `${n} Awards`,
       clapBackBtn: "Clap Back",
       reactBtn: "React",
@@ -1053,7 +1053,7 @@ export const UI_COPY = {
       generateVoice: "Generar Roast de Voz",
       viewEarlier: (n: number) =>
         `Ver ${n} ${n === 1 ? "mensaje anterior" : "mensajes anteriores"}…`,
-      spiceUpBtn: "Meter Picante",
+      spiceUpBtn: "Mejorar Roast",
       awardsCount: (n: number) => `${n} Premios`,
       clapBackBtn: "Responder",
       reactBtn: "Reaccionar",

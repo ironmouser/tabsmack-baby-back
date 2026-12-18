@@ -61,12 +61,12 @@ export function SettingsMenuDrawer({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="bg-white/95 dark:bg-[#14141A]/95 backdrop-blur-md">
+      <DrawerContent className="bg-white/95 dark:bg-[#160f0f] backdrop-blur-md">
         <DrawerHeader className="shrink-0 text-left">
-          <DrawerTitle className="text-[18px] font-extrabold tracking-[-0.02em] text-[#18181B] dark:text-white">
+          <DrawerTitle className="text-[18px] font-extrabold tracking-[-0.02em] text-[#18181B] dark:text-[#E4DFDB]">
             {userName ? `${userName} · ${t.settings.title}` : t.settings.title}
           </DrawerTitle>
-          <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#A1A1AA]">
+          <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#E4DFDB]/60">
             {t.settings.subtitle}
           </DrawerDescription>
         </DrawerHeader>

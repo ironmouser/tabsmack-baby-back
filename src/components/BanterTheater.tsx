@@ -381,7 +381,7 @@ export function BanterTheater({
           transition={{ type: "spring", stiffness: 420, damping: 30 }}
           className="flex flex-col items-end gap-1"
         >
-          <div className="flex items-center gap-1 pr-1 text-[12px] font-medium text-[#71717A]">
+          <div className="flex items-center gap-1 pr-1 text-[11.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/55">
             <span>{t.banter.youLabel}</span>
             {relTime && (
               <>
@@ -395,12 +395,12 @@ export function BanterTheater({
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
-              className="max-w-[85%] rounded-2xl bg-[#18181B] px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-white wrap-break-word [text-wrap:pretty] active:opacity-90"
+              className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-left text-[14px] leading-[1.4] text-white dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty] active:opacity-90"
             >
               {event.content}
             </button>
           ) : (
-            <div className="max-w-[85%] rounded-2xl bg-[#18181B] px-3.5 py-2.5 text-[14px] leading-[1.45] text-white wrap-break-word [text-wrap:pretty]">
+            <div className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-[14px] leading-[1.4] text-white dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty]">
               {event.content}
             </div>
           )}
@@ -486,18 +486,18 @@ export function BanterTheater({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", stiffness: 420, damping: 30 }}
         className={`flex items-start gap-2.5 ${
-          replyToAuthor ? "ml-3 border-l-2 border-[#EBE8E2] pl-3" : ""
+          replyToAuthor ? "ml-4 border-l-2 border-[#EBE8E2] dark:border-white/[0.1] pl-3" : ""
         }`}
       >
         {isHuman ? (
           <span
             aria-hidden="true"
-            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFECE6] text-[12px] font-bold uppercase text-[#18181B]"
+            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFECE6] dark:bg-white/[0.1] text-[12px] font-bold uppercase text-[#18181B] dark:text-[#E4DFDB]"
           >
             {event.authorName.slice(0, 1)}
           </span>
         ) : (
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white border border-[#EBE8E2]">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white dark:bg-[#231313] border border-[#EBE8E2] dark:border-white/[0.1]">
             <Image
               src="/logos/icon-full-color.png"
               alt=""
@@ -508,81 +508,80 @@ export function BanterTheater({
           </span>
         )}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           {replyToAuthor && (
-            <div className="flex items-center gap-1 text-[11px] font-medium text-[#71717A]">
+            <div className="flex items-center gap-1 text-[11px] font-medium text-[#71717A] dark:text-[#E4DFDB]/55">
               <CornerDownRight className="h-3 w-3 shrink-0" aria-hidden="true" />
               <span>{t.banter.replyingTo(replyTargetLabel)}</span>
             </div>
           )}
 
-          <div className="flex flex-wrap items-baseline gap-1.5 text-[12px]">
-            <span className="font-bold text-[#18181B]">{event.authorName}</span>
-            {subtitleParts.length > 0 && (
-              <span className="text-[#71717A]">
-                · {subtitleParts.join(" · ")}
-              </span>
-            )}
-          </div>
-
           {mode === "preview" ? (
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
-              className="block w-full rounded-2xl bg-[#F5F3EF] px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] wrap-break-word [text-wrap:pretty] active:bg-[#EFECE6] transition-colors"
+              className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-left text-[14px] leading-[1.4] text-[#18181B] dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
             >
-              {event.content}
+              <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#E4DFDB]">
+                {event.authorName}
+              </span>
+              <span className="mt-0.5 block">{event.content}</span>
             </button>
           ) : (
-            <div className="rounded-2xl bg-[#F5F3EF] px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] wrap-break-word [text-wrap:pretty]">
-              {event.content}
+            <div className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-[14px] leading-[1.4] text-[#18181B] dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty]">
+              <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#E4DFDB]">
+                {event.authorName}
+              </span>
+              <span className="mt-0.5 block">{event.content}</span>
             </div>
           )}
 
-          {(reactions.length > 0 || mode === "full") && (
-            <div className="mt-0.5 flex flex-wrap items-center gap-1">
-              {reactions.map((r) => {
-                const mine =
-                  activeDiner && r.dinerIds.includes(activeDiner.id);
-                return (
-                  <button
-                    key={r.emoji}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleToggleReaction(
-                        event,
-                        r.emoji as ReactionEmoji
-                      );
-                    }}
-                    className={`inline-flex min-h-[26px] items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold tabular-nums transition-transform active:scale-95 ${
-                      mine
-                        ? "bg-[#111111] text-white"
-                        : "bg-[#F5F3EF] text-[#18181B]"
-                    }`}
-                  >
-                    <span>{r.emoji}</span>
-                    <span>{r.count}</span>
-                  </button>
-                );
-              })}
-
-              {mode === "full" && (
+          <div className="flex flex-wrap items-center gap-2.5 pl-1.5 text-[11.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/55">
+            {relTime && <span>{relTime}</span>}
+            {subtitleParts.length > 0 && !relTime && (
+              <span>{subtitleParts[0]}</span>
+            )}
+            {reactions.map((r) => {
+              const mine =
+                activeDiner && r.dinerIds.includes(activeDiner.id);
+              return (
                 <button
+                  key={r.emoji}
                   type="button"
-                  aria-label={t.banter.reactBtn}
-                  onClick={() =>
-                    setOpenPickerEventId((prev) =>
-                      prev === event.id ? null : event.id
-                    )
-                  }
-                  className="inline-flex min-h-[26px] min-w-[26px] items-center justify-center rounded-full bg-[#F5F3EF] text-[#71717A] hover:text-[#18181B] active:scale-95"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleToggleReaction(
+                      event,
+                      r.emoji as ReactionEmoji
+                    );
+                  }}
+                  className={`inline-flex min-h-[22px] items-center gap-1 rounded-full px-2 text-[11px] font-semibold tabular-nums transition-transform active:scale-95 ${
+                    mine
+                      ? "bg-[#111111] text-white dark:bg-[#E4DFDB] dark:text-[#000000]"
+                      : "bg-[#F0F2F5] dark:bg-white/[0.08] text-[#18181B] dark:text-[#E4DFDB]"
+                  }`}
                 >
-                  <SmilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{r.emoji}</span>
+                  <span>{r.count}</span>
                 </button>
-              )}
-            </div>
-          )}
+              );
+            })}
+
+            {mode === "full" && (
+              <button
+                type="button"
+                aria-label={t.banter.reactBtn}
+                onClick={() =>
+                  setOpenPickerEventId((prev) =>
+                    prev === event.id ? null : event.id
+                  )
+                }
+                className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#71717A] dark:text-[#E4DFDB]/65 hover:text-[#18181B] dark:hover:text-[#E4DFDB] active:scale-95"
+              >
+                <SmilePlus className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
 
           {pickerOpen && (
             <div className="mt-1 inline-flex self-start items-center gap-0.5 rounded-full bg-white px-1.5 py-1 shadow-md border border-[#EBE8E2]">
@@ -624,52 +623,54 @@ export function BanterTheater({
     <>
       <section
         id="table-chat-section"
-        className="flex flex-col gap-3 px-[10px]"
+        className="flex flex-col gap-3"
       >
-        {/* Collapsible Table Banter Card (Collapsed by Default) */}
-        <button
-          type="button"
-          aria-expanded={isExpanded}
-          aria-controls={banterBodyId}
-          onClick={() => setIsExpanded((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#160f0f] px-4 py-3.5 text-left border border-[#F04E23]/20 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
-        >
-          <span className="flex min-w-0 items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white"
-            >
-              <Play className="ml-0.5 h-4 w-4 fill-current" />
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-[#18181B] dark:text-[#E4DFDB]">
-                {t.banter.tableBanterTitle}
+        {/* Collapsible Table Banter Card (Collapsed by Default, 10px side inset) */}
+        <div className="px-[10px]">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            aria-controls={banterBodyId}
+            onClick={() => setIsExpanded((v) => !v)}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#160f0f] px-4 py-3.5 text-left border border-[#F04E23]/20 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
+          >
+            <span className="flex min-w-0 items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white"
+              >
+                <Play className="ml-0.5 h-4 w-4 fill-current" />
               </span>
-              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
-                <span>{t.settings.liveAudioRoast}</span>
-                {roastCount > 0 && (
-                  <span>
-                    · 🔥 {unreadCount > 0 ? unreadCount : roastCount}
-                  </span>
-                )}
+              <span className="min-w-0">
+                <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-[#18181B] dark:text-[#E4DFDB]">
+                  {t.banter.tableBanterTitle}
+                </span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+                  <span>{t.settings.liveAudioRoast}</span>
+                  {roastCount > 0 && (
+                    <span>
+                      · 🔥 {unreadCount > 0 ? unreadCount : roastCount}
+                    </span>
+                  )}
+                </span>
               </span>
             </span>
-          </span>
 
-          <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
-            <span>
-              {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
+            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+              <span>
+                {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
+              </span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                  isExpanded ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
             </span>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                isExpanded ? "rotate-180" : ""
-              }`}
-              aria-hidden="true"
-            />
-          </span>
-        </button>
+          </button>
+        </div>
 
-        {/* Smooth CSS Grid-Rows Collapsible Body */}
+        {/* Smooth CSS Grid-Rows Collapsible Body (Full Width) */}
         <div
           id={banterBodyId}
           className={`grid transition-[grid-template-rows] duration-300 ease-out ${
@@ -901,8 +902,8 @@ export function BanterTheater({
                 </div>
               )}
 
-              {/* 2. Threads-Style Roast Feed */}
-              <div className="flex flex-col gap-3 bg-white dark:bg-[#160f0f] p-4">
+              {/* 2. Full-Width Facebook-Style Comment Feed */}
+              <div className="flex flex-col gap-3.5 bg-white dark:bg-[#160f0f] px-4 py-4">
                 {chronological.length > 2 && (
                   <button
                     type="button"
@@ -947,21 +948,21 @@ export function BanterTheater({
 
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DrawerContent
-          className="h-[85dvh] max-h-[88dvh] bg-[#FAF9F6] text-[#18181B] border-[#EBE8E2]"
-          handleClassName="bg-[#D4D1CA]"
+          className="h-[85dvh] max-h-[88dvh] bg-[#FAF9F6] dark:bg-[#000000] text-[#18181B] dark:text-[#E4DFDB] border-[#EBE8E2] dark:border-white/[0.06]"
+          handleClassName="bg-[#D4D1CA] dark:bg-white/20"
         >
-          <DrawerHeader className="shrink-0 border-b border-[#F0EDE8] bg-white pb-3 text-center">
+          <DrawerHeader className="shrink-0 border-b border-[#F0EDE8] dark:border-white/[0.06] bg-white dark:bg-[#160f0f] pb-3 text-center">
             <div className="flex items-center justify-center gap-2">
-              <DrawerTitle className="text-[16px] font-bold text-[#18181B] [text-wrap:balance]">
+              <DrawerTitle className="text-[16px] font-bold text-[#18181B] dark:text-[#E4DFDB] [text-wrap:balance]">
                 {t.banter.drawerTitle}
               </DrawerTitle>
               {tier !== "free" && explicitMode && (
-                <span className="inline-flex min-h-[24px] items-center gap-1 rounded-full bg-[#18181B] px-2 text-[10.5px] font-extrabold tracking-wider text-white">
+                <span className="inline-flex min-h-[24px] items-center gap-1 rounded-full bg-[#18181B] dark:bg-[#F04E23] px-2 text-[10.5px] font-extrabold tracking-wider text-white">
                   {t.explicitMode.badgeShort}
                 </span>
               )}
             </div>
-            <DrawerDescription className="text-[12px] text-[#71717A]">
+            <DrawerDescription className="text-[12px] text-[#71717A] dark:text-[#E4DFDB]/60">
               {t.banter.messagesCount(chronological.length)}
               {upgradedByName ? ` · ${t.banter.upgradedBy(upgradedByName)}` : ""}
             </DrawerDescription>
@@ -971,9 +972,9 @@ export function BanterTheater({
                 <button
                   type="button"
                   onClick={() => setSuperlativesOpen((v) => !v)}
-                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#FAF9F6] px-3 text-[12px] font-medium text-[#18181B] border border-[#EBE8E2] active:scale-[0.98]"
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#FAF9F6] dark:bg-white/[0.08] px-3 text-[12px] font-medium text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.1] active:scale-[0.98]"
                 >
-                  <Trophy className="h-3.5 w-3.5 text-[#71717A]" aria-hidden="true" />
+                  <Trophy className="h-3.5 w-3.5 text-[#71717A] dark:text-[#E4DFDB]/70" aria-hidden="true" />
                   <span>
                     {superlativesOpen
                       ? t.banter.hideSuperlatives
@@ -986,17 +987,17 @@ export function BanterTheater({
                     {superlatives.map((award, idx) => (
                       <div
                         key={`${award.dinerName}-${idx}`}
-                        className="flex items-start gap-2 rounded-2xl bg-[#FAF9F6] px-3 py-2 text-[12px] border border-[#EBE8E2]"
+                        className="flex items-start gap-2 rounded-2xl bg-[#FAF9F6] dark:bg-white/[0.05] px-3 py-2 text-[12px] border border-[#EBE8E2] dark:border-white/[0.08]"
                       >
                         <Trophy
                           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F04E23]"
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#18181B]">
+                          <p className="font-semibold text-[#18181B] dark:text-[#E4DFDB]">
                             {award.awardTitle}: {award.dinerName}
                           </p>
-                          <p className="text-[#71717A]">{award.reason}</p>
+                          <p className="text-[#71717A] dark:text-[#E4DFDB]/60">{award.reason}</p>
                         </div>
                       </div>
                     ))}
@@ -1008,7 +1009,7 @@ export function BanterTheater({
 
           <div
             data-vaul-no-drag=""
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white px-4 py-4"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-[#160f0f] px-4 py-4"
           >
             <div className="flex flex-col gap-4">
               {threadedItems.map((item) => renderThreadsRow(item, "full"))}
@@ -1027,7 +1028,7 @@ export function BanterTheater({
 
           <div
             data-vaul-no-drag=""
-            className="shrink-0 border-t border-[#F0EDE8] bg-[#FAF9F6] px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
+            className="shrink-0 border-t border-[#F0EDE8] dark:border-white/[0.06] bg-[#FAF9F6] dark:bg-[#000000] px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
           >
             {!activeDiner ? (
               <button
