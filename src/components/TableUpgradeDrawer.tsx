@@ -127,7 +127,7 @@ function StripeCheckoutForm({
   return (
     <div className="flex flex-col gap-3">
       {/* Promo Code Input */}
-      <div className="rounded-xl bg-[#F7F6F2] p-2.5 ring-1 ring-black/[0.06]">
+      <div className="rounded-xl bg-[#FAF9F6] p-2.5 ring-1 ring-black/[0.06]">
         {appliedPromoCode ? (
           <div className="flex items-center justify-between gap-2">
             <span className="text-[12px] font-bold text-[#16A34A]">
@@ -140,7 +140,7 @@ function StripeCheckoutForm({
               type="button"
               disabled={applyingPromo || submitting}
               onClick={onRemovePromo}
-              className="text-[12px] font-semibold text-[#6B6860] hover:text-[#141416] disabled:opacity-50"
+              className="text-[12px] font-semibold text-[#71717A] hover:text-[#18181B] disabled:opacity-50"
             >
               {t.upgrade.promoRemove}
             </button>
@@ -159,20 +159,20 @@ function StripeCheckoutForm({
               }}
               placeholder={t.upgrade.promoPlaceholder}
               disabled={applyingPromo || submitting}
-              className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-white px-3 text-base text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none sm:text-[13px]"
+              className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-white px-3 text-base text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-[13px]"
             />
             <button
               type="button"
               disabled={applyingPromo || submitting || !promoInput.trim()}
               onClick={onApplyPromo}
-              className="min-h-[38px] shrink-0 rounded-lg bg-[#141416] px-3.5 text-[12px] font-bold text-white disabled:opacity-50 active:scale-[0.98]"
+              className="min-h-[38px] shrink-0 rounded-lg bg-[#18181B] px-3.5 text-[12px] font-bold text-white disabled:opacity-50 active:scale-[0.98]"
             >
               {applyingPromo ? t.upgrade.promoApplying : t.upgrade.promoApply}
             </button>
           </div>
         )}
         {promoError && (
-          <p className="mt-1.5 text-[11.5px] font-medium text-[#FF4D2E]">
+          <p className="mt-1.5 text-[11.5px] font-medium text-[#F04E23]">
             {promoError}
           </p>
         )}
@@ -186,7 +186,7 @@ function StripeCheckoutForm({
 
       <div className="flex items-center gap-2">
         <div className="h-px flex-1 bg-black/[0.08]" />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#9C988F]">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
           {t.upgrade.orPayCard}
         </span>
         <div className="h-px flex-1 bg-black/[0.08]" />
@@ -195,7 +195,7 @@ function StripeCheckoutForm({
       <PaymentElement />
 
       {errorMsg && (
-        <p className="rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-[12px] font-medium text-[#FF4D2E]">
+        <p className="rounded-xl bg-[#F04E23]/10 px-3 py-2 text-[12px] font-medium text-[#F04E23]">
           {errorMsg}
         </p>
       )}
@@ -205,7 +205,7 @@ function StripeCheckoutForm({
           type="button"
           disabled={submitting}
           onClick={onBack}
-          className="min-h-[46px] rounded-xl bg-[#F7F6F2] px-4 text-[13px] font-semibold text-[#6B6860] ring-1 ring-black/[0.08]"
+          className="min-h-[46px] rounded-xl bg-[#FAF9F6] px-4 text-[13px] font-semibold text-[#71717A] ring-1 ring-black/[0.08]"
         >
           {t.common.back}
         </button>
@@ -213,7 +213,7 @@ function StripeCheckoutForm({
           type="button"
           disabled={submitting || !stripe || !elements}
           onClick={() => void confirmStripePayment()}
-          className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
+          className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#F04E23] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           <span>
@@ -510,14 +510,14 @@ export function TableUpgradeDrawer({
     >
       <DrawerContent className="max-h-[90dvh]">
         <DrawerHeader className="shrink-0">
-          <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
+          <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F04E23]">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
             {t.upgrade.eyebrow}
           </span>
-          <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#141416]">
+          <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#18181B]">
             {t.upgrade.title}
           </DrawerTitle>
-          <DrawerDescription className="text-[13px] text-[#6B6860]">
+          <DrawerDescription className="text-[13px] text-[#71717A]">
             {t.upgrade.desc}
           </DrawerDescription>
         </DrawerHeader>
@@ -564,8 +564,8 @@ export function TableUpgradeDrawer({
                   onClick={() => setSelectedTier("text_upgrade")}
                   className={`flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] disabled:opacity-50 ${
                     selectedTier === "text_upgrade"
-                      ? "bg-[#141416] text-white ring-2 ring-[#141416]"
-                      : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.08]"
+                      ? "bg-[#18181B] text-white ring-2 ring-[#18181B]"
+                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08]"
                   }`}
                 >
                   <div>
@@ -593,11 +593,11 @@ export function TableUpgradeDrawer({
                   onClick={() => setSelectedTier("audio_upgrade")}
                   className={`relative flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] ${
                     selectedTier === "audio_upgrade"
-                      ? "bg-[#141416] text-white ring-2 ring-[#FF4D2E]"
-                      : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.08]"
+                      ? "bg-[#18181B] text-white ring-2 ring-[#F04E23]"
+                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08]"
                   }`}
                 >
-                  <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#FF4D2E] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                  <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#F04E23] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
                     {audioPricing.isPayTheDifference
                       ? t.upgrade.payTheDifferenceBadge
                       : t.upgrade.bestForTable}
@@ -620,11 +620,11 @@ export function TableUpgradeDrawer({
                   </div>
                   <ul className="mt-2.5 space-y-1 text-[11px] leading-snug opacity-85">
                     <li className="flex items-center gap-1">
-                      <Check className="h-3 w-3 shrink-0 text-[#FF4D2E]" />
+                      <Check className="h-3 w-3 shrink-0 text-[#F04E23]" />
                       {t.upgrade.voiceMp3Bullet}
                     </li>
                     <li className="flex items-center gap-1">
-                      <Check className="h-3 w-3 shrink-0 text-[#FF4D2E]" />
+                      <Check className="h-3 w-3 shrink-0 text-[#F04E23]" />
                       {t.upgrade.roastReelIncludedBullet}
                     </li>
                   </ul>
@@ -633,8 +633,8 @@ export function TableUpgradeDrawer({
 
               {/* Roast & Voice Language Override (EN | ES) */}
               <div className="surface-recessed flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#6B6860]">
-                  <Globe className="h-3.5 w-3.5 text-[#FF4D2E]" aria-hidden="true" />
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#71717A]">
+                  <Globe className="h-3.5 w-3.5 text-[#F04E23]" aria-hidden="true" />
                   <span>{t.upgrade.roastLanguageLabel}</span>
                 </div>
                 <div
@@ -657,8 +657,8 @@ export function TableUpgradeDrawer({
                         onClick={() => handleChangeRoastLocale(opt.code)}
                         className={`min-h-[30px] rounded-full px-3 text-[12px] font-bold transition-colors active:scale-95 ${
                           active
-                            ? "bg-[#141416] text-white"
-                            : "text-[#6B6860] hover:text-[#141416]"
+                            ? "bg-[#18181B] text-white"
+                            : "text-[#71717A] hover:text-[#18181B]"
                         }`}
                       >
                         {opt.label}
@@ -670,7 +670,7 @@ export function TableUpgradeDrawer({
 
               {/* 5 Personas Selector with Free Voice Previews */}
               <div>
-                <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
                   {t.upgrade.choosePersonaLabel}
                 </span>
                 <div className="mt-2 flex flex-col gap-2">
@@ -682,8 +682,8 @@ export function TableUpgradeDrawer({
                         key={persona.id}
                         className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 transition-all ${
                           isSelected
-                            ? "bg-white ring-2 ring-[#FF4D2E]"
-                            : "bg-[#F7F6F2] ring-1 ring-black/[0.06]"
+                            ? "bg-white ring-2 ring-[#F04E23]"
+                            : "bg-[#FAF9F6] ring-1 ring-black/[0.06]"
                         }`}
                       >
                         <button
@@ -691,10 +691,10 @@ export function TableUpgradeDrawer({
                           onClick={() => setSelectedPersona(persona.id)}
                           className="min-w-0 flex-1 text-left"
                         >
-                          <p className="text-[13px] font-bold text-[#141416]">
+                          <p className="text-[13px] font-bold text-[#18181B]">
                             {persona.name}
                           </p>
-                          <p className="truncate text-[12px] text-[#6B6860]">
+                          <p className="truncate text-[12px] text-[#71717A]">
                             {persona.tagline}
                           </p>
                         </button>
@@ -713,8 +713,8 @@ export function TableUpgradeDrawer({
                           }
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
                             isPlaying
-                              ? "bg-[#FF4D2E] text-white"
-                              : "bg-white text-[#141416] ring-1 ring-black/[0.1]"
+                              ? "bg-[#F04E23] text-white"
+                              : "bg-white text-[#18181B] ring-1 ring-black/[0.1]"
                           }`}
                         >
                           {isPlaying ? (
@@ -731,7 +731,7 @@ export function TableUpgradeDrawer({
 
               {/* Smack Level Slider */}
               <div className="surface-recessed rounded-2xl px-3.5 py-3">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
                   {t.scanner.smackSliderLabel}
                 </span>
 
@@ -746,7 +746,7 @@ export function TableUpgradeDrawer({
                       if (typeof next === "number") setSmackLevel(next);
                     }}
                     aria-label={t.scanner.smackSliderLabel}
-                    className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#FF4D2E] [&_[data-slot=slider-thumb]]:bg-[#FF4D2E] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#FF4D2E]/20"
+                    className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#F04E23] [&_[data-slot=slider-thumb]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#F04E23]/20"
                   />
                 </div>
 
@@ -760,8 +760,8 @@ export function TableUpgradeDrawer({
                         onClick={() => setSmackLevel(item.level)}
                         className={`min-h-[34px] text-center text-[12.5px] transition-colors active:scale-[0.98] ${
                           isSelected
-                            ? "font-bold text-[#FF4D2E]"
-                            : "font-medium text-[#6B6860]"
+                            ? "font-bold text-[#F04E23]"
+                            : "font-medium text-[#71717A]"
                         }`}
                       >
                         {item.label}
@@ -770,7 +770,7 @@ export function TableUpgradeDrawer({
                   })}
                 </div>
 
-                <p className="mt-1 text-center text-[11.5px] leading-snug text-[#6B6860]">
+                <p className="mt-1 text-center text-[11.5px] leading-snug text-[#71717A]">
                   {activeSmack.vibe}
                 </p>
               </div>
@@ -780,17 +780,17 @@ export function TableUpgradeDrawer({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5">
                     <ShieldAlert
-                      className="h-3.5 w-3.5 shrink-0 text-[#FF4D2E]"
+                      className="h-3.5 w-3.5 shrink-0 text-[#F04E23]"
                       aria-hidden="true"
                     />
-                    <span className="text-[12px] font-bold text-[#141416]">
+                    <span className="text-[12px] font-bold text-[#18181B]">
                       {t.explicitMode.toggleLabel}
                     </span>
-                    <span className="rounded-full bg-[#141416] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
+                    <span className="rounded-full bg-[#18181B] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
                       {t.explicitMode.badgeShort}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-[#6B6860]">
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#71717A]">
                     {t.explicitMode.toggleSublabel}
                   </p>
                 </div>
@@ -808,7 +808,7 @@ export function TableUpgradeDrawer({
               </div>
 
               {!stripePromise && (
-                <p className="rounded-xl bg-[#EFECE5] px-3 py-2 text-[12px] text-[#6B6860]">
+                <p className="rounded-xl bg-[#EFECE5] px-3 py-2 text-[12px] text-[#71717A]">
                   Stripe Checkout activates once{" "}
                   <code>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY</code> is added.
                 </p>
@@ -818,7 +818,7 @@ export function TableUpgradeDrawer({
                 type="button"
                 disabled={loadingIntent}
                 onClick={handleStartCheckout}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#F04E23] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
               >
                 {loadingIntent ? (
                   <>

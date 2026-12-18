@@ -430,7 +430,7 @@ export function RoastPopUpToast({
             onPointerCancel={onPointerRelease}
             onMouseEnter={onMouseEnter}
             onMouseLeave={onMouseLeave}
-            className={`pointer-events-auto touch-pan-x select-none bg-[#141416] text-[#F7F6F2] shadow-[0_12px_32px_rgba(20,20,22,0.34)] ring-1 ring-white/15 ${
+            className={`pointer-events-auto touch-pan-x select-none bg-[#18181B] text-[#FAF9F6] shadow-[0_12px_32px_rgba(20,20,22,0.34)] ring-1 ring-white/15 ${
               toast.kind === "coalesced"
                 ? "inline-flex max-w-[calc(100vw-24px)] items-center gap-2 rounded-full py-1.5 pr-1.5 pl-3 sm:max-w-[420px]"
                 : "flex w-full max-w-[calc(100vw-24px)] items-center gap-2.5 rounded-2xl px-3 py-2.5 sm:max-w-[420px]"
@@ -438,15 +438,15 @@ export function RoastPopUpToast({
           >
             {toast.kind === "coalesced" ? (
               <>
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF4D2E]/20 text-[#FF4D2E]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/20 text-[#F04E23]">
                   <Flame className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
                 {explicitMode && (
-                  <span className="shrink-0 rounded-full bg-[#FF4D2E] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
+                  <span className="shrink-0 rounded-full bg-[#F04E23] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
                     {t.explicitMode.badgeShort}
                   </span>
                 )}
-                <span className="truncate text-[13px] font-semibold text-[#F7F6F2]">
+                <span className="truncate text-[13px] font-semibold text-[#FAF9F6]">
                   {t.table.roastPopup.coalescedRoasts(toast.count)}
                 </span>
                 <span className="text-white/40" aria-hidden="true">
@@ -456,7 +456,7 @@ export function RoastPopUpToast({
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={onSeeChat}
-                  className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white active:scale-[0.97] transition-transform"
+                  className="inline-flex min-h-[30px] shrink-0 items-center gap-1 rounded-full bg-[#F04E23] px-2.5 text-[12px] font-bold text-white active:scale-[0.97] transition-transform"
                 >
                   <span>{t.table.roastPopup.seeChat}</span>
                 </button>
@@ -473,15 +473,15 @@ export function RoastPopUpToast({
                 ) : (
                   <span
                     aria-hidden="true"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FF4D2E]/20 text-[#FF4D2E] ring-1 ring-[#FF4D2E]/35"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/20 text-[#F04E23] ring-1 ring-[#F04E23]/35"
                   >
                     <Flame className="h-4 w-4" aria-hidden="true" />
                   </span>
                 )}
 
-                <p className="min-w-0 flex-1 text-[13px] leading-snug font-medium text-[#F7F6F2] line-clamp-3 break-words">
+                <p className="min-w-0 flex-1 text-[13px] leading-snug font-medium text-[#FAF9F6] line-clamp-3 break-words">
                   {explicitMode && toast.event.type !== "clap_back" && (
-                    <span className="mr-1.5 inline-block rounded-full bg-[#FF4D2E] px-1.5 py-0.5 align-middle text-[9.5px] font-extrabold tracking-wider text-white">
+                    <span className="mr-1.5 inline-block rounded-full bg-[#F04E23] px-1.5 py-0.5 align-middle text-[9.5px] font-extrabold tracking-wider text-white">
                       {t.explicitMode.badgeShort}
                     </span>
                   )}
@@ -492,10 +492,10 @@ export function RoastPopUpToast({
                   type="button"
                   onPointerDown={(e) => e.stopPropagation()}
                   onClick={onSeeChat}
-                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[11.5px] font-bold text-[#141416] shadow-xs active:scale-[0.97] transition-transform"
+                  className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full bg-white px-2.5 text-[11.5px] font-bold text-[#18181B] shadow-xs active:scale-[0.97] transition-transform"
                 >
                   <MessageCircle
-                    className="h-3 w-3 text-[#FF4D2E]"
+                    className="h-3 w-3 text-[#F04E23]"
                     aria-hidden="true"
                   />
                   <span>{t.table.roastPopup.seeChat}</span>

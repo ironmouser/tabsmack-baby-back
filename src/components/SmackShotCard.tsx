@@ -60,7 +60,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
           fontFamily:
             'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
         }}
-        className="relative flex flex-col justify-between overflow-hidden bg-[#141416] text-[#F7F6F2] select-none"
+        className="relative flex flex-col justify-between overflow-hidden bg-[#18181B] text-[#FAF9F6] select-none"
       >
         {/* Photo or Stylized Dark Receipt-Paper Stage Backdrop */}
         {photoUrl ? (
@@ -177,8 +177,8 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                 width: 12,
                 height: 12,
                 borderRadius: 999,
-                background: "#FF4D2E",
-                boxShadow: "0 0 14px #FF4D2E",
+                background: "#F04E23",
+                boxShadow: "0 0 14px #F04E23",
               }}
             />
             <span
@@ -187,7 +187,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                 fontWeight: 800,
                 letterSpacing: "0.14em",
                 textTransform: "uppercase",
-                color: "#F7F6F2",
+                color: "#FAF9F6",
               }}
             >
               {stampText}
@@ -206,7 +206,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
               padding: "12px 24px",
               fontSize: 20,
               fontWeight: 700,
-              color: "#F7F6F2",
+              color: "#FAF9F6",
             }}
           >
             {restaurantName}
@@ -239,7 +239,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
               <span
                 style={{
                   borderRadius: 999,
-                  background: "#FF4D2E",
+                  background: "#F04E23",
                   padding: "6px 16px",
                   fontSize: 18,
                   fontWeight: 900,
@@ -285,8 +285,8 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                 alignSelf: "flex-end",
                 width: "90%",
                 borderRadius: 32,
-                background: "#F7F6F2",
-                color: "#141416",
+                background: "#FAF9F6",
+                color: "#18181B",
                 boxShadow: "0 18px 44px rgba(0, 0, 0, 0.45)",
                 padding: "28px 36px",
                 position: "relative",
@@ -307,7 +307,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                     fontWeight: 800,
                     textTransform: "uppercase",
                     letterSpacing: "0.08em",
-                    color: "#FF4D2E",
+                    color: "#F04E23",
                   }}
                 >
                   {clapBackAuthor || "Diner"} • CLAP BACK
@@ -320,7 +320,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                       alignItems: "center",
                       gap: 8,
                       borderRadius: 999,
-                      background: "#141416",
+                      background: "#18181B",
                       color: "#FFFFFF",
                       padding: "6px 18px",
                       fontSize: 22,
@@ -339,7 +339,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                   lineHeight: 1.28,
                   fontWeight: 700,
                   letterSpacing: "-0.01em",
-                  color: "#141416",
+                  color: "#18181B",
                   display: "-webkit-box",
                   WebkitLineClamp: 3,
                   WebkitBoxOrient: "vertical",
@@ -387,7 +387,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                 fontSize: 24,
                 fontWeight: 800,
                 letterSpacing: "0.04em",
-                color: "#FF4D2E",
+                color: "#F04E23",
               }}
             >
               tabsmack.com

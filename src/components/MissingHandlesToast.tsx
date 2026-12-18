@@ -66,14 +66,14 @@ export function MissingHandlesToast({
   }
 
   return (
-    <div className="w-[min(calc(100vw-2rem),26rem)] rounded-2xl bg-[#FFFFFF] p-4 font-sans text-[#141416] shadow-xl ring-1 ring-black/10">
+    <div className="w-[min(calc(100vw-2rem),26rem)] rounded-2xl bg-[#FFFFFF] p-4 font-sans text-[#18181B] shadow-xl ring-1 ring-black/10">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-start gap-2">
           <Wallet
-            className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D2E]"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#F04E23]"
             aria-hidden="true"
           />
-          <p className="text-[13px] font-semibold leading-snug text-[#141416]">
+          <p className="text-[13px] font-semibold leading-snug text-[#18181B]">
             {t.handles.missingPrompt}
           </p>
         </div>
@@ -81,7 +81,7 @@ export function MissingHandlesToast({
           type="button"
           onClick={() => toast.dismiss(toastId)}
           aria-label={t.handles.dismissAria}
-          className="rounded-lg p-1 text-[#9C988F] hover:text-[#141416]"
+          className="rounded-lg p-1 text-[#71717A] hover:text-[#18181B]"
         >
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -95,7 +95,7 @@ export function MissingHandlesToast({
             placeholder="Venmo @username"
             value={venmo}
             onChange={(e) => setVenmo(e.target.value)}
-            className="min-h-[40px] rounded-xl bg-[#F7F6F2] px-3 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+            className="min-h-[40px] rounded-xl bg-[#FAF9F6] px-3 text-[13px] text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
           />
           <input
             type="text"
@@ -103,7 +103,7 @@ export function MissingHandlesToast({
             placeholder="Cash App $tag"
             value={cashapp}
             onChange={(e) => setCashapp(e.target.value)}
-            className="min-h-[40px] rounded-xl bg-[#F7F6F2] px-3 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+            className="min-h-[40px] rounded-xl bg-[#FAF9F6] px-3 text-[13px] text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
           />
         </div>
         <input
@@ -112,18 +112,18 @@ export function MissingHandlesToast({
           placeholder={t.handles.zelleLabel}
           value={zelle}
           onChange={(e) => setZelle(e.target.value)}
-          className="min-h-[40px] rounded-xl bg-[#F7F6F2] px-3 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+          className="min-h-[40px] rounded-xl bg-[#FAF9F6] px-3 text-[13px] text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
         />
 
         {error && (
-          <p className="text-[12px] font-medium text-[#FF4D2E]">{error}</p>
+          <p className="text-[12px] font-medium text-[#F04E23]">{error}</p>
         )}
 
         <div className="mt-1 flex items-center gap-2">
           <button
             type="submit"
             disabled={saving}
-            className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[13px] font-bold text-white shadow-xs disabled:opacity-60 active:scale-[0.98] transition-transform"
+            className="flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F04E23] px-3 text-[13px] font-bold text-white shadow-xs disabled:opacity-60 active:scale-[0.98] transition-transform"
           >
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>
@@ -138,7 +138,7 @@ export function MissingHandlesToast({
             type="button"
             disabled={saving}
             onClick={handleSkip}
-            className="min-h-[40px] rounded-xl bg-[#F7F6F2] px-3 text-[13px] font-semibold text-[#6B6860] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
+            className="min-h-[40px] rounded-xl bg-[#FAF9F6] px-3 text-[13px] font-semibold text-[#71717A] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
           >
             {t.common.skip}
           </button>

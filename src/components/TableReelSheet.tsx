@@ -1,42 +1,64 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { domToBlob } from "modern-screenshot";
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { domToBlob } from "modern-screenshot";
+import { AnimatePresence, motion } from "motion/react";
+import {
+  Aperture,
+  AudioLines,
   Camera,
+  Check,
   ChevronLeft,
   ChevronRight,
   Download,
   Film,
   Flame,
   Image as ImageIcon,
+  Link2,
   Loader2,
+  MessageSquare,
+  Pause,
+  Play,
   Receipt,
+  RefreshCw,
   Share2,
-  ShieldAlert,
+  Shield,
   Sparkles,
   Video,
+  Volume2,
+  VolumeX,
+  X,
+  Zap,
+  ZapOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
 import { RoastReelBackdrop } from "@/components/RoastReelBackdrop";
 import { SmackShotCard } from "@/components/SmackShotCard";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
-import { Switch } from "@/components/ui/switch";
 import type { TableTier } from "@/lib/personas";
 import type { HydratedBanterEvent } from "@/lib/receipt-data";
 import { resolveUpgradePricing } from "@/lib/upgrade-pricing";
 import { maskProfanity } from "@/utils/profanityMask";
-import { buildReelQuoteCatalog, capRoastWords } from "@/utils/reelQuotes";
+import {
+  buildReelQuoteCatalog,
+  capRoastWords,
+  formatClipTimestamp,
+  type ReelMomentPreset,
+  type ReelQuoteOption,
+} from "@/utils/reelQuotes";
 
 export type ReelMediaMode = "smackshot" | "roastreel";
-type SheetStep = "photo" | "preview";
+export type ReelStudioStep = "camera" | "studio" | "handoff";
+
+const WAVEFORM_BAR_COUNT = 44;
+const BRAND_ORANGE = "#F04E23";
 
 /**
  * Downscales high-megapixel mobile camera photos (12MP-48MP) to <= 1620px long edge
@@ -95,6 +117,80 @@ function triggerFileDownload(file: File) {
   window.setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
+/**
+ * Generates deterministic high-energy speech waveform heights (0.18..1.0) from quote text
+ * when raw decoded Web Audio PCM peaks are not yet loaded.
+ */
+function buildSyntheticWaveform(seedText: string, bars = WAVEFORM_BAR_COUNT): number[] {
+  let hash = 2166136261;
+  for (let i = 0; i < seedText.length; i++) {
+    hash ^= seedText.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const out: number[] = [];
+  for (let b = 0; b < bars; b++) {
+    hash ^= b * 2654435761;
+    hash = Math.imul(hash, 1597334677);
+    const norm = ((hash >>> 0) % 1000) / 1000;
+    const envelope = Math.sin((Math.PI * (b + 1)) / (bars + 1)) * 0.35 + 0.65;
+    out.push(Math.max(0.2, Math.min(1, (0.28 + norm * 0.72) * envelope)));
+  }
+  return out;
+}
+
+/**
+ * Splits a preview script into 3-4 word kinetic caption chunks for live studio previewing.
+ */
+function buildPreviewCaptionChunks(
+  roastText: string,
+  clapBackText: string | null,
+  socialSafe: boolean
+): Array<{ words: string[]; isClapBack: boolean }> {
+  const cleanRoast = socialSafe ? maskProfanity(roastText) : roastText;
+  const cleanClap =
+    clapBackText && clapBackText.trim()
+      ? socialSafe
+        ? maskProfanity(clapBackText.trim())
+        : clapBackText.trim()
+      : null;
+
+  const chunks: Array<{ words: string[]; isClapBack: boolean }> = [];
+
+  const pushTokens = (text: string, isClapBack: boolean) => {
+    const tokens = text.split(/\s+/).filter(Boolean);
+    let current: string[] = [];
+    let chars = 0;
+    for (const tok of tokens) {
+      const nextChars = current.length === 0 ? tok.length : chars + 1 + tok.length;
+      if (current.length >= 4 || (current.length > 0 && nextChars > 22)) {
+        chunks.push({ words: current, isClapBack });
+        current = [tok];
+        chars = tok.length;
+      } else {
+        current.push(tok);
+        chars = nextChars;
+      }
+      if (current.length >= 2 && /[.!?]["')]*$/.test(tok)) {
+        chunks.push({ words: current, isClapBack });
+        current = [];
+        chars = 0;
+      }
+    }
+    if (current.length > 0) {
+      chunks.push({ words: current, isClapBack });
+    }
+  };
+
+  pushTokens(cleanRoast, false);
+  if (cleanClap) {
+    pushTokens(cleanClap, true);
+  }
+
+  return chunks.length > 0
+    ? chunks
+    : [{ words: ["TABSMACK", "TABLE", "ROAST"], isClapBack: false }];
+}
+
 export interface TableReelStickyPromptProps {
   banter: HydratedBanterEvent[];
   roastReelUrl: string | null;
@@ -104,7 +200,7 @@ export interface TableReelStickyPromptProps {
 }
 
 /**
- * Step A sticky bottom card ("Capture the Table Reel") once a roast drops and at least
+ * Sticky bottom trigger card ("Capture the Table Reel") once a roast drops and at least
  * one clap back receives a 🔥 or 💀 reaction, OR live broadcast banner when a diner
  * drops the Table Reel for everyone at the table.
  */
@@ -121,19 +217,19 @@ export function TableReelStickyPrompt({
   if (roastReelUrl) {
     return (
       <div className="sticky bottom-3 z-30 mx-auto w-full max-w-md px-0.5">
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#141416] px-3.5 py-3 text-[#F7F6F2] shadow-[0_12px_32px_rgba(0,0,0,0.28)] ring-1 ring-[#FF4D2E]/50">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#18181B] px-3.5 py-3 text-[#FAF9F6] shadow-[0_12px_32px_rgba(0,0,0,0.28)] ring-1 ring-[#F04E23]/50">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FF4D2E]/20 text-[#FF4D2E]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F04E23]/20 text-[#F04E23]">
               <Film className="h-4 w-4" aria-hidden="true" />
             </span>
-            <p className="truncate text-[12.5px] font-bold leading-snug text-[#F7F6F2]">
+            <p className="truncate text-[12.5px] font-bold leading-snug text-[#FAF9F6]">
               {t.reels.droppedBanner(roastReelCreatedBy || "Host")}
             </p>
           </div>
           <button
             type="button"
             onClick={onOpenGrabReel}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[#FF4D2E] px-3.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.97] transition-transform"
+            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[#F04E23] px-3.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.97] transition-transform"
           >
             <Video className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t.reels.grabBtn}</span>
@@ -155,22 +251,22 @@ export function TableReelStickyPrompt({
       <button
         type="button"
         onClick={onOpenCapture}
-        className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#141416] px-3.5 py-3 text-left text-[#F7F6F2] shadow-[0_12px_32px_rgba(0,0,0,0.26)] ring-1 ring-white/15 active:scale-[0.99] transition-transform"
+        className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#18181B] px-3.5 py-3 text-left text-[#FAF9F6] shadow-[0_12px_32px_rgba(0,0,0,0.26)] ring-1 ring-white/15 active:scale-[0.99] transition-transform"
       >
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <Flame className="h-3.5 w-3.5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
+            <Flame className="h-3.5 w-3.5 shrink-0 text-[#F04E23]" aria-hidden="true" />
             <span className="text-[12.5px] font-extrabold tracking-tight text-white">
               {t.reels.stickyTitle}
             </span>
           </div>
           {topRoast && (
-            <p className="mt-0.5 truncate text-[11px] text-[#F7F6F2]/75">
+            <p className="mt-0.5 truncate text-[11px] text-[#FAF9F6]/75">
               &ldquo;{capRoastWords(topRoast.text, 12)}&rdquo;
             </p>
           )}
           {topClapBack && (
-            <p className="truncate text-[11px] font-semibold text-[#FF4D2E]">
+            <p className="truncate text-[11px] font-semibold text-[#F04E23]">
               {topClapBack.authorName}: &ldquo;{capRoastWords(topClapBack.text, 10)}&rdquo;{" "}
               {topClapBack.reactionCount > 0
                 ? `${topClapBack.reactionEmoji} ${topClapBack.reactionCount}`
@@ -179,7 +275,7 @@ export function TableReelStickyPrompt({
           )}
         </div>
 
-        <span className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[#FF4D2E] px-3.5 text-[12px] font-bold text-white shadow-xs">
+        <span className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full bg-[#F04E23] px-3.5 text-[12px] font-bold text-white shadow-xs">
           <Camera className="h-3.5 w-3.5" aria-hidden="true" />
           <span>{t.reels.stickyCta}</span>
         </span>
@@ -192,6 +288,7 @@ export interface TableReelSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialMode?: ReelMediaMode;
+  initialStep?: ReelStudioStep;
   skipPhotoPromptInitially?: boolean;
   slug: string;
   restaurantName: string;
@@ -199,6 +296,9 @@ export interface TableReelSheetProps {
   explicitMode: boolean;
   banter: HydratedBanterEvent[];
   creatorName: string;
+  dinersCount?: number;
+  roastScript?: string | null;
+  roastAudioUrl?: string | null;
   existingReelUrl: string | null;
   onRequestFullUpgrade: () => void;
   onReelGenerated: () => Promise<void>;
@@ -208,6 +308,7 @@ export function TableReelSheet({
   open,
   onOpenChange,
   initialMode = "smackshot",
+  initialStep,
   skipPhotoPromptInitially = false,
   slug,
   restaurantName,
@@ -215,24 +316,75 @@ export function TableReelSheet({
   explicitMode,
   banter,
   creatorName,
+  dinersCount = 4,
+  roastScript = null,
+  roastAudioUrl = null,
   existingReelUrl,
   onRequestFullUpgrade,
   onReelGenerated,
 }: TableReelSheetProps) {
   const { t } = useLocale();
-  const catalog = useMemo(() => buildReelQuoteCatalog(banter), [banter]);
+  const [mounted, setMounted] = useState(false);
 
-  const [step, setStep] = useState<SheetStep>(
-    skipPhotoPromptInitially ? "preview" : "photo"
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const catalog = useMemo(
+    () => buildReelQuoteCatalog(banter, roastScript),
+    [banter, roastScript]
   );
+
+  const resolveOpeningStep = useCallback((): ReelStudioStep => {
+    if (initialStep) return initialStep;
+    if (skipPhotoPromptInitially) {
+      if (existingReelUrl && initialMode === "roastreel") {
+        return "handoff";
+      }
+      return "studio";
+    }
+    return "camera";
+  }, [initialStep, skipPhotoPromptInitially, existingReelUrl, initialMode]);
+
+  const [studioStep, setStudioStep] = useState<ReelStudioStep>(resolveOpeningStep);
+  const [momentSheetOpen, setMomentSheetOpen] = useState(false);
   const [mediaMode, setMediaMode] = useState<ReelMediaMode>(initialMode);
   const [photoBlobUrl, setPhotoBlobUrl] = useState<string | null>(null);
-  const [roastIdx, setRoastIdx] = useState(0);
-  const [clapBackIdx, setClapBackIdx] = useState(0);
+
+  // Moment & quote selection state
+  const [activePreset, setActivePreset] = useState<ReelMomentPreset>("highlight");
+  const [selectedRoastId, setSelectedRoastId] = useState<string | null>(null);
+  const [selectedClapBackId, setSelectedClapBackId] = useState<string | null>(
+    null
+  );
+  const [clapBackEnabled, setClapBackEnabled] = useState(true);
   const [socialSafe, setSocialSafe] = useState(false);
 
-  // Cached SmackShot PNG File for synchronous iOS Safari navigator.share()
+  // Audio waveform & trimmer state (seconds)
+  const [decodedAudioDuration, setDecodedAudioDuration] = useState<number | null>(
+    null
+  );
+  const [decodedPeaks, setDecodedPeaks] = useState<number[] | null>(null);
+  const [trimStartSec, setTrimStartSec] = useState(0);
+  const [trimEndSec, setTrimEndSec] = useState(15);
+
+  // Studio live audio/caption preview player state
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
+  const [previewCurrentSec, setPreviewCurrentSec] = useState(0);
+
+  // Camera state (Step 1)
+  const [facingMode, setFacingMode] = useState<"environment" | "user">(
+    "environment"
+  );
+  const [flashOn, setFlashOn] = useState(false);
+  const [shutterFlashActive, setShutterFlashActive] = useState(false);
+  const [liveCameraReady, setLiveCameraReady] = useState(false);
+
+  // Cached SmackShot PNG File + Preview URL for synchronous iOS Safari navigator.share()
   const [smackShotFile, setSmackShotFile] = useState<File | null>(null);
+  const [smackShotPreviewUrl, setSmackShotPreviewUrl] = useState<string | null>(
+    null
+  );
   const [renderingShot, setRenderingShot] = useState(false);
 
   // Cached RoastReel MP4 File + Object URL for two-step iOS Safari navigator.share()
@@ -242,50 +394,129 @@ export function TableReelSheet({
   const [buildingStage, setBuildingStage] = useState<
     "idle" | "syncing" | "rendering"
   >("idle");
+  const [preloadingExistingReel, setPreloadingExistingReel] = useState(false);
+
+  // Step 4 Handoff controls
+  const [handoffMuted, setHandoffMuted] = useState(false);
+  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
+    "idle"
+  );
+  const [copyAnnouncement, setCopyAnnouncement] = useState("");
+
+  // Scaled 4:5 preview container measurement
+  const [shotFrameWidth, setShotFrameWidth] = useState(340);
 
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const libraryInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
+  const cameraStreamRef = useRef<MediaStream | null>(null);
+  const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const handoffVideoRef = useRef<HTMLVideoElement | null>(null);
   const smackShotCaptureRef = useRef<HTMLDivElement | null>(null);
   const reelBackdropCaptureRef = useRef<HTMLDivElement | null>(null);
+  const shotFrameRef = useRef<HTMLDivElement | null>(null);
+  const waveformTrackRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const lastCopyMsgRef = useRef("");
+
   const activePhotoUrlRef = useRef<string | null>(null);
   const activeReelUrlRef = useRef<string | null>(null);
+  const activeShotPreviewUrlRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (open) {
-      setMediaMode(initialMode);
-      setStep(skipPhotoPromptInitially ? "preview" : "photo");
-      setRoastIdx(0);
-      setClapBackIdx(0);
-    }
-  }, [open, initialMode, skipPhotoPromptInitially]);
-
-  useEffect(() => {
-    return () => {
-      if (activePhotoUrlRef.current) {
-        URL.revokeObjectURL(activePhotoUrlRef.current);
-      }
-      if (activeReelUrlRef.current) {
-        URL.revokeObjectURL(activeReelUrlRef.current);
-      }
-    };
-  }, []);
-
-  const selectedRoast =
-    catalog.roasts[roastIdx % Math.max(1, catalog.roasts.length)] ?? {
+  const fallbackRoast: ReelQuoteOption = useMemo(
+    () => ({
       id: "fallback-roast",
       authorName: "TabSmack AI",
       text: `Somebody at ${restaurantName} ordered like the check was optional.`,
       reactionEmoji: "🔥",
       reactionCount: 0,
       hotScore: 0,
-    };
+      estimatedDurationSec: 5,
+      approxStartOffsetSec: 0,
+    }),
+    [restaurantName]
+  );
 
-  const selectedClapBack =
-    catalog.clapBacks.length > 0
-      ? catalog.clapBacks[clapBackIdx % catalog.clapBacks.length]
-      : null;
+  const allRoastOptions = useMemo(() => {
+    const list: ReelQuoteOption[] = [];
+    if (catalog.fullRoast && catalog.fullRoast.isFullRoast) {
+      list.push(catalog.fullRoast);
+    }
+    list.push(...catalog.roasts);
+    return list.length > 0 ? list : [fallbackRoast];
+  }, [catalog.fullRoast, catalog.roasts, fallbackRoast]);
 
-  const currentSelectionSignature = `${photoBlobUrl ?? "receipt"}|${selectedRoast.id}|${selectedClapBack?.id ?? "none"}|${socialSafe}`;
+  const selectedRoast: ReelQuoteOption = useMemo(() => {
+    if (selectedRoastId) {
+      const match = allRoastOptions.find((r) => r.id === selectedRoastId);
+      if (match) return match;
+    }
+    return catalog.roasts[0] ?? allRoastOptions[0] ?? fallbackRoast;
+  }, [selectedRoastId, allRoastOptions, catalog.roasts, fallbackRoast]);
+
+  const selectedClapBack: ReelQuoteOption | null = useMemo(() => {
+    if (!clapBackEnabled || catalog.clapBacks.length === 0) {
+      return null;
+    }
+    if (selectedClapBackId) {
+      const match = catalog.clapBacks.find((c) => c.id === selectedClapBackId);
+      if (match) return match;
+    }
+    return catalog.clapBacks[0] ?? null;
+  }, [clapBackEnabled, catalog.clapBacks, selectedClapBackId]);
+
+  // Total untrimmed duration for the currently selected roast + clap back
+  const totalClipDurationSec = useMemo(() => {
+    if (
+      selectedRoast.isFullRoast &&
+      decodedAudioDuration &&
+      decodedAudioDuration > 2
+    ) {
+      return Math.ceil(
+        decodedAudioDuration +
+          (selectedClapBack ? selectedClapBack.estimatedDurationSec + 0.4 : 0)
+      );
+    }
+    const base =
+      selectedRoast.estimatedDurationSec +
+      (selectedClapBack ? selectedClapBack.estimatedDurationSec + 0.4 : 0);
+    return Math.max(4, Math.round(base));
+  }, [selectedRoast, selectedClapBack, decodedAudioDuration]);
+
+  // Reset trim window sensibly whenever clip duration or preset changes
+  useEffect(() => {
+    if (activePreset === "highlight") {
+      const win = Math.min(15, totalClipDurationSec);
+      setTrimStartSec(0);
+      setTrimEndSec(win);
+      setPreviewCurrentSec(0);
+    } else if (activePreset === "full") {
+      setTrimStartSec(0);
+      setTrimEndSec(Math.min(48, totalClipDurationSec));
+      setPreviewCurrentSec(0);
+    } else if (activePreset === "clapback") {
+      const win = Math.min(15, totalClipDurationSec);
+      setTrimStartSec(Math.max(0, totalClipDurationSec - win));
+      setTrimEndSec(totalClipDurationSec);
+      setPreviewCurrentSec(Math.max(0, totalClipDurationSec - win));
+    } else {
+      setTrimEndSec((prev) =>
+        Math.max(
+          Math.min(prev, totalClipDurationSec),
+          Math.min(totalClipDurationSec, trimStartSec + 3)
+        )
+      );
+    }
+  }, [totalClipDurationSec, activePreset, trimStartSec]);
+
+  const selectedDurationSec = Math.max(
+    2,
+    Math.round(Math.max(trimEndSec - trimStartSec, 2))
+  );
+  const isTrimmedWindow =
+    trimStartSec > 0.2 || trimEndSec < totalClipDurationSec - 0.3;
+
+  const currentSelectionSignature = `${photoBlobUrl ?? "receipt"}|${selectedRoast.id}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
 
   const replacePhotoBlobUrl = useCallback((nextUrl: string | null) => {
     if (activePhotoUrlRef.current && activePhotoUrlRef.current !== nextUrl) {
@@ -303,12 +534,316 @@ export function TableReelSheet({
     setReelObjectUrl(nextUrl);
   }, []);
 
+  const replaceShotPreviewUrl = useCallback((nextUrl: string | null) => {
+    if (
+      activeShotPreviewUrlRef.current &&
+      activeShotPreviewUrlRef.current !== nextUrl
+    ) {
+      URL.revokeObjectURL(activeShotPreviewUrlRef.current);
+    }
+    activeShotPreviewUrlRef.current = nextUrl;
+    setSmackShotPreviewUrl(nextUrl);
+  }, []);
+
+  const stopCameraStream = useCallback(() => {
+    if (cameraStreamRef.current) {
+      cameraStreamRef.current.getTracks().forEach((track) => track.stop());
+      cameraStreamRef.current = null;
+    }
+    if (cameraVideoRef.current) {
+      cameraVideoRef.current.srcObject = null;
+    }
+    setLiveCameraReady(false);
+  }, []);
+
+  // Initialize studio state on open
+  useEffect(() => {
+    if (open) {
+      setMediaMode(initialMode);
+      setStudioStep(resolveOpeningStep());
+      setMomentSheetOpen(false);
+      setIsPreviewPlaying(false);
+      setCopyStatus("idle");
+      setCopyAnnouncement("");
+      if (!selectedRoastId && catalog.roasts[0]) {
+        setSelectedRoastId(catalog.roasts[0].id);
+      }
+      if (!selectedClapBackId && catalog.clapBacks[0]) {
+        setSelectedClapBackId(catalog.clapBacks[0].id);
+      }
+    } else {
+      stopCameraStream();
+      setIsPreviewPlaying(false);
+      previewAudioRef.current?.pause();
+    }
+  }, [
+    open,
+    initialMode,
+    resolveOpeningStep,
+    stopCameraStream,
+    catalog.roasts,
+    catalog.clapBacks,
+    selectedRoastId,
+    selectedClapBackId,
+  ]);
+
+  // Cleanup object URLs and media streams on unmount
+  useEffect(() => {
+    return () => {
+      stopCameraStream();
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      if (activePhotoUrlRef.current) {
+        URL.revokeObjectURL(activePhotoUrlRef.current);
+      }
+      if (activeReelUrlRef.current) {
+        URL.revokeObjectURL(activeReelUrlRef.current);
+      }
+      if (activeShotPreviewUrlRef.current) {
+        URL.revokeObjectURL(activeShotPreviewUrlRef.current);
+      }
+    };
+  }, [stopCameraStream]);
+
+  // Escape key handling (closes Step 3 sheet first, otherwise closes studio)
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        if (momentSheetOpen) {
+          setMomentSheetOpen(false);
+        } else {
+          onOpenChange(false);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, momentSheetOpen, onOpenChange]);
+
+  // Measure 4:5 SmackShot studio frame width for crisp responsive scaling
+  useEffect(() => {
+    if (!open || studioStep !== "studio" || mediaMode !== "smackshot") return;
+    const el = shotFrameRef.current;
+    if (!el) return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 80) {
+        setShotFrameWidth(rect.width);
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, studioStep, mediaMode]);
+
+  // Step 1 Live WebRTC Camera Stream
+  useEffect(() => {
+    if (!open || studioStep !== "camera") {
+      stopCameraStream();
+      return;
+    }
+
+    let cancelled = false;
+    setLiveCameraReady(false);
+
+    (async () => {
+      if (
+        typeof navigator === "undefined" ||
+        !navigator.mediaDevices?.getUserMedia
+      ) {
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((tr) => tr.stop());
+          return;
+        }
+        cameraStreamRef.current = stream;
+        if (cameraVideoRef.current) {
+          cameraVideoRef.current.srcObject = stream;
+          await cameraVideoRef.current.play().catch(() => {});
+          if (!cancelled) {
+            setLiveCameraReady(true);
+          }
+        }
+      } catch {
+        // User denied camera permission or non-HTTPS dev context; shutter falls back to native file input
+        if (!cancelled) {
+          setLiveCameraReady(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      stopCameraStream();
+    };
+  }, [open, studioStep, facingMode, stopCameraStream]);
+
+  // Hardware torch control when flashOn toggles on supported mobile rear cameras
+  useEffect(() => {
+    const track = cameraStreamRef.current?.getVideoTracks()?.[0];
+    if (!track || typeof track.getCapabilities !== "function") return;
+    const capabilities = track.getCapabilities() as MediaTrackCapabilities & {
+      torch?: boolean;
+    };
+    if (capabilities?.torch) {
+      track
+        .applyConstraints({
+          advanced: [{ torch: flashOn } as MediaTrackConstraintSet],
+        })
+        .catch(() => {});
+    }
+  }, [flashOn, liveCameraReady]);
+
+  // Decode real ElevenLabs MP3 waveform peaks & duration when roastAudioUrl exists
+  useEffect(() => {
+    if (!open || !roastAudioUrl) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(roastAudioUrl);
+        if (!res.ok) return;
+        const buf = await res.arrayBuffer();
+        if (cancelled) return;
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        try {
+          const audioBuffer = await ctx.decodeAudioData(buf.slice(0));
+          if (cancelled) return;
+          setDecodedAudioDuration(audioBuffer.duration);
+          const channel = audioBuffer.getChannelData(0);
+          const blockSize = Math.max(
+            1,
+            Math.floor(channel.length / WAVEFORM_BAR_COUNT)
+          );
+          const rawPeaks: number[] = [];
+          let maxPeak = 0.01;
+          for (let i = 0; i < WAVEFORM_BAR_COUNT; i++) {
+            const start = i * blockSize;
+            let sum = 0;
+            let count = 0;
+            for (
+              let j = start;
+              j < Math.min(channel.length, start + blockSize);
+              j += 16
+            ) {
+              sum += Math.abs(channel[j]);
+              count++;
+            }
+            const avg = count > 0 ? sum / count : 0.1;
+            rawPeaks.push(avg);
+            if (avg > maxPeak) maxPeak = avg;
+          }
+          setDecodedPeaks(
+            rawPeaks.map((p) => Math.max(0.18, Math.min(1, p / maxPeak)))
+          );
+        } finally {
+          void ctx.close().catch(() => {});
+        }
+      } catch {
+        // Fallback to synthetic waveform
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open, roastAudioUrl]);
+
+  // Live audio / caption preview playback timer in Steps 2 & 3
+  useEffect(() => {
+    if (!open || !isPreviewPlaying || studioStep !== "studio") {
+      previewAudioRef.current?.pause();
+      return;
+    }
+
+    const audioEl = previewAudioRef.current;
+    const canUseRealAudio =
+      Boolean(roastAudioUrl && audioEl) &&
+      (selectedRoast.isFullRoast || selectedRoast.approxStartOffsetSec === 0);
+
+    if (canUseRealAudio && audioEl) {
+      const startAt = selectedRoast.isFullRoast
+        ? trimStartSec
+        : selectedRoast.approxStartOffsetSec + trimStartSec;
+      const endAt = startAt + selectedDurationSec;
+
+      if (
+        audioEl.currentTime < startAt - 0.15 ||
+        audioEl.currentTime >= endAt - 0.1
+      ) {
+        audioEl.currentTime = startAt;
+      }
+      void audioEl.play().catch(() => {});
+
+      const id = window.setInterval(() => {
+        const rel = Math.max(0, audioEl.currentTime - startAt);
+        if (rel >= selectedDurationSec) {
+          audioEl.currentTime = startAt;
+          setPreviewCurrentSec(0);
+        } else {
+          setPreviewCurrentSec(rel);
+        }
+      }, 80);
+
+      return () => {
+        window.clearInterval(id);
+        audioEl.pause();
+      };
+    }
+
+    // Simulated word-by-word kinetic caption preview when MP3 isn't synthesized yet
+    const startedAt = performance.now() - previewCurrentSec * 1000;
+    const id = window.setInterval(() => {
+      const elapsed = (performance.now() - startedAt) / 1000;
+      if (elapsed >= selectedDurationSec) {
+        setPreviewCurrentSec(0);
+        setIsPreviewPlaying(false);
+      } else {
+        setPreviewCurrentSec(elapsed);
+      }
+    }, 80);
+
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    open,
+    isPreviewPlaying,
+    studioStep,
+    roastAudioUrl,
+    selectedRoast.id,
+    selectedRoast.isFullRoast,
+    selectedRoast.approxStartOffsetSec,
+    trimStartSec,
+    selectedDurationSec,
+  ]);
+
   // Pre-fetch existing table reel MP4 into a client File when opening "Grab Reel"
   useEffect(() => {
-    if (!open || !skipPhotoPromptInitially || !existingReelUrl || reelFile) {
+    if (!open || !existingReelUrl || reelFile) {
+      return;
+    }
+    if (studioStep !== "handoff" && !skipPhotoPromptInitially) {
       return;
     }
     let cancelled = false;
+    setPreloadingExistingReel(true);
     (async () => {
       try {
         const res = await fetch(existingReelUrl);
@@ -322,7 +857,11 @@ export function TableReelSheet({
         replaceReelObjectUrl(URL.createObjectURL(blob));
         setReelSignature(currentSelectionSignature);
       } catch {
-        // Ignore preload error; user can rebuild if needed
+        // User can rebuild in studio if preload fails
+      } finally {
+        if (!cancelled) {
+          setPreloadingExistingReel(false);
+        }
       }
     })();
     return () => {
@@ -330,6 +869,7 @@ export function TableReelSheet({
     };
   }, [
     open,
+    studioStep,
     skipPhotoPromptInitially,
     existingReelUrl,
     reelFile,
@@ -340,7 +880,7 @@ export function TableReelSheet({
 
   // Silently render & cache 1080x1350 SmackShot PNG File in the background
   useEffect(() => {
-    if (!open || step !== "preview") return;
+    if (!open || studioStep === "camera") return;
     let cancelled = false;
     setRenderingShot(true);
 
@@ -362,6 +902,7 @@ export function TableReelSheet({
           type: "image/png",
         });
         setSmackShotFile(file);
+        replaceShotPreviewUrl(URL.createObjectURL(blob));
       } catch (err) {
         console.error("[SmackShot] domToBlob failed:", err);
       } finally {
@@ -377,7 +918,7 @@ export function TableReelSheet({
     };
   }, [
     open,
-    step,
+    studioStep,
     slug,
     photoBlobUrl,
     selectedRoast.id,
@@ -385,6 +926,7 @@ export function TableReelSheet({
     selectedClapBack?.id,
     selectedClapBack?.text,
     socialSafe,
+    replaceShotPreviewUrl,
   ]);
 
   async function handlePhotoSelected(e: React.ChangeEvent<HTMLInputElement>) {
@@ -392,18 +934,186 @@ export function TableReelSheet({
     if (!file) return;
     const safeUrl = await fileToSafeBlobUrl(file);
     replacePhotoBlobUrl(safeUrl);
-    setStep("preview");
+    setStudioStep("studio");
     e.target.value = "";
   }
 
-  function handleSkipToReceiptBackdrop() {
+  async function handleShutterCapture() {
+    const video = cameraVideoRef.current;
+    if (liveCameraReady && video && video.videoWidth > 0 && video.videoHeight > 0) {
+      if (flashOn) {
+        setShutterFlashActive(true);
+        window.setTimeout(() => setShutterFlashActive(false), 180);
+      }
+      const maxDim = 1620;
+      const ratio = Math.min(
+        1,
+        maxDim / Math.max(video.videoWidth, video.videoHeight)
+      );
+      const targetW = Math.round(video.videoWidth * ratio);
+      const targetH = Math.round(video.videoHeight * ratio);
+      const canvas = document.createElement("canvas");
+      canvas.width = targetW;
+      canvas.height = targetH;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        if (facingMode === "user") {
+          ctx.translate(targetW, 0);
+          ctx.scale(-1, 1);
+        }
+        ctx.drawImage(video, 0, 0, targetW, targetH);
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, "image/jpeg", 0.92)
+        );
+        if (blob) {
+          if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+            navigator.vibrate?.(30);
+          }
+          replacePhotoBlobUrl(URL.createObjectURL(blob));
+          setStudioStep("studio");
+          return;
+        }
+      }
+    }
+    // Fallback to native mobile camera file picker
+    cameraInputRef.current?.click();
+  }
+
+  function handleSelectReceiptBackdrop() {
     replacePhotoBlobUrl(null);
-    setStep("preview");
+    setStudioStep("studio");
+  }
+
+  function handleCycleClapBack() {
+    if (catalog.clapBacks.length === 0) {
+      toast.info(t.reels.noClapBackYet);
+      return;
+    }
+    if (!clapBackEnabled) {
+      setClapBackEnabled(true);
+      const first = catalog.clapBacks[0];
+      setSelectedClapBackId(first.id);
+      toast(t.reels.clapBackSelectedToast(first.authorName));
+      return;
+    }
+    const currentIndex = catalog.clapBacks.findIndex(
+      (c) => c.id === selectedClapBack?.id
+    );
+    const nextIndex = currentIndex + 1;
+    if (nextIndex >= catalog.clapBacks.length) {
+      setClapBackEnabled(false);
+      toast(t.reels.clapBackHiddenToast);
+    } else {
+      const next = catalog.clapBacks[nextIndex];
+      setSelectedClapBackId(next.id);
+      toast(t.reels.clapBackSelectedToast(next.authorName));
+    }
+  }
+
+  function handleTogglePg13() {
+    const next = !socialSafe;
+    setSocialSafe(next);
+    if (explicitMode && !next) {
+      toast.info(t.reels.afterDarkWarning);
+    } else {
+      toast(next ? t.reels.pg13OnToast : t.reels.pg13OffToast);
+    }
+  }
+
+  function handleSelectPreset(preset: ReelMomentPreset) {
+    setActivePreset(preset);
+    setIsPreviewPlaying(false);
+    if (preset === "highlight") {
+      if (catalog.roasts[0]) {
+        setSelectedRoastId(catalog.roasts[0].id);
+      }
+      if (catalog.clapBacks[0]) {
+        setClapBackEnabled(true);
+        setSelectedClapBackId(catalog.clapBacks[0].id);
+      }
+    } else if (preset === "full") {
+      if (catalog.fullRoast) {
+        setSelectedRoastId(catalog.fullRoast.id);
+      }
+    } else if (preset === "clapback") {
+      if (catalog.roasts[0]) {
+        setSelectedRoastId(catalog.roasts[0].id);
+      }
+      if (catalog.clapBacks[0]) {
+        setClapBackEnabled(true);
+        setSelectedClapBackId(catalog.clapBacks[0].id);
+      }
+    }
+  }
+
+  // Draggable orange-red waveform bracket pointer handler
+  function startWaveformDrag(
+    e: React.PointerEvent,
+    mode: "start" | "end" | "window"
+  ) {
+    e.preventDefault();
+    e.stopPropagation();
+    const track = waveformTrackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return;
+
+    const startX = e.clientX;
+    const initStart = trimStartSec;
+    const initEnd = trimEndSec;
+    const windowLen = Math.max(3, initEnd - initStart);
+    const minWindow = Math.min(4, totalClipDurationSec);
+
+    setActivePreset("custom");
+    setIsPreviewPlaying(false);
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dSec = (dx / rect.width) * totalClipDurationSec;
+
+      if (mode === "window") {
+        const clampedStart = Math.max(
+          0,
+          Math.min(totalClipDurationSec - windowLen, initStart + dSec)
+        );
+        setTrimStartSec(Number(clampedStart.toFixed(1)));
+        setTrimEndSec(Number((clampedStart + windowLen).toFixed(1)));
+        setPreviewCurrentSec(0);
+      } else if (mode === "start") {
+        const nextStart = Math.max(
+          0,
+          Math.min(initEnd - minWindow, initStart + dSec)
+        );
+        setTrimStartSec(Number(nextStart.toFixed(1)));
+        setPreviewCurrentSec(0);
+      } else {
+        const nextEnd = Math.min(
+          totalClipDurationSec,
+          Math.max(initStart + minWindow, initEnd + dSec)
+        );
+        setTrimEndSec(Number(nextEnd.toFixed(1)));
+        setPreviewCurrentSec(0);
+      }
+    };
+
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
   }
 
   // SYNCHRONOUS tap handler for iOS Safari SmackShot share
-  function handleShareSmackShot() {
+  function handleShareSmackShot(advanceToHandoff = false) {
     if (!smackShotFile) return;
+    setIsPreviewPlaying(false);
+    if (advanceToHandoff) {
+      setStudioStep("handoff");
+    }
     if (
       typeof navigator !== "undefined" &&
       typeof navigator.share === "function" &&
@@ -415,24 +1125,39 @@ export function TableReelSheet({
           title: `TabSmack: ${restaurantName}`,
         })
         .catch(() => {
-          // User cancelled share sheet
+          // User dismissed share sheet; Step 4 fallback remains visible
         });
       return;
     }
-    triggerFileDownload(smackShotFile);
-    toast.success(t.reels.shotSavedToast);
+    if (!advanceToHandoff) {
+      triggerFileDownload(smackShotFile);
+      toast.success(t.reels.shotSavedToast);
+    }
   }
 
-  function handleSaveSmackShot() {
-    if (!smackShotFile) return;
-    triggerFileDownload(smackShotFile);
-    toast.success(t.reels.shotSavedToast);
+  function handleSaveCurrentMedia() {
+    if (mediaMode === "smackshot") {
+      if (!smackShotFile) return;
+      triggerFileDownload(smackShotFile);
+      toast.success(t.reels.shotSavedToast);
+    } else {
+      if (!reelFile) return;
+      triggerFileDownload(reelFile);
+      toast.success(t.reels.videoSavedToast);
+    }
   }
 
-  // Tap 1: Build RoastReel (captures bg_9x16.png, calls FFmpeg API, preloads MP4 File)
+  // Tap 1: Build RoastReel (captures bg_9x16.png, calls FFmpeg API with -ss/-to, advances to Step 4)
   async function handleBuildRoastReel() {
+    setIsPreviewPlaying(false);
+
     if (tier !== "audio_upgrade") {
       onRequestFullUpgrade();
+      return;
+    }
+
+    if (hasReadyReelForSelection) {
+      setStudioStep("handoff");
       return;
     }
 
@@ -464,6 +1189,10 @@ export function TableReelSheet({
       }
       formData.append("socialSafe", socialSafe ? "true" : "false");
       formData.append("creatorName", creatorName);
+      if (isTrimmedWindow) {
+        formData.append("trimStart", trimStartSec.toFixed(2));
+        formData.append("trimEnd", trimEndSec.toFixed(2));
+      }
 
       const res = await fetch("/api/reels/generate", {
         method: "POST",
@@ -495,10 +1224,12 @@ export function TableReelSheet({
       setReelFile(mp4File);
       replaceReelObjectUrl(URL.createObjectURL(mp4Blob));
       setReelSignature(currentSelectionSignature);
+      setHandoffMuted(false);
+      setStudioStep("handoff");
+
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
         navigator.vibrate?.(50);
       }
-      toast.success(t.reels.reelReadyToast);
       await onReelGenerated();
     } catch (err) {
       toast.error(
@@ -510,7 +1241,7 @@ export function TableReelSheet({
     }
   }
 
-  // Tap 2: SYNCHRONOUS tap handler for iOS Safari MP4 share
+  // Tap 2 (Step 4): SYNCHRONOUS tap handler for iOS Safari MP4 share
   function handleShareRoastReel() {
     if (!reelFile) return;
     if (
@@ -532,10 +1263,38 @@ export function TableReelSheet({
     toast.success(t.reels.videoSavedToast);
   }
 
-  function handleSaveRoastReel() {
-    if (!reelFile) return;
-    triggerFileDownload(reelFile);
-    toast.success(t.reels.videoSavedToast);
+  async function handleCopyTableLink() {
+    const shareUrl =
+      typeof window !== "undefined"
+        ? `${window.location.origin}/s/${slug}`
+        : `https://tabsmack.com/s/${slug}`;
+
+    const announce = (ok: boolean) => {
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      setCopyStatus(ok ? "copied" : "failed");
+      let msg = ok ? t.reels.copiedLinkBtn : t.reels.copyFailedBtn;
+      if (msg === lastCopyMsgRef.current) {
+        msg += "\u00A0";
+      }
+      lastCopyMsgRef.current = msg;
+      setCopyAnnouncement(msg);
+      if (ok) {
+        toast.success(t.reels.linkCopiedToast);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopyStatus("idle");
+        setCopyAnnouncement("");
+      }, 2200);
+    };
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      announce(true);
+    } catch {
+      announce(false);
+    }
   }
 
   const fullUpgradePricing = resolveUpgradePricing(tier, "audio_upgrade");
@@ -547,18 +1306,73 @@ export function TableReelSheet({
     Boolean(reelFile && reelObjectUrl) &&
     reelSignature === currentSelectionSignature;
 
-  const previewRoastCaption = socialSafe
-    ? maskProfanity(capRoastWords(selectedRoast.text, 14))
-    : capRoastWords(selectedRoast.text, 14);
+  // Compute active kinetic caption chunk & highlighted word index for live Step 2 & Step 3 preview
+  const previewChunks = useMemo(
+    () =>
+      buildPreviewCaptionChunks(
+        selectedRoast.text,
+        selectedClapBack?.text ?? null,
+        socialSafe
+      ),
+    [selectedRoast.text, selectedClapBack?.text, socialSafe]
+  );
 
-  return (
+  const activePreviewState = useMemo(() => {
+    const progress =
+      selectedDurationSec > 0
+        ? Math.max(0, Math.min(0.999, previewCurrentSec / selectedDurationSec))
+        : 0;
+    const totalWords = previewChunks.reduce((acc, c) => acc + c.words.length, 0);
+    const targetGlobalWord = Math.floor(progress * Math.max(1, totalWords));
+    let seen = 0;
+    for (const chunk of previewChunks) {
+      if (targetGlobalWord < seen + chunk.words.length) {
+        return {
+          chunk,
+          activeWordIdx: targetGlobalWord - seen,
+        };
+      }
+      seen += chunk.words.length;
+    }
+    const first = previewChunks[0];
+    return { chunk: first, activeWordIdx: 0 };
+  }, [previewChunks, previewCurrentSec, selectedDurationSec]);
+
+  const waveformBars = useMemo(
+    () =>
+      decodedPeaks ??
+      buildSyntheticWaveform(
+        `${selectedRoast.text}|${selectedClapBack?.text ?? ""}`
+      ),
+    [decodedPeaks, selectedRoast.text, selectedClapBack?.text]
+  );
+
+  const trimLeftPct =
+    totalClipDurationSec > 0
+      ? Math.max(0, Math.min(92, (trimStartSec / totalClipDurationSec) * 100))
+      : 0;
+  const trimRightPct =
+    totalClipDurationSec > 0
+      ? Math.max(
+          trimLeftPct + 8,
+          Math.min(100, (trimEndSec / totalClipDurationSec) * 100)
+        )
+      : 100;
+
+  const smackShotScale = shotFrameWidth / 1080;
+
+  if (!open || !mounted) {
+    return null;
+  }
+
+  return createPortal(
     <>
-      {/* Hidden file inputs for Camera & Photo Library */}
+      {/* Hidden file inputs for Fallback Camera & Photo Library */}
       <input
         ref={cameraInputRef}
         type="file"
         accept="image/*"
-        capture="environment"
+        capture={facingMode === "user" ? "user" : "environment"}
         onChange={handlePhotoSelected}
         className="hidden"
       />
@@ -569,444 +1383,1129 @@ export function TableReelSheet({
         onChange={handlePhotoSelected}
         className="hidden"
       />
-
-      {/* Offscreen 1:1 Capture Surfaces (1080x1350 & 1080x1920) */}
-      {open && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: "fixed",
-            left: -12000,
-            top: 0,
-            pointerEvents: "none",
-            zIndex: -1,
-          }}
-        >
-          <SmackShotCard
-            ref={smackShotCaptureRef}
-            restaurantName={restaurantName}
-            photoUrl={photoBlobUrl}
-            roastAuthor={selectedRoast.authorName}
-            roastText={selectedRoast.text}
-            clapBackAuthor={selectedClapBack?.authorName}
-            clapBackText={selectedClapBack?.text}
-            clapBackEmoji={selectedClapBack?.reactionEmoji}
-            clapBackReactionCount={selectedClapBack?.reactionCount}
-            socialSafe={socialSafe}
-            stampText={t.reels.friendsOnlyStamp}
-          />
-          <RoastReelBackdrop
-            ref={reelBackdropCaptureRef}
-            restaurantName={restaurantName}
-            photoUrl={photoBlobUrl}
-            stampText={t.reels.friendsOnlyStamp}
-          />
-        </div>
+      {roastAudioUrl && (
+        <audio ref={previewAudioRef} src={roastAudioUrl} preload="metadata" />
       )}
 
-      <Drawer
-        open={open}
-        onOpenChange={onOpenChange}
-        shouldScaleBackground={false}
-        repositionInputs={false}
+      {/* Offscreen 1:1 Export Capture Surfaces (1080x1350 & 1080x1920) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          left: -12000,
+          top: 0,
+          pointerEvents: "none",
+          zIndex: -1,
+        }}
       >
-        <DrawerContent className="max-h-[92dvh]">
-          <DrawerHeader className="shrink-0 pb-1">
-            <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {t.reels.sheetEyebrow}
-            </span>
-            <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#141416]">
-              {step === "photo" ? t.reels.photoPromptTitle : t.reels.sheetTitle}
-            </DrawerTitle>
-            <DrawerDescription className="text-[12.5px] text-[#6B6860]">
-              {step === "photo" ? t.reels.photoPromptDesc : t.reels.sheetDesc}
-            </DrawerDescription>
-          </DrawerHeader>
+        <SmackShotCard
+          ref={smackShotCaptureRef}
+          restaurantName={restaurantName}
+          photoUrl={photoBlobUrl}
+          roastAuthor={selectedRoast.authorName}
+          roastText={selectedRoast.text}
+          clapBackAuthor={selectedClapBack?.authorName}
+          clapBackText={selectedClapBack?.text}
+          clapBackEmoji={selectedClapBack?.reactionEmoji}
+          clapBackReactionCount={selectedClapBack?.reactionCount}
+          socialSafe={socialSafe}
+          stampText={t.reels.friendsOnlyStamp}
+        />
+        <RoastReelBackdrop
+          ref={reelBackdropCaptureRef}
+          restaurantName={restaurantName}
+          photoUrl={photoBlobUrl}
+          stampText={t.reels.friendsOnlyStamp}
+        />
+      </div>
 
-          <div
-            data-vaul-no-drag=""
-            className="min-h-0 flex-1 flex flex-col gap-3.5 overflow-y-auto overscroll-contain px-4 pt-2 pb-6"
-          >
-            {step === "photo" ? (
-              <div className="flex flex-col gap-2.5 py-2">
+      {/* Edge-to-Edge 100dvh Dark Full-Screen Studio Overlay */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.reels.sheetTitle}
+        className="fixed inset-0 z-50 flex h-dvh w-screen flex-col overflow-hidden bg-black text-white select-none overscroll-contain"
+      >
+        {/* Screen flash burst when taking a selfie/table shot with Flash ON */}
+        {shutterFlashActive && (
+          <div className="pointer-events-none fixed inset-0 z-50 bg-white transition-opacity" />
+        )}
+
+        {/* ================================================================
+            STEP 1: FULL-SCREEN CAMERA & BACKDROP ENTRY
+           ================================================================ */}
+        {studioStep === "camera" && (
+          <div className="relative flex h-full w-full flex-col justify-between bg-black">
+            {/* Camera Viewfinder Stage */}
+            <div className="relative flex-1 overflow-hidden rounded-b-[30px] bg-[#111114]">
+              <video
+                ref={cameraVideoRef}
+                autoPlay
+                playsInline
+                muted
+                className={`h-full w-full object-cover transition-opacity duration-300 ${
+                  liveCameraReady ? "opacity-100" : "opacity-0"
+                } ${facingMode === "user" ? "scale-x-[-1]" : ""}`}
+              />
+
+              {/* Ambient Fallback Viewfinder when browser blocks getUserMedia */}
+              {!liveCameraReady && (
+                <div
+                  className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 50% 35%, rgba(240,78,35,0.24) 0%, rgba(18,18,22,0.96) 62%, #09090B 100%)",
+                  }}
+                >
+                  {photoBlobUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photoBlobUrl}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-cover opacity-55"
+                    />
+                  ) : null}
+                  <div className="relative z-10 flex flex-col items-center gap-3">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
+                      <Camera className="h-7 w-7 text-white/90" aria-hidden="true" />
+                    </span>
+                    <p className="max-w-[260px] text-[13px] font-semibold leading-snug text-white/80">
+                      {t.reels.cameraFallbackHint}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Top Camera Bar: Close (left), Flash (center), Receipt Backdrop Pill (right) */}
+              <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-4 pt-[max(env(safe-area-inset-top),14px)] pb-3 bg-gradient-to-b from-black/65 to-transparent">
                 <button
                   type="button"
-                  onClick={() => cameraInputRef.current?.click()}
-                  className="flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-2xl bg-[#FF4D2E] px-4 text-[14px] font-bold text-white shadow-sm active:scale-[0.98] transition-transform"
+                  onClick={() => onOpenChange(false)}
+                  aria-label={t.reels.closeStudioLabel}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/18 backdrop-blur-md active:scale-95 transition-transform"
                 >
-                  <Camera className="h-4 w-4" aria-hidden="true" />
-                  <span>{t.reels.takePhotoBtn}</span>
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => setFlashOn((prev) => !prev)}
+                  aria-label={t.reels.flashToggleLabel}
+                  aria-pressed={flashOn}
+                  className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95 ${
+                    flashOn
+                      ? "bg-[#FFE500]/20 text-[#FFE500] ring-1 ring-[#FFE500]/50"
+                      : "bg-black/35 text-white/85 ring-1 ring-white/15"
+                  }`}
+                >
+                  {flashOn ? (
+                    <Zap className="h-5 w-5 fill-current" aria-hidden="true" />
+                  ) : (
+                    <ZapOff className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSelectReceiptBackdrop}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-black/48 px-3.5 text-[12.5px] font-bold text-white ring-1 ring-white/22 backdrop-blur-md active:scale-95 transition-transform"
+                >
+                  <Receipt className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
+                  <span>{t.reels.receiptBackdropPill}</span>
+                </button>
+              </div>
+
+              {/* Bottom Shutter Controls inside Viewfinder */}
+              <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-between px-7 pb-6 pt-10 bg-gradient-to-t from-black/80 via-black/35 to-transparent">
+                {/* Photo Library Thumbnail */}
                 <button
                   type="button"
                   onClick={() => libraryInputRef.current?.click()}
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#141416] px-4 text-[13.5px] font-bold text-white active:scale-[0.98] transition-transform"
+                  aria-label={t.reels.openLibraryLabel}
+                  className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-white/12 ring-2 ring-white/80 backdrop-blur-md active:scale-95 transition-transform"
                 >
-                  <ImageIcon className="h-4 w-4" aria-hidden="true" />
-                  <span>{t.reels.chooseLibraryBtn}</span>
+                  {photoBlobUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photoBlobUrl}
+                      alt=""
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <ImageIcon className="h-5 w-5 text-white" aria-hidden="true" />
+                  )}
                 </button>
+
+                {/* Large Circular Shutter Button */}
+                <button
+                  type="button"
+                  onClick={() => void handleShutterCapture()}
+                  aria-label={t.reels.shutterLabel}
+                  className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-[4px] border-white/55 p-1 active:scale-90 transition-transform"
+                >
+                  <span className="h-full w-full rounded-full bg-white shadow-[0_0_20px_rgba(255,255,255,0.45)]" />
+                </button>
+
+                {/* Flip Camera Button */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFacingMode((prev) =>
+                      prev === "environment" ? "user" : "environment"
+                    )
+                  }
+                  aria-label={t.reels.flipCameraLabel}
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white/14 text-white ring-1 ring-white/20 backdrop-blur-md active:scale-95 transition-transform"
+                >
+                  <RefreshCw className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            {/* Minimal Bottom Mode Switcher Tabs (SmackShot | RoastReel) */}
+            <div className="flex items-center justify-center gap-9 pt-3 pb-[max(env(safe-area-inset-bottom),16px)] bg-black">
+              {(["smackshot", "roastreel"] as const).map((mode) => {
+                const active = mediaMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setMediaMode(mode)}
+                    className="flex min-h-[38px] flex-col items-center justify-center gap-1 px-2 active:scale-95 transition-transform"
+                  >
+                    <span
+                      className={`text-[13.5px] font-bold tracking-tight transition-colors ${
+                        active ? "text-[#F04E23]" : "text-white/55"
+                      }`}
+                    >
+                      {mode === "smackshot"
+                        ? t.reels.modeSmackShotShort
+                        : t.reels.modeRoastReelShort}
+                    </span>
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full transition-opacity ${
+                        active ? "bg-[#F04E23] opacity-100" : "opacity-0"
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ================================================================
+            STEP 2: FULL-SCREEN STUDIO CANVAS (+ STEP 3 MOMENT BOTTOM SHEET)
+           ================================================================ */}
+        {studioStep === "studio" && (
+          <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-black">
+            {/* Ambient Background Layer */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+              {photoBlobUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={photoBlobUrl}
+                  alt=""
+                  className={`h-full w-full object-cover transition-all duration-300 ${
+                    mediaMode === "smackshot"
+                      ? "scale-110 opacity-30 blur-2xl"
+                      : "opacity-100"
+                  }`}
+                />
+              ) : (
+                <div
+                  className="h-full w-full"
+                  style={{
+                    background:
+                      "radial-gradient(circle at 50% 28%, rgba(240,78,35,0.32) 0%, rgba(18,18,22,0.96) 56%, #08080A 100%)",
+                  }}
+                />
+              )}
+              {mediaMode === "roastreel" && (
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "linear-gradient(180deg, rgba(8,8,10,0.62) 0%, rgba(8,8,10,0.18) 30%, rgba(8,8,10,0.72) 64%, rgba(8,8,10,0.92) 100%)",
+                  }}
+                />
+              )}
+            </div>
+
+            {/* Decorative Receipt Ghost Frame when using Receipt Backdrop in 9:16 mode */}
+            {mediaMode === "roastreel" && !photoBlobUrl && (
+              <div className="pointer-events-none absolute inset-x-8 top-[22%] mx-auto max-w-[320px] -rotate-2 rounded-3xl border border-dashed border-white/15 bg-white/[0.03] p-6">
+                <p className="text-center text-[11px] font-extrabold uppercase tracking-[0.18em] text-white/30">
+                  {restaurantName}
+                </p>
+                <div className="mt-4 space-y-2.5 border-t border-dashed border-white/10 pt-4">
+                  {[78, 62, 86, 54].map((w, idx) => (
+                    <div key={idx} className="flex items-center justify-between">
+                      <span
+                        style={{ width: `${w}%` }}
+                        className="h-2 rounded-full bg-white/10"
+                      />
+                      <span className="h-2 w-10 rounded-full bg-[#F04E23]/25" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Top Floating Bar: Close Button + Segmented 4:5 / 9:16 Pill + Friends Only Stamp */}
+            <div className="relative z-20 flex flex-col items-center px-4 pt-[max(env(safe-area-inset-top),12px)]">
+              <div className="flex w-full items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => onOpenChange(false)}
+                  aria-label={t.reels.closeStudioLabel}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/50 text-white ring-1 ring-white/18 backdrop-blur-md active:scale-95 transition-transform"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+
+                {!momentSheetOpen && (
+                  <div
+                    role="tablist"
+                    className="relative flex items-center rounded-full bg-black/55 p-1 ring-1 ring-white/16 backdrop-blur-xl"
+                  >
+                    {(["smackshot", "roastreel"] as const).map((mode) => {
+                      const active = mediaMode === mode;
+                      return (
+                        <button
+                          key={mode}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setMediaMode(mode)}
+                          className="relative z-10 min-h-[34px] rounded-full px-3.5 text-[12px] font-extrabold tracking-tight text-white transition-colors"
+                        >
+                          {active && (
+                            <motion.span
+                              layoutId="reel-studio-mode-pill"
+                              transition={{
+                                type: "spring",
+                                stiffness: 440,
+                                damping: 34,
+                              }}
+                              style={{ backgroundColor: BRAND_ORANGE }}
+                              className="absolute inset-0 -z-10 rounded-full shadow-sm"
+                            />
+                          )}
+                          <span className={active ? "text-white" : "text-white/65"}>
+                            {mode === "smackshot"
+                              ? t.reels.pillSmackShot
+                              : t.reels.pillRoastReel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <span className="w-10 shrink-0" aria-hidden="true" />
+              </div>
+
+              {/* Consensual Comedy Stamp Pill */}
+              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/48 px-3.5 py-1 ring-1 ring-white/15 backdrop-blur-md">
+                <Sparkles
+                  className="h-3 w-3 shrink-0 text-[#F04E23]"
+                  aria-hidden="true"
+                />
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.13em] text-white/90">
+                  {t.reels.friendsOnlyStamp}
+                </span>
+              </div>
+            </div>
+
+            {/* Center Canvas Stage (Morphs between 4:5 SmackShot Card and 9:16 Live Kinetic Captions) */}
+            <div
+              onClick={() => {
+                if (momentSheetOpen) {
+                  setMomentSheetOpen(false);
+                }
+              }}
+              className={`relative z-10 flex flex-1 flex-col items-center px-4 transition-all duration-300 ${
+                momentSheetOpen ? "justify-start pt-3" : "justify-center"
+              }`}
+            >
+              {mediaMode === "smackshot" && !momentSheetOpen ? (
+                <motion.div
+                  layout
+                  ref={shotFrameRef}
+                  transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                  className="relative aspect-[4/5] w-[min(84vw,360px)] max-h-[62dvh] overflow-hidden rounded-3xl bg-[#18181B] shadow-[0_24px_64px_rgba(0,0,0,0.75)] ring-1 ring-white/20"
+                >
+                  <div
+                    style={{
+                      width: 1080,
+                      height: 1350,
+                      transform: `scale(${smackShotScale})`,
+                      transformOrigin: "top left",
+                    }}
+                  >
+                    <SmackShotCard
+                      restaurantName={restaurantName}
+                      photoUrl={photoBlobUrl}
+                      roastAuthor={selectedRoast.authorName}
+                      roastText={selectedRoast.text}
+                      clapBackAuthor={selectedClapBack?.authorName}
+                      clapBackText={selectedClapBack?.text}
+                      clapBackEmoji={selectedClapBack?.reactionEmoji}
+                      clapBackReactionCount={selectedClapBack?.reactionCount}
+                      socialSafe={socialSafe}
+                      stampText={t.reels.friendsOnlyStamp}
+                    />
+                  </div>
+                </motion.div>
+              ) : (
+                /* 9:16 Live Kinetic Caption Preview Overlay */
+                <div
+                  className={`pointer-events-none flex w-full max-w-md flex-col justify-end transition-all duration-300 ${
+                    momentSheetOpen
+                      ? "h-[24dvh] pb-3 pr-2"
+                      : "h-full pb-10 pr-14 pl-2"
+                  }`}
+                >
+                  <p
+                    className="text-center text-[24px] sm:text-[28px] font-black uppercase leading-[1.12] tracking-tight text-white"
+                    style={{
+                      textShadow:
+                        "0 3px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 8px 22px rgba(0,0,0,0.9)",
+                    }}
+                  >
+                    {activePreviewState.chunk.words.map((word, idx) => {
+                      const isActive = idx === activePreviewState.activeWordIdx;
+                      const highlightColor = activePreviewState.chunk.isClapBack
+                        ? "#FF6B6B"
+                        : "#FFE500";
+                      return (
+                        <span
+                          key={`${word}-${idx}`}
+                          style={isActive ? { color: highlightColor } : undefined}
+                          className={`inline-block transition-transform duration-100 ${
+                            isActive ? "scale-108" : ""
+                          }`}
+                        >
+                          {word.toUpperCase()}
+                          {idx < activePreviewState.chunk.words.length - 1
+                            ? "\u00A0"
+                            : ""}
+                        </span>
+                      );
+                    })}
+                  </p>
+
+                  {/* Mini Scrubber Bar visible in top preview while Step 3 sheet is open */}
+                  {momentSheetOpen && (
+                    <div className="mt-3 flex items-center gap-2.5 px-2">
+                      <div className="relative h-1 flex-1 overflow-hidden rounded-full bg-white/25">
+                        <div
+                          style={{
+                            width: `${Math.min(
+                              100,
+                              (previewCurrentSec /
+                                Math.max(1, selectedDurationSec)) *
+                                100
+                            )}%`,
+                          }}
+                          className="h-full rounded-full bg-white transition-all duration-100"
+                        />
+                      </div>
+                      <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-white/90 ring-1 ring-white/15">
+                        {formatClipTimestamp(previewCurrentSec)} /{" "}
+                        {formatClipTimestamp(selectedDurationSec)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Right-Side Vertical Tool Rail (IG Stories / TikTok Muscle Memory) */}
+            {!momentSheetOpen && (
+              <div className="absolute right-3.5 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-3.5">
+                {/* 1. Photo */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPreviewPlaying(false);
+                    setStudioStep("camera");
+                  }}
+                  className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/48 text-white ring-1 ring-white/22 backdrop-blur-md">
+                    <Aperture className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-[10.5px] font-bold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    {t.reels.railPhoto}
+                  </span>
+                </button>
+
+                {/* 2. Clips ("Pick Your Moment") */}
+                <button
+                  type="button"
+                  onClick={() => setMomentSheetOpen(true)}
+                  className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/48 text-white ring-1 ring-white/22 backdrop-blur-md">
+                    <AudioLines className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span className="text-[10.5px] font-bold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    {t.reels.railClips}
+                  </span>
+                </button>
+
+                {/* 3. Clap Back Quick-Cycle / Toggle */}
+                <button
+                  type="button"
+                  onClick={handleCycleClapBack}
+                  className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
+                >
+                  <span
+                    className={`relative flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
+                      selectedClapBack
+                        ? "bg-white/20 text-white ring-1 ring-white/40"
+                        : "bg-black/48 text-white/75 ring-1 ring-white/18"
+                    }`}
+                  >
+                    <MessageSquare className="h-5 w-5" aria-hidden="true" />
+                    {selectedClapBack && (
+                      <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#F04E23] ring-2 ring-black" />
+                    )}
+                  </span>
+                  <span className="text-[10.5px] font-bold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
+                    {t.reels.railClapBack}
+                  </span>
+                </button>
+
+                {/* 4. PG-13 Profanity Mask Shield */}
+                <button
+                  type="button"
+                  onClick={handleTogglePg13}
+                  aria-pressed={socialSafe}
+                  className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
+                >
+                  <span
+                    style={
+                      socialSafe ? { backgroundColor: BRAND_ORANGE } : undefined
+                    }
+                    className={`relative flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
+                      socialSafe
+                        ? "text-white ring-1 ring-[#F04E23] shadow-[0_0_16px_rgba(240,78,35,0.55)]"
+                        : "bg-black/48 text-white ring-1 ring-white/22"
+                    }`}
+                  >
+                    <Shield className="h-5 w-5" aria-hidden="true" />
+                    <span className="pointer-events-none absolute text-[8px] font-black tracking-tighter">
+                      13
+                    </span>
+                  </span>
+                  <span
+                    className={`text-[10.5px] font-bold drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] ${
+                      socialSafe ? "text-[#F04E23]" : "text-white"
+                    }`}
+                  >
+                    {t.reels.railPg13}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {/* Bottom Sticky Dock: Play/Pause Preview + Primary Build/Share CTA */}
+            <div className="relative z-20 mx-3.5 mb-[max(env(safe-area-inset-bottom),12px)] flex items-center justify-between gap-3 rounded-[26px] bg-[#16161A]/90 px-3.5 py-2.5 ring-1 ring-white/12 backdrop-blur-xl">
+              {/* Left: Play / Pause + Timestamp */}
+              <button
+                type="button"
+                onClick={() => setIsPreviewPlaying((prev) => !prev)}
+                className="flex min-h-[44px] items-center gap-2.5 rounded-full pr-2 text-left active:scale-95 transition-transform"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/12 text-white ring-1 ring-white/15">
+                  {isPreviewPlaying ? (
+                    <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
+                  ) : (
+                    <Play
+                      className="h-4 w-4 translate-x-0.5 fill-current"
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+                <div className="flex flex-col">
+                  <span className="text-[13px] font-extrabold tabular-nums leading-tight text-white">
+                    {formatClipTimestamp(previewCurrentSec)} /{" "}
+                    {formatClipTimestamp(selectedDurationSec)}
+                  </span>
+                  <span className="text-[11px] font-medium leading-tight text-white/55">
+                    {isPreviewPlaying ? t.reels.pauseLabel : t.reels.playLabel}
+                  </span>
+                </div>
+              </button>
+
+              {/* Right: Primary Orange-Red Action Pill */}
+              {mediaMode === "smackshot" ? (
+                <button
+                  type="button"
+                  disabled={!smackShotFile || renderingShot}
+                  onClick={() => handleShareSmackShot(true)}
+                  style={{ backgroundColor: BRAND_ORANGE }}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] disabled:opacity-60 active:scale-[0.98] transition-transform"
+                >
+                  {renderingShot || !smackShotFile ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{t.reels.preparingShot}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Share2 className="h-4 w-4" aria-hidden="true" />
+                      <span>{t.reels.shareSmackShotBtn}</span>
+                    </>
+                  )}
+                </button>
+              ) : tier !== "audio_upgrade" ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPreviewPlaying(false);
+                    onRequestFullUpgrade();
+                  }}
+                  style={{ backgroundColor: BRAND_ORANGE }}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full px-4 text-[12.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] active:scale-[0.98] transition-transform"
+                >
+                  <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {tier === "text_upgrade"
+                      ? t.reels.upgradeDiffReelBtn(upgradePriceFormatted)
+                      : t.reels.unlockFullReelBtn(upgradePriceFormatted)}
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={buildingStage !== "idle"}
+                  onClick={() => void handleBuildRoastReel()}
+                  style={{ backgroundColor: BRAND_ORANGE }}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] disabled:opacity-75 active:scale-[0.98] transition-transform"
+                >
+                  {buildingStage !== "idle" ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>
+                        {buildingStage === "syncing"
+                          ? t.reels.syncingCaptions
+                          : t.reels.renderingReel}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Film className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {hasReadyReelForSelection
+                          ? t.reels.tapToShareReelBtn
+                          : t.reels.buildRoastReelBtn}
+                      </span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* ==============================================================
+                STEP 3: "PICK YOUR MOMENT" DARK GLASSMORPHIC BOTTOM SHEET
+               ============================================================== */}
+            <AnimatePresence>
+              {momentSheetOpen && (
+                <motion.div
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  exit={{ y: "100%" }}
+                  transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                  className="absolute inset-x-0 bottom-0 z-30 flex h-[60dvh] flex-col overflow-hidden rounded-t-[28px] bg-[#141418]/88 ring-1 ring-white/15 backdrop-blur-[20px]"
+                >
+                  {/* Drag Handle + Title */}
+                  <div className="shrink-0 px-4 pt-2.5 pb-2 text-center">
+                    <button
+                      type="button"
+                      onClick={() => setMomentSheetOpen(false)}
+                      aria-label={t.common.done}
+                      className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/25"
+                    />
+                    <h2 className="text-[16px] font-extrabold tracking-tight text-white">
+                      {t.reels.pickMomentTitle}
+                    </h2>
+                  </div>
+
+                  {/* Preset Pills: Top Highlight (15s) | Full Roast (45s) | Best Clap Back */}
+                  <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPreset("highlight")}
+                      style={
+                        activePreset === "highlight"
+                          ? { backgroundColor: BRAND_ORANGE }
+                          : undefined
+                      }
+                      className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-extrabold transition-colors ${
+                        activePreset === "highlight"
+                          ? "text-white shadow-sm"
+                          : "bg-white/8 text-white/75 ring-1 ring-white/14"
+                      }`}
+                    >
+                      <Zap className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                      <span>
+                        {t.reels.presetHighlight(
+                          Math.min(15, totalClipDurationSec)
+                        )}
+                      </span>
+                    </button>
+
+                    {catalog.fullRoast && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectPreset("full")}
+                        style={
+                          activePreset === "full"
+                            ? { backgroundColor: BRAND_ORANGE }
+                            : undefined
+                        }
+                        className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-extrabold transition-colors ${
+                          activePreset === "full"
+                            ? "text-white shadow-sm"
+                            : "bg-white/8 text-white/75 ring-1 ring-white/14"
+                        }`}
+                      >
+                        <span>
+                          {t.reels.presetFullRoast(
+                            Math.min(
+                              48,
+                              catalog.fullRoast.estimatedDurationSec +
+                                (selectedClapBack?.estimatedDurationSec ?? 0)
+                            )
+                          )}
+                        </span>
+                      </button>
+                    )}
+
+                    {catalog.clapBacks.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleSelectPreset("clapback")}
+                        style={
+                          activePreset === "clapback"
+                            ? { backgroundColor: BRAND_ORANGE }
+                            : undefined
+                        }
+                        className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-extrabold transition-colors ${
+                          activePreset === "clapback"
+                            ? "text-white shadow-sm"
+                            : "bg-white/8 text-white/75 ring-1 ring-white/14"
+                        }`}
+                      >
+                        <span>{t.reels.presetBestClapBack}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Audio Waveform Trimmer (RoastReel mode) */}
+                  {mediaMode === "roastreel" && (
+                    <div className="shrink-0 px-4 pb-2.5">
+                      <div
+                        ref={waveformTrackRef}
+                        className="relative flex h-14 w-full items-center justify-between gap-[3px] rounded-2xl bg-black/35 px-2.5 ring-1 ring-white/10 touch-none"
+                      >
+                        {waveformBars.map((peak, idx) => {
+                          const barPct =
+                            ((idx + 0.5) / waveformBars.length) * 100;
+                          const inWindow =
+                            barPct >= trimLeftPct && barPct <= trimRightPct;
+                          return (
+                            <span
+                              key={idx}
+                              style={{
+                                height: `${Math.round(peak * 36 + 6)}px`,
+                                backgroundColor: inWindow
+                                  ? BRAND_ORANGE
+                                  : "rgba(255,255,255,0.22)",
+                              }}
+                              className="flex-1 rounded-full transition-colors duration-75"
+                            />
+                          );
+                        })}
+
+                        {/* Draggable Orange-Red Selection Bracket */}
+                        <div
+                          style={{
+                            left: `${trimLeftPct}%`,
+                            width: `${Math.max(8, trimRightPct - trimLeftPct)}%`,
+                            borderColor: BRAND_ORANGE,
+                          }}
+                          onPointerDown={(e) => startWaveformDrag(e, "window")}
+                          className="absolute inset-y-1 flex cursor-grab items-center justify-between rounded-xl border-2 bg-[#F04E23]/14 shadow-[0_0_20px_rgba(240,78,35,0.28)] active:cursor-grabbing"
+                        >
+                          <button
+                            type="button"
+                            aria-label="Trim start"
+                            onPointerDown={(e) => startWaveformDrag(e, "start")}
+                            style={{ backgroundColor: BRAND_ORANGE }}
+                            className="flex h-full w-4 items-center justify-center rounded-l-md text-white cursor-ew-resize"
+                          >
+                            <ChevronLeft className="h-3.5 w-3.5 stroke-[3]" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="Trim end"
+                            onPointerDown={(e) => startWaveformDrag(e, "end")}
+                            style={{ backgroundColor: BRAND_ORANGE }}
+                            className="flex h-full w-4 items-center justify-center rounded-r-md text-white cursor-ew-resize"
+                          >
+                            <ChevronRight className="h-3.5 w-3.5 stroke-[3]" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold tabular-nums text-white/55">
+                        <span>{formatClipTimestamp(trimStartSec)}</span>
+                        <span className="rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-bold text-white/80 ring-1 ring-white/10">
+                          {t.reels.trimmedBadge(selectedDurationSec)}
+                        </span>
+                        <span>{formatClipTimestamp(trimEndSec)}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Scannable Quote Cards (Full Roast, Roast Punchlines & Top Clap Backs) */}
+                  <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-1">
+                    {allRoastOptions.map((roastOpt) => {
+                      const isSelected = selectedRoast.id === roastOpt.id;
+                      const tagText = roastOpt.isFullRoast
+                        ? t.reels.fullRoastCardTag(
+                            formatClipTimestamp(roastOpt.estimatedDurationSec)
+                          )
+                        : t.reels.roastCardTag(
+                            formatClipTimestamp(roastOpt.approxStartOffsetSec)
+                          );
+                      return (
+                        <button
+                          key={roastOpt.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedRoastId(roastOpt.id);
+                            setActivePreset(
+                              roastOpt.isFullRoast ? "full" : "highlight"
+                            );
+                            setIsPreviewPlaying(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                            isSelected
+                              ? "bg-white/12 ring-1 ring-[#F04E23]/75"
+                              : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <span
+                              style={{ backgroundColor: BRAND_ORANGE }}
+                              className="inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
+                            >
+                              {tagText}
+                            </span>
+                            <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+                              &ldquo;
+                              {socialSafe
+                                ? maskProfanity(roastOpt.text)
+                                : roastOpt.text}
+                              &rdquo;
+                            </p>
+                          </div>
+
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                              isSelected
+                                ? "bg-white text-[#18181B]"
+                                : "border border-white/25 text-transparent"
+                            }`}
+                          >
+                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {catalog.clapBacks.map((clapOpt) => {
+                      const isSelected =
+                        clapBackEnabled && selectedClapBack?.id === clapOpt.id;
+                      return (
+                        <button
+                          key={clapOpt.id}
+                          type="button"
+                          onClick={() => {
+                            if (isSelected) {
+                              setClapBackEnabled(false);
+                            } else {
+                              setClapBackEnabled(true);
+                              setSelectedClapBackId(clapOpt.id);
+                            }
+                            setIsPreviewPlaying(false);
+                          }}
+                          className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                            isSelected
+                              ? "bg-white/12 ring-1 ring-white/40"
+                              : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                          }`}
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1 rounded-md bg-white/12 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white/85">
+                                {t.reels.clapBackCardTag} • {clapOpt.authorName}
+                                {clapOpt.reactionCount > 0
+                                  ? ` • ${clapOpt.reactionEmoji} ${clapOpt.reactionCount}`
+                                  : ""}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 line-clamp-2 text-[13px] font-medium leading-snug text-white/90">
+                              &ldquo;
+                              {socialSafe
+                                ? maskProfanity(clapOpt.text)
+                                : clapOpt.text}
+                              &rdquo;
+                            </p>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            {clapOpt.reactionCount > 0 && (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/15">
+                                <span>{clapOpt.reactionEmoji}</span>
+                                <span>{clapOpt.reactionCount}</span>
+                              </span>
+                            )}
+                            <span
+                              className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
+                                isSelected
+                                  ? "bg-white text-[#18181B]"
+                                  : "border border-white/25 text-transparent"
+                              }`}
+                            >
+                              <Check className="h-3.5 w-3.5 stroke-[3]" />
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Confirm CTA: Full-width white Apply Moment button */}
+                  <div className="shrink-0 px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),14px)]">
+                    <button
+                      type="button"
+                      onClick={() => setMomentSheetOpen(false)}
+                      className="relative flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-white px-5 text-[14.5px] font-extrabold text-[#18181B] shadow-lg active:scale-[0.98] transition-transform"
+                    >
+                      <span>{t.reels.applyMomentBtn}</span>
+                      <ChevronRight
+                        className="absolute right-4 h-4 w-4 text-[#18181B]/55"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+
+        {/* ================================================================
+            STEP 4: READY-TO-SHARE HANDOFF (TWO-STEP IOS SAFARI FIX)
+           ================================================================ */}
+        {studioStep === "handoff" && (
+          <div className="relative flex h-full w-full flex-col justify-between bg-black">
+            {/* Top Stories Progress Bars + Back / Stamp / Close Header */}
+            <div className="shrink-0 px-4 pt-[max(env(safe-area-inset-top),10px)]">
+              <div className="grid grid-cols-4 gap-1.5 pb-2.5">
+                {[0, 1, 2, 3].map((idx) => (
+                  <span
+                    key={idx}
+                    className="h-1 rounded-full bg-white/85"
+                  />
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setStudioStep("studio")}
+                  aria-label={t.reels.backToEditorLabel}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md active:scale-95 transition-transform"
+                >
+                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                </button>
+
+                <div className="flex min-w-0 flex-col items-center text-center">
+                  <span className="truncate rounded-full bg-[#F04E23]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FF8A6B] ring-1 ring-[#F04E23]/45">
+                    {t.reels.friendsOnlyStamp}
+                  </span>
+                  <span className="mt-0.5 text-[11.5px] font-medium text-white/65">
+                    {mediaMode === "roastreel"
+                      ? t.reels.reelReadyStepSub
+                      : t.reels.shotReadyStepSub}
+                  </span>
+                </div>
 
                 <button
                   type="button"
-                  onClick={handleSkipToReceiptBackdrop}
-                  className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F7F6F2] px-4 text-[13px] font-semibold text-[#6B6860] ring-1 ring-black/[0.08] hover:text-[#141416] active:scale-[0.98] transition-all"
+                  onClick={() => onOpenChange(false)}
+                  aria-label={t.reels.closeStudioLabel}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md active:scale-95 transition-transform"
                 >
-                  <Receipt className="h-4 w-4" aria-hidden="true" />
-                  <span>{t.reels.skipPhotoBtn}</span>
+                  <X className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
-            ) : (
-              <>
-                {/* Media Type Toggle (Locked Ratios: 4:5 SmackShot vs 9:16 RoastReel) */}
-                <div
-                  role="tablist"
-                  className="grid grid-cols-2 gap-1 rounded-2xl bg-[#EAE8E1] p-1"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mediaMode === "smackshot"}
-                    onClick={() => setMediaMode("smackshot")}
-                    className={`min-h-[38px] rounded-xl px-2.5 text-[11.5px] font-bold transition-all active:scale-[0.98] ${
-                      mediaMode === "smackshot"
-                        ? "bg-[#141416] text-white shadow-xs"
-                        : "text-[#6B6860] hover:text-[#141416]"
-                    }`}
-                  >
-                    {t.reels.smackShotTab}
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={mediaMode === "roastreel"}
-                    onClick={() => setMediaMode("roastreel")}
-                    className={`min-h-[38px] rounded-xl px-2.5 text-[11.5px] font-bold transition-all active:scale-[0.98] ${
-                      mediaMode === "roastreel"
-                        ? "bg-[#FF4D2E] text-white shadow-xs"
-                        : "text-[#6B6860] hover:text-[#141416]"
-                    }`}
-                  >
-                    {t.reels.roastReelTab}
-                  </button>
-                </div>
+            </div>
 
-                {/* Live Scaled WYSIWYG Preview Stage */}
-                <div className="flex flex-col items-center gap-2 rounded-2xl bg-[#F7F6F2] py-3 ring-1 ring-black/[0.06]">
-                  {mediaMode === "smackshot" ? (
-                    <div
-                      style={{ width: 238, height: 297.5 }}
-                      className="relative overflow-hidden rounded-xl shadow-md ring-1 ring-black/15"
-                    >
-                      <div
-                        style={{
-                          width: 1080,
-                          height: 1350,
-                          transform: "scale(0.22037)",
-                          transformOrigin: "top left",
-                        }}
-                      >
-                        <SmackShotCard
-                          restaurantName={restaurantName}
-                          photoUrl={photoBlobUrl}
-                          roastAuthor={selectedRoast.authorName}
-                          roastText={selectedRoast.text}
-                          clapBackAuthor={selectedClapBack?.authorName}
-                          clapBackText={selectedClapBack?.text}
-                          clapBackEmoji={selectedClapBack?.reactionEmoji}
-                          clapBackReactionCount={selectedClapBack?.reactionCount}
-                          socialSafe={socialSafe}
-                          stampText={t.reels.friendsOnlyStamp}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      style={{ width: 198, height: 352 }}
-                      className="relative overflow-hidden rounded-xl bg-[#141416] shadow-md ring-1 ring-black/15"
-                    >
-                      {hasReadyReelForSelection && reelObjectUrl ? (
-                        <video
-                          src={reelObjectUrl}
-                          controls
-                          playsInline
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <>
-                          <div
-                            style={{
-                              width: 1080,
-                              height: 1920,
-                              transform: "scale(0.18333)",
-                              transformOrigin: "top left",
-                            }}
-                          >
-                            <RoastReelBackdrop
-                              restaurantName={restaurantName}
-                              photoUrl={photoBlobUrl}
-                              stampText={t.reels.friendsOnlyStamp}
-                            />
-                          </div>
-                          {/* Non-baked kinetic caption preview overlay */}
-                          <div className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 text-center">
-                            <p className="text-[12px] font-black uppercase leading-tight tracking-wide text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.95)]">
-                              <span className="text-[#FFE500]">
-                                {previewRoastCaption.split(" ")[0]}
-                              </span>{" "}
-                              {previewRoastCaption
-                                .split(" ")
-                                .slice(1, 7)
-                                .join(" ")}
-                            </p>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Quick Backdrop Actions */}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => libraryInputRef.current?.click()}
-                      className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white px-3 text-[11px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-95"
-                    >
-                      <Camera className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
-                      <span>{t.reels.changePhotoBtn}</span>
-                    </button>
-                    {photoBlobUrl && (
-                      <button
-                        type="button"
-                        onClick={() => replacePhotoBlobUrl(null)}
-                        className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white px-3 text-[11px] font-semibold text-[#6B6860] ring-1 ring-black/[0.08] active:scale-95"
-                      >
-                        <Receipt className="h-3 w-3" aria-hidden="true" />
-                        <span>{t.reels.useReceiptBtn}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Quote Swapper (Roast & Clap Back Left/Right Arrows) */}
-                <div className="flex flex-col gap-2 rounded-2xl bg-[#F7F6F2] p-3 ring-1 ring-black/[0.06]">
-                  {/* Roast Swapper */}
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      disabled={catalog.roasts.length <= 1}
-                      onClick={() =>
-                        setRoastIdx(
-                          (prev) =>
-                            (prev - 1 + catalog.roasts.length) %
-                            Math.max(1, catalog.roasts.length)
-                        )
-                      }
-                      aria-label="Previous roast"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#141416] ring-1 ring-black/[0.08] disabled:opacity-35 active:scale-95"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <div className="min-w-0 flex-1 text-center">
-                      <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#FF4D2E]">
-                        {t.reels.roastQuoteLabel(
-                          (roastIdx % Math.max(1, catalog.roasts.length)) + 1,
-                          Math.max(1, catalog.roasts.length)
-                        )}
-                      </span>
-                      <p className="truncate text-[12px] font-semibold text-[#141416]">
-                        {selectedRoast.text}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={catalog.roasts.length <= 1}
-                      onClick={() =>
-                        setRoastIdx(
-                          (prev) =>
-                            (prev + 1) % Math.max(1, catalog.roasts.length)
-                        )
-                      }
-                      aria-label="Next roast"
-                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#141416] ring-1 ring-black/[0.08] disabled:opacity-35 active:scale-95"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  {/* Clap Back Swapper */}
-                  {catalog.clapBacks.length > 0 && (
-                    <div className="flex items-center justify-between gap-2 border-t border-black/[0.06] pt-2">
-                      <button
-                        type="button"
-                        disabled={catalog.clapBacks.length <= 1}
-                        onClick={() =>
-                          setClapBackIdx(
-                            (prev) =>
-                              (prev - 1 + catalog.clapBacks.length) %
-                              catalog.clapBacks.length
-                          )
-                        }
-                        aria-label="Previous clap back"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#141416] ring-1 ring-black/[0.08] disabled:opacity-35 active:scale-95"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </button>
-                      <div className="min-w-0 flex-1 text-center">
-                        <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#6B6860]">
-                          {t.reels.clapBackQuoteLabel(
-                            (clapBackIdx % catalog.clapBacks.length) + 1,
-                            catalog.clapBacks.length
-                          )}{" "}
-                          • {selectedClapBack?.authorName}
-                        </span>
-                        <p className="truncate text-[12px] font-medium text-[#141416]">
-                          {selectedClapBack?.text}
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        disabled={catalog.clapBacks.length <= 1}
-                        onClick={() =>
-                          setClapBackIdx(
-                            (prev) => (prev + 1) % catalog.clapBacks.length
-                          )
-                        }
-                        aria-label="Next clap back"
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#141416] ring-1 ring-black/[0.08] disabled:opacity-35 active:scale-95"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* After Dark (18+) Guardrails: Social-Safe Mask Toggle & Platform Warning */}
-                {explicitMode && (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F7F6F2] px-3.5 py-2.5 ring-1 ring-black/[0.06]">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <ShieldAlert
-                            className="h-3.5 w-3.5 shrink-0 text-[#FF4D2E]"
-                            aria-hidden="true"
-                          />
-                          <span className="text-[12px] font-bold text-[#141416]">
-                            {t.reels.socialSafeLabel}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-[11px] text-[#6B6860]">
-                          {t.reels.socialSafeSub}
-                        </p>
-                      </div>
-                      <Switch
-                        checked={socialSafe}
-                        onCheckedChange={setSocialSafe}
-                        aria-label={t.reels.socialSafeLabel}
+            {/* Looping Media Stage (9:16 MP4 Video with Mute/Unmute OR 4:5 PNG) */}
+            <div className="relative mx-3.5 my-2 flex min-h-0 flex-1 items-center justify-center overflow-hidden">
+              {mediaMode === "roastreel" ? (
+                <div className="relative flex aspect-[9/16] h-full max-h-full items-center justify-center overflow-hidden rounded-3xl bg-[#111114] shadow-2xl ring-1 ring-white/15">
+                  {reelObjectUrl || existingReelUrl ? (
+                    <>
+                      <video
+                        ref={handoffVideoRef}
+                        src={reelObjectUrl ?? existingReelUrl ?? undefined}
+                        autoPlay
+                        loop
+                        playsInline
+                        muted={handoffMuted}
+                        className="h-full w-full object-cover"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setHandoffMuted((prev) => !prev)}
+                        aria-label={t.reels.muteToggleLabel}
+                        aria-pressed={handoffMuted}
+                        className="absolute top-3.5 right-3.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur-md active:scale-95 transition-transform"
+                      >
+                        {handoffMuted ? (
+                          <VolumeX className="h-5 w-5" aria-hidden="true" />
+                        ) : (
+                          <Volume2 className="h-5 w-5" aria-hidden="true" />
+                        )}
+                      </button>
+                    </>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2.5 px-6 text-center">
+                      <Loader2 className="h-7 w-7 animate-spin text-[#F04E23]" />
+                      <span className="text-[13px] font-semibold text-white/75">
+                        {t.reels.loadingReelPreview}
+                      </span>
                     </div>
+                  )}
+                </div>
+              ) : (
+                <div className="relative flex aspect-[4/5] max-h-full w-[min(86vw,380px)] items-center justify-center overflow-hidden rounded-3xl bg-[#18181B] shadow-2xl ring-1 ring-white/18">
+                  {smackShotPreviewUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={smackShotPreviewUrl}
+                      alt=""
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <Loader2 className="h-7 w-7 animate-spin text-[#F04E23]" />
+                  )}
+                </div>
+              )}
+            </div>
 
-                    <p className="rounded-xl bg-[#141416] px-3 py-2 text-[11px] font-medium leading-snug text-[#F7F6F2]/90">
-                      {t.reels.afterDarkWarning}
-                    </p>
-                  </div>
-                )}
+            {/* Bottom Dock: Table Broadcast Pill + Synchronous Share CTA + Save / Copy Row */}
+            <div className="flex shrink-0 flex-col items-center gap-2.5 px-4 pt-1 pb-[max(env(safe-area-inset-bottom),16px)]">
+              {/* Table Broadcast Pill */}
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold text-white/90 ring-1 ring-white/15 backdrop-blur-md">
+                <span className="h-2 w-2 rounded-full bg-[#22C55E] shadow-[0_0_8px_#22C55E]" />
+                <span>
+                  {mediaMode === "roastreel"
+                    ? t.reels.sharedWithTablePill(dinersCount)
+                    : t.reels.shotReadyTablePill(dinersCount)}
+                </span>
+              </div>
 
-                {/* Action Buttons: Synchronous SmackShot Share OR Two-Step RoastReel Build & Share */}
-                {mediaMode === "smackshot" ? (
-                  <div className="flex flex-col gap-2">
-                    <button
-                      type="button"
-                      disabled={!smackShotFile || renderingShot}
-                      onClick={handleShareSmackShot}
-                      className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
-                    >
-                      {renderingShot || !smackShotFile ? (
-                        <>
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>{t.reels.preparingShot}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Share2 className="h-4 w-4" aria-hidden="true" />
-                          <span>{t.reels.shareSmackShotBtn}</span>
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={!smackShotFile || renderingShot}
-                      onClick={handleSaveSmackShot}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-4 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] disabled:opacity-50 active:scale-[0.98] transition-transform"
-                    >
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t.reels.saveToPhotosBtn}</span>
-                    </button>
-                  </div>
-                ) : tier !== "audio_upgrade" ? (
-                  <button
-                    type="button"
-                    onClick={onRequestFullUpgrade}
-                    className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-center text-[13.5px] font-bold text-white shadow-sm active:scale-[0.98] transition-transform"
-                  >
-                    <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      {tier === "text_upgrade"
-                        ? t.reels.upgradeDiffReelBtn(upgradePriceFormatted)
-                        : t.reels.unlockFullReelBtn(upgradePriceFormatted)}
-                    </span>
-                  </button>
-                ) : hasReadyReelForSelection ? (
-                  <div className="flex flex-col gap-2">
-                    <button
-                      type="button"
-                      onClick={handleShareRoastReel}
-                      className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#16A34A] px-4 text-[14px] font-bold text-white shadow-sm active:scale-[0.98] transition-transform"
-                    >
+              {/* Primary CTA: Synchronous navigator.share() */}
+              {mediaMode === "roastreel" ? (
+                <button
+                  type="button"
+                  disabled={!reelFile || preloadingExistingReel}
+                  onClick={handleShareRoastReel}
+                  style={{ backgroundColor: BRAND_ORANGE }}
+                  className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-extrabold text-white shadow-[0_8px_26px_rgba(240,78,35,0.42)] disabled:opacity-60 active:scale-[0.98] transition-transform"
+                >
+                  {preloadingExistingReel && !reelFile ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{t.reels.loadingReelPreview}</span>
+                    </>
+                  ) : (
+                    <>
                       <Share2 className="h-4 w-4" aria-hidden="true" />
                       <span>{t.reels.tapToShareReelBtn}</span>
-                    </button>
+                    </>
+                  )}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!smackShotFile || renderingShot}
+                  onClick={() => handleShareSmackShot(false)}
+                  style={{ backgroundColor: BRAND_ORANGE }}
+                  className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl px-5 text-[15px] font-extrabold text-white shadow-[0_8px_26px_rgba(240,78,35,0.42)] disabled:opacity-60 active:scale-[0.98] transition-transform"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.reels.tapToShareShotBtn}</span>
+                </button>
+              )}
 
-                    <button
-                      type="button"
-                      onClick={handleSaveRoastReel}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-4 text-[13px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
-                    >
-                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{t.reels.saveVideoBtn}</span>
-                    </button>
-                  </div>
-                ) : (
+              {/* Secondary Row: Side-by-side Save to Photos & Copy Link */}
+              <div className="grid w-full grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={
+                    mediaMode === "roastreel" ? !reelFile : !smackShotFile
+                  }
+                  onClick={handleSaveCurrentMedia}
+                  className="flex min-h-[46px] items-center justify-center gap-2 rounded-2xl bg-[#18181C] px-3 text-[13px] font-bold text-white ring-1 ring-white/14 disabled:opacity-50 active:scale-[0.98] transition-transform"
+                >
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.reels.saveToPhotosBtn}</span>
+                </button>
+
+                <div className="relative">
                   <button
                     type="button"
-                    disabled={buildingStage !== "idle"}
-                    onClick={() => void handleBuildRoastReel()}
-                    className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-70 active:scale-[0.98] transition-transform"
+                    onClick={() => void handleCopyTableLink()}
+                    className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl bg-[#18181C] px-3 text-[13px] font-bold text-white ring-1 ring-white/14 active:scale-[0.98] transition-transform"
                   >
-                    {buildingStage !== "idle" ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>
-                          {buildingStage === "syncing"
-                            ? t.reels.syncingCaptions
-                            : t.reels.renderingReel}
-                        </span>
-                      </>
+                    {copyStatus === "copied" ? (
+                      <Check
+                        className="h-4 w-4 text-[#22C55E]"
+                        aria-hidden="true"
+                      />
                     ) : (
-                      <>
-                        <Film className="h-4 w-4" aria-hidden="true" />
-                        <span>{t.reels.buildRoastReelBtn}</span>
-                      </>
+                      <Link2 className="h-4 w-4" aria-hidden="true" />
                     )}
+                    <span>
+                      {copyStatus === "copied"
+                        ? t.reels.copiedLinkBtn
+                        : copyStatus === "failed"
+                          ? t.reels.copyFailedBtn
+                          : t.reels.copyLinkBtn}
+                    </span>
                   </button>
-                )}
-              </>
-            )}
+                  <span role="status" className="sr-only">
+                    {copyAnnouncement}
+                  </span>
+                </div>
+              </div>
+            </div>
           </div>
-        </DrawerContent>
-      </Drawer>
-    </>
+        )}
+      </div>
+    </>,
+    document.body
   );
 }

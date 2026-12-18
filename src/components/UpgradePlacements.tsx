@@ -34,16 +34,16 @@ export function SlimPrePaymentUpgradeBanner({
   const { t } = useLocale();
 
   return (
-    <div className="relative flex items-center justify-between gap-2.5 rounded-2xl bg-[#141416] py-3 pr-2.5 pl-3.5 text-[#F7F6F2] shadow-sm ring-1 ring-white/12">
+    <div className="relative flex items-center justify-between gap-2.5 rounded-2xl bg-[#18181B] py-3 pr-2.5 pl-3.5 text-[#FAF9F6] shadow-sm ring-1 ring-white/12">
       <div className="flex min-w-0 items-start gap-2.5">
-        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FF4D2E]/20 text-[#FF4D2E]">
+        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/20 text-[#F04E23]">
           <Flame className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="text-[13px] font-bold leading-snug text-[#F7F6F2]">
+          <p className="text-[13px] font-bold leading-snug text-[#FAF9F6]">
             {headline}
           </p>
-          <p className="mt-0.5 text-[11.5px] leading-snug text-[#F7F6F2]/75">
+          <p className="mt-0.5 text-[11.5px] leading-snug text-[#FAF9F6]/75">
             {body}
           </p>
         </div>
@@ -53,7 +53,7 @@ export function SlimPrePaymentUpgradeBanner({
         <button
           type="button"
           onClick={onUpgrade}
-          className="min-h-[36px] rounded-full bg-[#FF4D2E] px-3 text-[11.5px] font-bold text-white shadow-xs active:scale-[0.97] transition-transform"
+          className="min-h-[36px] rounded-full bg-[#F04E23] px-3 text-[11.5px] font-bold text-white shadow-xs active:scale-[0.97] transition-transform"
         >
           {cta}
         </button>
@@ -61,7 +61,7 @@ export function SlimPrePaymentUpgradeBanner({
           type="button"
           onClick={onDismiss}
           aria-label={t.upgradePlacements.dismissAria}
-          className="flex h-8 w-8 items-center justify-center rounded-full text-[#F7F6F2]/55 hover:bg-white/10 hover:text-white active:scale-95 transition-colors"
+          className="flex h-8 w-8 items-center justify-center rounded-full text-[#FAF9F6]/55 hover:bg-white/10 hover:text-white active:scale-95 transition-colors"
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -83,16 +83,16 @@ export function PostSettlementUpgradeCard({
   const copy = t.upgradePlacements.postSettlement;
 
   return (
-    <div className="elev-floating-dark rounded-2xl p-4 text-[#F7F6F2]">
+    <div className="elev-floating-dark rounded-2xl p-4 text-[#FAF9F6]">
       <div className="flex items-start gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FF4D2E]/20 text-[#FF4D2E] ring-1 ring-[#FF4D2E]/35">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F04E23]/20 text-[#F04E23] ring-1 ring-[#F04E23]/35">
           <Volume2 className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[14px] font-extrabold leading-snug text-[#F7F6F2]">
+          <p className="text-[14px] font-extrabold leading-snug text-[#FAF9F6]">
             {copy.headline}
           </p>
-          <p className="mt-1 text-[12.5px] leading-snug text-[#F7F6F2]/75">
+          <p className="mt-1 text-[12.5px] leading-snug text-[#FAF9F6]/75">
             {copy.body}
           </p>
         </div>
@@ -101,7 +101,7 @@ export function PostSettlementUpgradeCard({
       <button
         type="button"
         onClick={onUpgrade}
-        className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-sm active:scale-[0.98] transition-transform"
+        className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#F04E23] px-4 text-[13px] font-bold text-white shadow-sm active:scale-[0.98] transition-transform"
       >
         <Flame className="h-4 w-4" aria-hidden="true" />
         <span>{copy.cta}</span>
@@ -125,22 +125,22 @@ export function InChatLockedAudioBar({
   return (
     <div className="flex items-center justify-between gap-2.5 border-t border-black/[0.06] bg-[#F2F2F7]/90 px-4 py-2">
       <div className="flex min-w-0 items-center gap-2.5">
-        <div className="relative flex h-8 w-10 shrink-0 items-center justify-center gap-[2px] rounded-xl bg-[#141416] px-1.5 text-[#FF4D2E]">
+        <div className="relative flex h-8 w-10 shrink-0 items-center justify-center gap-[2px] rounded-xl bg-[#18181B] px-1.5 text-[#F04E23]">
           {[9, 15, 11, 17, 10].map((heightPx, idx) => (
             <span
               key={idx}
               style={{ height: `${heightPx}px` }}
-              className="w-[2px] rounded-full bg-[#FF4D2E]/85"
+              className="w-[2px] rounded-full bg-[#F04E23]/85"
               aria-hidden="true"
             />
           ))}
-          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[#141416] ring-1 ring-black/10">
+          <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-white text-[#18181B] ring-1 ring-black/10">
             <Lock className="h-2 w-2" aria-hidden="true" />
           </span>
         </div>
 
         <div className="min-w-0">
-          <p className="truncate text-[12px] font-bold leading-tight text-[#141416]">
+          <p className="truncate text-[12px] font-bold leading-tight text-[#18181B]">
             {copy.headline}
           </p>
           <p className="truncate text-[11px] leading-tight text-[#6E6E73]">
@@ -152,9 +152,9 @@ export function InChatLockedAudioBar({
       <button
         type="button"
         onClick={onUnlockAudio}
-        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full bg-[#141416] px-3 text-[11.5px] font-bold text-white active:scale-[0.97] transition-transform"
+        className="inline-flex min-h-[32px] shrink-0 items-center gap-1 rounded-full bg-[#18181B] px-3 text-[11.5px] font-bold text-white active:scale-[0.97] transition-transform"
       >
-        <Sparkles className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
+        <Sparkles className="h-3 w-3 text-[#F04E23]" aria-hidden="true" />
         <span>{copy.cta}</span>
       </button>
     </div>
@@ -202,7 +202,7 @@ export function SmsPaymentNudgeDrawer({
     >
       <DrawerContent>
         <DrawerHeader className="text-left">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#FF4D2E]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#F04E23]">
             {t.table.remindBtn}
           </span>
           <DrawerTitle>
@@ -214,17 +214,17 @@ export function SmsPaymentNudgeDrawer({
         </DrawerHeader>
 
         <div className="px-5 py-2">
-          <div className="rounded-2xl bg-[#141416] p-4 text-[#F7F6F2] ring-1 ring-white/10">
+          <div className="rounded-2xl bg-[#18181B] p-4 text-[#FAF9F6] ring-1 ring-white/10">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-[13.5px] font-bold leading-snug">
                   {t.table.nudgeModal.roastHeadline}
                 </p>
-                <p className="mt-0.5 text-[12px] text-[#F7F6F2]/75">
+                <p className="mt-0.5 text-[12px] text-[#FAF9F6]/75">
                   {t.table.nudgeModal.roastBody}
                 </p>
               </div>
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#FF4D2E]/20 text-[#FF4D2E]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/20 text-[#F04E23]">
                 <Flame className="h-4 w-4" aria-hidden="true" />
               </span>
             </div>
@@ -235,8 +235,8 @@ export function SmsPaymentNudgeDrawer({
                 onClick={() => setAttachRoast((v) => !v)}
                 className={`mt-3 inline-flex min-h-[38px] items-center gap-2 rounded-full px-3.5 text-[12px] font-bold transition-colors active:scale-[0.98] ${
                   attachRoast
-                    ? "bg-[#FF4D2E] text-white"
-                    : "bg-white/10 text-[#F7F6F2]/80"
+                    ? "bg-[#F04E23] text-white"
+                    : "bg-white/10 text-[#FAF9F6]/80"
                 }`}
               >
                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -246,7 +246,7 @@ export function SmsPaymentNudgeDrawer({
               <button
                 type="button"
                 onClick={onRequestUpgrade}
-                className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#FF4D2E] px-4 text-[12.5px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform"
+                className="mt-3 inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#F04E23] px-4 text-[12.5px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform"
               >
                 <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{t.table.nudgeModal.addAudioRoastCta}</span>
@@ -263,7 +263,7 @@ export function SmsPaymentNudgeDrawer({
               if (!target) return;
               void onSendReminder(target, isUpgraded && attachRoast);
             }}
-            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-sm font-bold text-white active:scale-[0.98] transition-transform disabled:opacity-60"
+            className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 text-sm font-bold text-white active:scale-[0.98] transition-transform disabled:opacity-60"
           >
             <MessageSquare className="h-4 w-4" aria-hidden="true" />
             <span>

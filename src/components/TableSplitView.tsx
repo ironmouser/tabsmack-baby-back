@@ -7,7 +7,6 @@ import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
 import {
-  Users,
   QrCode,
   AlertTriangle,
   Check,
@@ -21,6 +20,8 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
+  Mail,
+  ArrowLeftRight,
 } from "lucide-react";
 import {
   Drawer,
@@ -44,6 +45,7 @@ import {
   TableReelSheet,
   TableReelStickyPrompt,
   type ReelMediaMode,
+  type ReelStudioStep,
 } from "@/components/TableReelSheet";
 import { TableUpgradeDrawer } from "@/components/TableUpgradeDrawer";
 import {
@@ -98,6 +100,7 @@ export function TableSplitView({
     initialState.diners[0]?.id ?? 0
   );
   const [newDinerName, setNewDinerName] = useState("");
+  const [addDinerOpen, setAddDinerOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(initialShareOpen);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
   const [cheatSheetExpanded, setCheatSheetExpanded] = useState(false);
@@ -108,6 +111,8 @@ export function TableSplitView({
   const [reelOpen, setReelOpen] = useState(false);
   const [reelInitialMode, setReelInitialMode] =
     useState<ReelMediaMode>("smackshot");
+  const [reelInitialStep, setReelInitialStep] =
+    useState<ReelStudioStep>("camera");
   const [reelSkipPhotoPrompt, setReelSkipPhotoPrompt] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [customTipFocused, setCustomTipFocused] = useState(false);
@@ -772,14 +777,14 @@ export function TableSplitView({
     : 0;
 
   return (
-    <main className="flex flex-col pb-14">
-      {/* Sticky Coral Header Bar (Full-Bleed Top Safe Area) */}
+    <main className="flex flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+      {/* Sticky TabSmack Red Header Bar (Full-Bleed Top Safe Area) */}
       <header
         ref={headerRef}
-        className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs"
+        className="sticky top-0 z-30 w-full bg-[#D92D20] text-white shadow-xs"
       >
         <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Image
               src="/logos/icon-small-white-on-coral.svg"
               alt="TabSmack"
@@ -807,10 +812,10 @@ export function TableSplitView({
             <button
               type="button"
               onClick={() => setShareOpen(true)}
-              className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-2xs active:scale-[0.98] transition-transform duration-150"
+              className="flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-[12px] font-bold text-[#18181B] shadow-2xs active:scale-[0.98] transition-transform duration-150"
             >
+              <QrCode className="h-3.5 w-3.5 text-[#18181B]" aria-hidden="true" />
               <span>{t.table.guestQrBtn}</span>
-              <QrCode className="h-3.5 w-3.5 text-[#141416]" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -828,95 +833,107 @@ export function TableSplitView({
         onMouseLeave={roastPopup.handleMouseLeave}
       />
 
-      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-3">
-        {/* Top Chrome Group (Recessed Phase Switcher + Host Share Toolbar) */}
+      <div className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 pt-3">
+        {/* Top Chrome Group (Segmented Navigation + Compact Table Invite Strip) */}
         <div className="flex flex-col gap-3">
+          {/* 3-Tab Phase Switcher */}
+          <nav
+            aria-label="Table phases"
+            className="grid grid-cols-3 rounded-full bg-[#EFECE6] p-1 border border-[#EBE8E2]"
+          >
+            {(
+              [
+                { id: "claim", label: t.table.tabClaim },
+                { id: "settle", label: t.table.tabSettle },
+                { id: "summary", label: t.table.tabSummary },
+              ] as const
+            ).map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className="relative z-10 flex min-h-[38px] items-center justify-center rounded-full px-2 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]"
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="table-tab-pill"
+                      transition={{
+                        type: "spring",
+                        stiffness: 420,
+                        damping: 32,
+                      }}
+                      className="absolute inset-0 -z-10 rounded-full bg-[#111111] shadow-xs"
+                    />
+                  )}
+                  <span className={isActive ? "text-white" : "text-[#71717A]"}>
+                    {tab.label}
+                  </span>
+                </button>
+              );
+            })}
+          </nav>
 
-        {/* 3-Tab Phase Switcher (Tier 0 Recessed Track) */}
-        <nav
-          aria-label="Table phases"
-          className="surface-recessed grid grid-cols-3 rounded-full p-1"
-        >
-        {(
-          [
-            { id: "claim", label: t.table.tabClaim },
-            { id: "settle", label: t.table.tabSettle },
-            { id: "summary", label: t.table.tabSummary },
-          ] as const
-        ).map((tab) => {
-          const isActive = activeTab === tab.id;
-          const tabRadiusClass =
-            tab.id === "claim"
-              ? "rounded-[calc(var(--radius)*0.8)]"
-              : "rounded-full";
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative z-10 flex min-h-[38px] items-center justify-center ${tabRadiusClass} px-2 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]`}
-            >
-              {isActive && (
-                <motion.span
-                  layoutId="table-tab-pill"
-                  transition={{
-                    type: "spring",
-                    stiffness: 420,
-                    damping: 32,
-                  }}
-                  className={`absolute inset-0 -z-10 ${tabRadiusClass} bg-[#141416] shadow-xs`}
-                />
-              )}
-              <span className={isActive ? "text-white" : "text-[#6B6860]"}>
-                {tab.label}
-              </span>
-            </button>
-          );
-        })}
-        </nav>
+          {/* Compact Table Invite Strip */}
+          {activeTab === "claim" && isHostView && (
+            <section className="flex items-center justify-between gap-2.5 rounded-2xl bg-white px-3.5 py-2.5 border border-[#EBE8E2] shadow-[0_1px_2px_rgba(24,24,27,0.03)]">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAF9F6] border border-[#EBE8E2] text-[#18181B]">
+                  <Mail className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.08em] text-[#71717A]">
+                    {t.table.shareTableLabel}
+                  </span>
+                  <p className="truncate text-[13px] font-semibold text-[#18181B]">
+                    {t.table.shareTableSub}
+                  </p>
+                </div>
+              </div>
 
-        {/* Host Share Utility Toolbar (Tier 1 Grounded) */}
-        {activeTab === "claim" && isHostView && (
-          <section className="elev-1 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
-            <div className="min-w-0">
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] text-[#6B6860]">
-                {t.table.shareTableLabel}
-              </span>
-              <p className="truncate text-[12.5px] font-medium text-[#141416]">
-                {t.table.shareTableSub}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <a
-                href={inviteSmsHref}
-                onClick={handleSmsShareClick}
-                className="flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FF4D2E] px-3 text-[12.5px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
-              >
-                <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.table.textTableBtn}</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => setShareOpen(true)}
-                aria-label={t.table.guestQrBtn}
-                className="surface-recessed flex min-h-[36px] items-center justify-center rounded-xl px-2.5 text-[13px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
-              >
-                <QrCode className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </section>
-        )}
-      </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={inviteSmsHref}
+                  onClick={handleSmsShareClick}
+                  className="flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{t.table.textTableBtn}</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => setShareOpen(true)}
+                  aria-label={t.table.guestQrBtn}
+                  className="flex items-center -space-x-1.5 pl-0.5 active:scale-[0.97] transition-transform"
+                >
+                  {state.diners.slice(0, 3).map((d) => (
+                    <span
+                      key={d.id}
+                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EFECE6] text-[10px] font-bold text-[#18181B] ring-2 ring-white"
+                    >
+                      {getInitial(d.firstName)}
+                    </span>
+                  ))}
+                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#18181B] px-1 text-[10px] font-bold text-white ring-2 ring-white">
+                    {state.diners.length}
+                  </span>
+                </button>
+              </div>
+            </section>
+          )}
+        </div>
 
       {/* Diner "Who Are You?" Identity Prompt (Floating Dark Elevation) */}
       {!isHostView && whoAreYouOpen && (
-        <section className="elev-floating-dark rounded-2xl p-4 text-[#F7F6F2]">
+        <section className="elev-floating-dark rounded-2xl p-4 text-[#FAF9F6]">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#FF4D2E]">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F04E23]">
                 {t.table.whoAreYouLabel}
               </span>
-              <p className="mt-0.5 text-[13px] font-medium text-[#F7F6F2]">
+              <p className="mt-0.5 text-[13px] font-medium text-[#FAF9F6]">
                 {t.table.whoAreYouSub}
               </p>
             </div>
@@ -928,7 +945,7 @@ export function TableSplitView({
                 key={diner.id}
                 type="button"
                 onClick={() => selectActiveDiner(diner.id)}
-                className="min-h-[38px] rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#141416] active:scale-[0.98] transition-transform"
+                className="min-h-[38px] rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#18181B] active:scale-[0.98] transition-transform"
               >
                 {diner.firstName}
               </button>
@@ -945,12 +962,12 @@ export function TableSplitView({
               placeholder={t.table.notListedPlaceholder}
               value={newDinerName}
               onChange={(e) => setNewDinerName(e.target.value)}
-              className="min-h-[40px] flex-1 rounded-xl bg-white/[0.08] px-3 text-[13px] text-[#F7F6F2] ring-1 ring-white/15 placeholder:text-[#F7F6F2]/45 focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+              className="min-h-[40px] flex-1 rounded-xl bg-white/[0.08] px-3 text-[13px] text-[#FAF9F6] ring-1 ring-white/15 placeholder:text-[#FAF9F6]/45 focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
             />
             <button
               type="submit"
               disabled={busyAction === "join" || !newDinerName.trim()}
-              className="min-h-[40px] rounded-xl bg-[#FF4D2E] px-3.5 text-[13px] font-bold text-white disabled:opacity-50"
+              className="min-h-[40px] rounded-xl bg-[#F04E23] px-3.5 text-[13px] font-bold text-white disabled:opacity-50"
             >
               {t.table.joinBtn}
             </button>
@@ -961,51 +978,41 @@ export function TableSplitView({
       {/* ==================== TAB 1: CLAIM & ROAST ==================== */}
       {activeTab === "claim" && (
         <>
-          {/* Section 1: Table Chat (Uber-style Section Title + Tier 2 Raised Window) */}
-          <section className="flex flex-col gap-2.5 pt-1">
-            <div className="flex items-baseline justify-between gap-2 px-0.5">
-              <h2 className="section-title">{t.table.tableChatTitle}</h2>
-              <span className="text-[12px] font-medium text-[#6B6860]">
-                {t.table.tableChatSub}
-              </span>
-            </div>
+          {/* Section 1: Collapsible Table Banter */}
+          <BanterTheater
+            slug={slug}
+            tier={state.receipt.tier}
+            roastLocale={state.receipt.locale}
+            selectedPersona={state.receipt.selectedPersona}
+            upgradedByName={state.receipt.upgradedByName}
+            explicitMode={state.receipt.explicitMode}
+            roastAudioUrl={state.receipt.roastAudioUrl}
+            superlatives={state.receipt.superlatives}
+            banter={state.banter}
+            activeDiner={activeDiner}
+            isHostView={isHostView}
+            isPlayingRoast={isPlayingRoast}
+            sharingAudio={sharingAudio}
+            generatingRoast={generatingRoast}
+            onToggleRoastAudio={handleToggleRoastAudio}
+            onShareAudio={handleShareAudio}
+            onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
+            onOpenUpgrade={() => openUpgradeDrawer(null)}
+            onOpenReelBuilder={() => {
+              setReelInitialMode("smackshot");
+              setReelInitialStep("camera");
+              setReelSkipPhotoPrompt(false);
+              setReelOpen(true);
+            }}
+            onPromptSelectDiner={() => setWhoAreYouOpen(true)}
+            chatOpen={chatOpen}
+            onChatOpenChange={setChatOpen}
+            onRefreshState={async () => {
+              await refreshState();
+            }}
+          />
 
-            <BanterTheater
-              slug={slug}
-              tier={state.receipt.tier}
-              roastLocale={state.receipt.locale}
-              selectedPersona={state.receipt.selectedPersona}
-              upgradedByName={state.receipt.upgradedByName}
-              explicitMode={state.receipt.explicitMode}
-              roastAudioUrl={state.receipt.roastAudioUrl}
-              superlatives={state.receipt.superlatives}
-              banter={state.banter}
-              activeDiner={activeDiner}
-              isHostView={isHostView}
-              isPlayingRoast={isPlayingRoast}
-              sharingAudio={sharingAudio}
-              generatingRoast={generatingRoast}
-              onToggleRoastAudio={handleToggleRoastAudio}
-              onShareAudio={handleShareAudio}
-              onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
-              onOpenUpgrade={() => openUpgradeDrawer(null)}
-              onOpenReelBuilder={() => {
-                setReelInitialMode("smackshot");
-                setReelSkipPhotoPrompt(false);
-                setReelOpen(true);
-              }}
-              onPromptSelectDiner={() => setWhoAreYouOpen(true)}
-              chatOpen={chatOpen}
-              onChatOpenChange={setChatOpen}
-              onRefreshState={async () => {
-                await refreshState();
-              }}
-            />
-          </section>
-
-          <div aria-hidden="true" className="section-band" />
-
-          {/* Section 2: Receipt Claiming Zone (Uber-style Title + Recessed Diner Tray + Tier 3 Hero Receipt) */}
+          {/* Section 2: Claim Your Items & Receipt Card */}
           <section className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">
@@ -1013,274 +1020,289 @@ export function TableSplitView({
                   ? t.table.billBreakdownTitle
                   : t.table.claimItemsTitle}
               </h2>
-              <span className="truncate text-[12px] font-medium text-[#6B6860]">
-                {state.receipt.restaurantName}
+              <span className="truncate text-[12px] font-medium text-[#71717A]">
+                {t.table.receiptSuffix(state.receipt.restaurantName)}
               </span>
             </div>
 
-            {/* Active Diner Selector / Join (Tier 0 Recessed Control Tray) */}
-            <div className="surface-recessed flex flex-col gap-2 rounded-2xl p-2.5">
-              <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B6860]">
-                {state.receipt.splitMode === "even"
-                  ? t.table.dinersAtTableLabel
-                  : t.table.claimingAsLabel(activeDiner?.firstName ?? null)}
-              </span>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {state.diners.map((diner) => {
-                  const isSelected = diner.id === activeDinerId;
-                  return (
-                    <button
-                      key={diner.id}
-                      type="button"
-                      onClick={() => selectActiveDiner(diner.id)}
-                      className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+            {/* Horizontal Scrollable Diner Selector Pills */}
+            <div className="flex items-center gap-2 overflow-x-auto pt-2 px-1 pb-2.5 no-scrollbar">
+              {state.diners.map((diner) => {
+                const isSelected = diner.id === activeDinerId;
+                return (
+                  <button
+                    key={diner.id}
+                    type="button"
+                    onClick={() => selectActiveDiner(diner.id)}
+                    className={`relative flex min-h-[38px] shrink-0 items-center gap-2 rounded-full pl-3 pr-1.5 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+                      isSelected
+                        ? "bg-white text-[#18181B] border-2 border-[#D92D20] shadow-xs"
+                        : "bg-white text-[#18181B] border border-[#EBE8E2]"
+                    }`}
+                  >
+                    <span>{diner.firstName}</span>
+                    <span
+                      className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${
                         isSelected
-                          ? "bg-[#141416] text-white shadow-sm"
-                          : "bg-white/90 text-[#141416] ring-1 ring-black/[0.07]"
+                          ? "bg-[#111111] text-white"
+                          : "bg-[#EFECE6] text-[#18181B]"
                       }`}
                     >
-                      <span>{diner.firstName}</span>
-                      {diner.paymentStatus === "paid" && (
-                        <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
-                      )}
-                    </button>
-                  );
-                })}
+                      {getInitial(diner.firstName)}
+                    </span>
+                    {diner.paymentStatus === "paid" && (
+                      <Check className="h-3 w-3 stroke-[3] text-[#16A34A]" />
+                    )}
+                    {isSelected && (
+                      <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#D92D20] px-1.5 py-[1px] text-[9px] font-bold leading-none text-white">
+                        {t.table.youMicroBadge}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
 
+              {addDinerOpen ? (
                 <form
-                  onSubmit={handleJoinDiner}
-                  className="flex items-center gap-1.5"
+                  onSubmit={(e) => {
+                    void handleJoinDiner(e);
+                    setAddDinerOpen(false);
+                  }}
+                  className="flex shrink-0 items-center gap-1.5"
                 >
                   <input
                     type="text"
+                    autoFocus
                     maxLength={32}
                     placeholder={t.table.addDinerPlaceholder}
                     value={newDinerName}
                     onChange={(e) => setNewDinerName(e.target.value)}
-                    className="min-h-[36px] w-28 rounded-full bg-white/90 px-3 text-[13px] text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:w-36 focus:bg-white focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none transition-all"
+                    onBlur={() => {
+                      if (!newDinerName.trim()) setAddDinerOpen(false);
+                    }}
+                    className="min-h-[38px] w-32 rounded-full bg-white px-3 text-[13px] text-[#18181B] border border-[#EBE8E2] placeholder:text-[#71717A] focus:border-[#D92D20] focus:outline-none"
                   />
                   {newDinerName.trim() && (
                     <button
                       type="submit"
                       disabled={busyAction === "join"}
-                      className="min-h-[36px] rounded-full bg-[#FF4D2E] px-3 text-[13px] font-semibold text-white active:scale-[0.98] transition-transform duration-150"
+                      className="min-h-[38px] rounded-full bg-[#F04E23] px-3.5 text-[12px] font-bold text-white active:scale-[0.98]"
                     >
                       {t.table.joinBtn}
                     </button>
                   )}
                 </form>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAddDinerOpen(true)}
+                  className="flex min-h-[38px] shrink-0 items-center rounded-full bg-white px-3.5 text-[13px] font-semibold text-[#18181B] border border-[#EBE8E2] hover:bg-[#FAF9F6] active:scale-[0.98] transition-transform"
+                >
+                  {t.table.addDinerBtn}
+                </button>
+              )}
             </div>
 
-            {/* Itemized Receipt Card (Tier 3 Focal Hero Elevation) */}
-            <div className="elev-3 rounded-2xl p-4.5">
-            <div className="border-b border-black/[0.08] pb-2.5">
-              <h1 className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
-                {state.receipt.restaurantName} &bull;{" "}
-                {state.receipt.splitMode === "even"
-                  ? t.table.evenSplitLabel
-                  : t.table.itemizedReceiptLabel}
-              </h1>
-            </div>
+            {/* Itemized Receipt Card */}
+            <div className="rounded-[20px] bg-white p-4 border border-[#EBE8E2] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
+              {/* Unclaimed Alert Banner */}
+              {state.receipt.splitMode === "itemized" &&
+                state.split.unclaimedItemIds.length > 0 && (
+                  <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-[#FEF2F2] px-3.5 py-2.5">
+                    <span className="text-[13px] font-semibold tabular-nums text-[#D92D20]">
+                      {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} (
+                      <NumberFlow
+                        value={state.split.unclaimedFoodCents / 100}
+                        format={CURRENCY_FORMAT}
+                      />
+                      )
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busyAction === "interrogate"}
+                      onClick={handleInterrogate}
+                      className="min-h-[34px] shrink-0 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
+                    >
+                      {busyAction === "interrogate"
+                        ? t.table.roastingBtn
+                        : t.table.interrogateBtn}
+                    </button>
+                  </div>
+                )}
 
-            {/* Unclaimed Alert */}
-            {state.receipt.splitMode === "itemized" &&
-              state.split.unclaimedItemIds.length > 0 && (
-                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 ring-1 ring-[#FF4D2E]/20">
-                  <span className="text-[13px] font-semibold tabular-nums text-[#FF4D2E]">
-                    {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} (
-                    <NumberFlow
-                      value={state.split.unclaimedFoodCents / 100}
-                      format={CURRENCY_FORMAT}
-                    />
-                    )
+              {/* Even Split Summary Banner */}
+              {state.receipt.splitMode === "even" && (
+                <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl bg-[#FAF9F6] px-3.5 py-2.5 border border-[#EBE8E2]">
+                  <span className="text-[13px] font-medium text-[#18181B]">
+                    {t.table.splitEvenlyBanner(state.diners.length)}
                   </span>
                   <button
                     type="button"
-                    disabled={busyAction === "interrogate"}
-                    onClick={handleInterrogate}
-                    className="min-h-[36px] rounded-lg bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
+                    onClick={() => setEvenItemsExpanded((v) => !v)}
+                    className="shrink-0 text-[12px] font-semibold text-[#F04E23] hover:underline"
                   >
-                    {busyAction === "interrogate"
-                      ? t.table.roastingBtn
-                      : t.table.interrogateBtn}
+                    {evenItemsExpanded
+                      ? t.table.hideItems
+                      : t.table.viewItems(state.items.length)}
                   </button>
                 </div>
               )}
 
-            {/* Even Split Summary Banner or Itemized Rows */}
-            {state.receipt.splitMode === "even" && (
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-xl bg-[#F7F6F2] px-3.5 py-2.5 ring-1 ring-black/[0.06]">
-                <span className="text-[13px] font-medium text-[#141416]">
-                  {t.table.splitEvenlyBanner(state.diners.length)}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setEvenItemsExpanded((v) => !v)}
-                  className="shrink-0 text-[12px] font-semibold text-[#FF4D2E] hover:underline"
-                >
-                  {evenItemsExpanded
-                    ? t.table.hideItems
-                    : t.table.viewItems(state.items.length)}
-                </button>
-              </div>
-            )}
+              {/* 2-Line Receipt Item Rows */}
+              {(state.receipt.splitMode !== "even" || evenItemsExpanded) && (
+                <div className="flex flex-col divide-y divide-[#F0EDE8]">
+                  {state.items.map((item) => {
+                    const claimers = item.claimedByDinerIds
+                      .map((id) => state.diners.find((d) => d.id === id))
+                      .filter((d): d is NonNullable<typeof d> => Boolean(d));
 
-            {/* 2-Line Receipt Item Rows */}
-            {(state.receipt.splitMode !== "even" || evenItemsExpanded) && (
-              <div className="mt-2 flex flex-col divide-y divide-black/[0.05]">
-              {state.items.map((item) => {
-                const claimers = item.claimedByDinerIds
-                  .map((id) => state.diners.find((d) => d.id === id))
-                  .filter((d): d is NonNullable<typeof d> => Boolean(d));
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`py-3 transition-colors duration-200 ${
-                      item.isSharedEvenly
-                        ? "rounded-lg bg-[#F7F6F2]/70 px-1.5"
-                        : ""
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <button
-                        type="button"
-                        disabled={state.receipt.splitMode === "even"}
-                        onClick={() => handleToggleClaim(item.id)}
-                        className="flex min-h-[24px] flex-1 flex-col items-start text-left active:scale-[0.99] transition-transform duration-150"
-                      >
-                        <span className="text-[14px] font-medium text-[#141416]">
-                          {item.name}
-                        </span>
-                      </button>
-                      <span className="shrink-0 text-[14px] font-medium tabular-nums text-[#141416]">
-                        <NumberFlow
-                          value={item.priceCents / 100}
-                          format={CURRENCY_FORMAT}
-                        />
-                      </span>
-                    </div>
-
-                    {/* Bottom Sub-row: Circular Claimer Chips + Table Split Pill */}
-                    <div className="mt-1.5 flex items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        disabled={state.receipt.splitMode === "even"}
-                        onClick={() => handleToggleClaim(item.id)}
-                        className="flex min-h-[32px] flex-1 flex-wrap items-center gap-1 text-left"
-                      >
-                        {claimers.length === 0 && !item.isSharedEvenly ? (
-                          <span className="inline-flex min-h-[32px] items-center rounded-full bg-[#ff4c2d12] px-3 text-[12px] font-semibold text-[#ff4c2d] shadow-[0_0_2px_#ff4c2d] active:scale-[0.98] transition-transform duration-150">
-                            {t.table.tapToClaim}
-                          </span>
-                        ) : (
-                          <AnimatePresence initial={false}>
-                            {claimers.map((diner) => (
-                              <motion.span
-                                key={diner.id}
-                                initial={{ scale: 0.5, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 1 }}
-                                exit={{ scale: 0.5, opacity: 0 }}
-                                transition={{
-                                  type: "spring",
-                                  stiffness: 520,
-                                  damping: 24,
-                                }}
-                                title={diner.firstName}
-                                className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
-                                  diner.id === activeDinerId
-                                    ? "bg-[#141416] text-white"
-                                    : "bg-[#EAE8E1] text-[#141416]"
-                                }`}
-                              >
-                                {getInitial(diner.firstName)}
-                              </motion.span>
-                            ))}
-                          </AnimatePresence>
-                        )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleToggleShared(item.id)}
-                        className={`flex min-h-[32px] shrink-0 items-center gap-1 rounded-md px-2 text-[12px] font-semibold transition-colors active:scale-[0.98] ${
+                    return (
+                      <div
+                        key={item.id}
+                        className={`py-3 transition-colors duration-200 ${
                           item.isSharedEvenly
-                            ? "bg-[#FF4D2E]/12 text-[#FF4D2E]"
-                            : "bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.06]"
+                            ? "rounded-xl bg-[#FAF9F6] px-2"
+                            : ""
                         }`}
                       >
-                        <Users className="h-3 w-3" aria-hidden="true" />
-                        <span>{t.table.tableSplitPill}</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              </div>
-            )}
+                        <div className="flex items-start justify-between gap-3">
+                          <button
+                            type="button"
+                            disabled={state.receipt.splitMode === "even"}
+                            onClick={() => handleToggleClaim(item.id)}
+                            className="flex min-h-[24px] flex-1 flex-col items-start text-left active:scale-[0.99] transition-transform duration-150"
+                          >
+                            <span className="text-[15px] font-semibold leading-[1.35] text-[#18181B]">
+                              {item.name}
+                            </span>
+                          </button>
+                          <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#18181B]">
+                            <NumberFlow
+                              value={item.priceCents / 100}
+                              format={CURRENCY_FORMAT}
+                            />
+                          </span>
+                        </div>
 
-            {/* Receipt Totals (Dashed Receipt Perforation) */}
-            <div className="mt-3 space-y-1.5 border-t border-dashed border-black/[0.14] pt-3.5 text-[13px] text-[#6B6860]">
-              <div className="flex justify-between tabular-nums">
-                <span>{t.scanner.subtotal}</span>
-                <NumberFlow
-                  value={state.receipt.subtotalCents / 100}
-                  format={CURRENCY_FORMAT}
-                />
-              </div>
-              {state.receipt.discountCents > 0 && (
-                <div className="flex justify-between tabular-nums text-[#16A34A]">
-                  <span>{t.scanner.discount}</span>
-                  <span>
-                    -
-                    <NumberFlow
-                      value={state.receipt.discountCents / 100}
-                      format={CURRENCY_FORMAT}
-                    />
-                  </span>
+                        {/* Bottom Sub-row: Circular Claimer Chips + Table Split Pill */}
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            disabled={state.receipt.splitMode === "even"}
+                            onClick={() => handleToggleClaim(item.id)}
+                            className="flex min-h-[32px] flex-1 flex-wrap items-center gap-1 text-left"
+                          >
+                            {claimers.length === 0 && !item.isSharedEvenly ? (
+                              <span className="inline-flex min-h-[30px] items-center rounded-full bg-[#FEF2F2] px-3 text-[12px] font-semibold text-[#D92D20] active:scale-[0.98] transition-transform duration-150">
+                                {t.table.tapToClaim}
+                              </span>
+                            ) : (
+                              <AnimatePresence initial={false}>
+                                {claimers.map((diner) => (
+                                  <motion.span
+                                    key={diner.id}
+                                    initial={{ scale: 0.5, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0.5, opacity: 0 }}
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 520,
+                                      damping: 24,
+                                    }}
+                                    title={diner.firstName}
+                                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                                      diner.id === activeDinerId
+                                        ? "bg-[#111111] text-white"
+                                        : "bg-[#EFECE6] text-[#18181B]"
+                                    }`}
+                                  >
+                                    {getInitial(diner.firstName)}
+                                  </motion.span>
+                                ))}
+                              </AnimatePresence>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleShared(item.id)}
+                            className={`flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold transition-colors active:scale-[0.98] ${
+                              item.isSharedEvenly
+                                ? "bg-[#FEF2F2] text-[#D92D20] border border-[#D92D20]/20"
+                                : "bg-[#FAF9F6] text-[#18181B] border border-[#EBE8E2]"
+                            }`}
+                          >
+                            <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
+                            <span>{t.table.tableSplitPill}</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               )}
-              <div className="flex justify-between tabular-nums">
-                <span>{t.scanner.tax}</span>
-                <NumberFlow
-                  value={state.receipt.taxCents / 100}
-                  format={CURRENCY_FORMAT}
-                />
-              </div>
-              {state.receipt.surchargeCents > 0 && (
+
+              {/* Receipt Totals Footer */}
+              <div className="mt-3 space-y-1.5 border-t border-[#F0EDE8] pt-3.5 text-[13px] text-[#71717A]">
                 <div className="flex justify-between tabular-nums">
-                  <span>
-                    {state.receipt.hasAutoGratuity
-                      ? t.scanner.autoGratLine(state.split.autoGratuityPercent)
-                      : t.scanner.serviceFees}
-                  </span>
+                  <span>{t.scanner.subtotal}</span>
                   <NumberFlow
-                    value={state.receipt.surchargeCents / 100}
+                    value={state.receipt.subtotalCents / 100}
                     format={CURRENCY_FORMAT}
                   />
                 </div>
-              )}
-              <div className="flex justify-between tabular-nums">
-                <span>
-                  {state.receipt.hasAutoGratuity
-                    ? t.table.extraTipShort
-                    : t.scanner.tipLine(state.receipt.tipPercent)}
-                </span>
-                <NumberFlow
-                  value={state.split.tipCents / 100}
-                  format={CURRENCY_FORMAT}
-                />
+                {state.receipt.discountCents > 0 && (
+                  <div className="flex justify-between tabular-nums text-[#16A34A]">
+                    <span>{t.scanner.discount}</span>
+                    <span>
+                      -
+                      <NumberFlow
+                        value={state.receipt.discountCents / 100}
+                        format={CURRENCY_FORMAT}
+                      />
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between tabular-nums">
+                  <span>{t.scanner.tax}</span>
+                  <NumberFlow
+                    value={state.receipt.taxCents / 100}
+                    format={CURRENCY_FORMAT}
+                  />
+                </div>
+                {state.receipt.surchargeCents > 0 && (
+                  <div className="flex justify-between tabular-nums">
+                    <span>
+                      {state.receipt.hasAutoGratuity
+                        ? t.scanner.autoGratLine(state.split.autoGratuityPercent)
+                        : t.scanner.serviceFees}
+                    </span>
+                    <NumberFlow
+                      value={state.receipt.surchargeCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                  </div>
+                )}
+                <div className="flex justify-between tabular-nums">
+                  <span>
+                    {state.receipt.hasAutoGratuity
+                      ? t.table.extraTipShort
+                      : t.scanner.tipLine(state.receipt.tipPercent)}
+                  </span>
+                  <NumberFlow
+                    value={state.split.tipCents / 100}
+                    format={CURRENCY_FORMAT}
+                  />
+                </div>
+                <Separator className="my-2 bg-[#F0EDE8]" />
+                <div className="flex justify-between text-[16px] font-bold tabular-nums text-[#18181B]">
+                  <span>{t.table.total}</span>
+                  <NumberFlow
+                    value={state.split.grandTotalCents / 100}
+                    format={CURRENCY_FORMAT}
+                  />
+                </div>
               </div>
-              <Separator className="my-1.5 bg-black/[0.08]" />
-              <div className="flex justify-between text-[15px] font-bold tabular-nums text-[#141416]">
-                <span>{t.table.total}</span>
-                <NumberFlow
-                  value={state.split.grandTotalCents / 100}
-                  format={CURRENCY_FORMAT}
-                />
-              </div>
-            </div>
             </div>
 
             {/* Placement 2: Bill Summary Slim Dismissible Upgrade Banner */}
@@ -1295,25 +1317,27 @@ export function TableSplitView({
             )}
           </section>
 
-          {/* Proceed to Settle CTA with Live Running Share */}
-          <button
-            type="button"
-            onClick={() => setActiveTab("settle")}
-            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-[13px] font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_20px_-6px_rgba(20,20,22,0.32)] active:scale-[0.98] transition-transform duration-150"
-          >
-            <span>
-              {t.table.proceedSettleBtn}
-              {activeBreakdown ? " (" : ""}
-              {activeBreakdown && (
-                <NumberFlow
-                  value={activeBreakdown.totalWithTipCents / 100}
-                  format={CURRENCY_FORMAT}
-                />
-              )}
-              {activeBreakdown ? ")" : ""}
-            </span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </button>
+          {/* Sticky Bottom CTA with Safe-Area Padding */}
+          <div className="sticky bottom-0 z-20 -mx-4 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => setActiveTab("settle")}
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] px-5 text-[13px] font-bold uppercase tracking-[0.06em] text-white shadow-[0_8px_20px_-6px_rgba(17,17,17,0.35)] active:scale-[0.98] transition-transform duration-150"
+            >
+              <span>
+                {t.table.proceedSettleBtn}
+                {activeBreakdown ? " (" : ""}
+                {activeBreakdown && (
+                  <NumberFlow
+                    value={activeBreakdown.totalWithTipCents / 100}
+                    format={CURRENCY_FORMAT}
+                  />
+                )}
+                {activeBreakdown ? ")" : ""}
+              </span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </>
       )}
 
@@ -1323,31 +1347,31 @@ export function TableSplitView({
           {/* Section 1: Host At-Table Tools (Cheat Sheet & Cash Handoffs) */}
           {isHostView && (
             <>
-              <section className="flex flex-col gap-3 pt-1">
-                <div className="px-0.5">
-                  <h2 className="section-title">{t.table.hostToolsTitle}</h2>
-                  <p className="mt-0.5 text-[13px] text-[#6B6860]">
-                    {t.table.hostToolsSub}
-                  </p>
-                </div>
+          <section className="flex flex-col gap-3 pt-1">
+            <div className="px-0.5">
+              <h2 className="section-title">{t.table.hostToolsTitle}</h2>
+              <p className="mt-0.5 text-[13px] text-[#71717A]">
+                {t.table.hostToolsSub}
+              </p>
+            </div>
 
-                {/* Host Cash Confirmations ("Got Cash ✓") — Tier 3 Urgent Action Card */}
+                {/* Host Cash Confirmations ("Got Cash ✓") */}
                 {pendingCashDiners.length > 0 && (
-                  <div className="elev-3 rounded-2xl p-4">
-                  <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#16A34A]">
+                  <div className="rounded-[20px] bg-white p-4 border border-[#EBE8E2] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-[#16A34A]">
                     {t.table.cashHandoffsLabel}
                   </span>
                   <div className="mt-2.5 flex flex-col gap-2">
                     {pendingCashDiners.map((diner) => (
                       <div
                         key={diner.dinerId}
-                        className="surface-recessed flex items-center justify-between gap-3 rounded-xl px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-3 rounded-2xl bg-[#FAF9F6] px-3.5 py-2.5 border border-[#EBE8E2]"
                       >
                         <div>
-                          <p className="text-[14px] font-semibold text-[#141416]">
+                          <p className="text-[14px] font-semibold text-[#18181B]">
                             {diner.firstName}
                           </p>
-                          <p className="text-[13px] tabular-nums text-[#6B6860]">
+                          <p className="text-[13px] tabular-nums text-[#71717A]">
                             {t.table.payingCashLine}{" "}
                             <NumberFlow
                               value={diner.totalWithTipCents / 100}
@@ -1362,7 +1386,7 @@ export function TableSplitView({
                           onClick={() =>
                             handleConfirmCash(diner.dinerId, diner.firstName)
                           }
-                          className="flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-3.5 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                          className="flex min-h-[38px] items-center gap-1 rounded-full bg-[#16A34A] px-3.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
                         >
                           <span>{t.table.gotCashBtn}</span>
                           <Check className="h-3.5 w-3.5 stroke-[3]" />
@@ -1373,14 +1397,14 @@ export function TableSplitView({
                   </div>
                 )}
 
-                {/* SERVER CHEAT SHEET Card — Tier 2 Raised Interactive Card */}
-                <div className="elev-2 rounded-2xl p-4">
+                {/* SERVER CHEAT SHEET Card */}
+                <div className="rounded-[20px] bg-white p-4 border border-[#EBE8E2] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-[16px] font-extrabold tracking-tight text-[#141416]">
+                      <h3 className="text-[16px] font-bold tracking-tight text-[#18181B]">
                         {t.table.serverCheatTitle}
                       </h3>
-                    <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                    <p className="mt-0.5 text-[13px] text-[#71717A]">
                       {cheatSheetExpanded
                         ? t.table.serverCheatExpandedSub
                         : t.table.serverCheatCollapsedSub}
@@ -1392,7 +1416,7 @@ export function TableSplitView({
                       <button
                         type="button"
                         onClick={() => setCheatSheetOpen(true)}
-                        className="surface-recessed flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
+                        className="flex min-h-[34px] items-center gap-1 rounded-full bg-[#FAF9F6] px-3 text-[12px] font-semibold text-[#18181B] border border-[#EBE8E2] active:scale-[0.98] transition-transform duration-150"
                       >
                         <Maximize2 className="h-3 w-3" aria-hidden="true" />
                         <span>{t.table.fullViewBtn}</span>
@@ -1402,7 +1426,7 @@ export function TableSplitView({
                       type="button"
                       onClick={() => setCheatSheetExpanded((v) => !v)}
                       aria-expanded={cheatSheetExpanded}
-                      className="surface-recessed flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-[12px] font-semibold text-[#141416] active:scale-[0.98] transition-transform duration-150"
+                      className="flex min-h-[34px] items-center gap-1 rounded-full bg-[#FAF9F6] px-3 text-[12px] font-semibold text-[#18181B] border border-[#EBE8E2] active:scale-[0.98] transition-transform duration-150"
                     >
                       <span>
                         {cheatSheetExpanded
@@ -1422,7 +1446,7 @@ export function TableSplitView({
                   <>
                     <div className="mt-4 flex flex-col divide-y divide-black/[0.06]">
                       {cardPayers.length === 0 ? (
-                        <p className="py-2 text-[13px] text-[#6B6860]">
+                        <p className="py-2 text-[13px] text-[#71717A]">
                           {t.table.noCardAtTableHint}
                         </p>
                       ) : (
@@ -1437,7 +1461,7 @@ export function TableSplitView({
                               className="flex items-start justify-between py-2.5"
                             >
                               <div>
-                                <p className="text-[14px] font-semibold text-[#141416]">
+                                <p className="text-[14px] font-semibold text-[#18181B]">
                                   {isMain
                                     ? t.table.mainCardRemainder(diner.firstName)
                                     : t.table.cardSuffix(diner.firstName)}
@@ -1449,7 +1473,7 @@ export function TableSplitView({
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[14px] font-bold tabular-nums text-[#141416]">
+                              <span className="text-[14px] font-bold tabular-nums text-[#18181B]">
                                 <NumberFlow
                                   value={amount / 100}
                                   format={CURRENCY_FORMAT}
@@ -1461,12 +1485,12 @@ export function TableSplitView({
                       )}
                     </div>
 
-                    <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] text-[#9C988F]">
+                    <p className="mt-3 border-t border-black/[0.06] pt-2.5 text-[12px] text-[#71717A]">
                       {t.table.cardsCoverHint}
                     </p>
 
                     {state.split.cardLimitWarning && (
-                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#FF4D2E]/10 px-3 py-2 text-[13px] font-medium text-[#FF4D2E] ring-1 ring-[#FF4D2E]/25">
+                      <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#F04E23]/10 px-3 py-2 text-[13px] font-medium text-[#F04E23] ring-1 ring-[#F04E23]/25">
                         <AlertTriangle className="h-4 w-4 shrink-0" />
                         <span>
                           {t.table.cardLimitWarn(state.split.cardPayerCount)}
@@ -1489,7 +1513,7 @@ export function TableSplitView({
                 {t.table.payHostTitle(hostDiner?.firstName ?? t.table.hostFallback)}
               </h2>
               {activeBreakdown && (
-                <span className="text-[15px] font-extrabold tabular-nums text-[#141416]">
+                <span className="text-[15px] font-extrabold tabular-nums text-[#18181B]">
                   <NumberFlow
                     value={activeAmountCents / 100}
                     format={CURRENCY_FORMAT}
@@ -1501,7 +1525,7 @@ export function TableSplitView({
             {/* Active Diner Selector for Settlement (Host Only — Recessed Tray) */}
             {isHostView && (
               <div className="surface-recessed flex flex-col gap-1.5 rounded-2xl p-2.5">
-                <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#6B6860]">
+                <span className="px-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-[#71717A]">
                   {t.table.viewingShareLabel}
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -1514,8 +1538,8 @@ export function TableSplitView({
                         onClick={() => setActiveDinerId(diner.id)}
                         className={`flex min-h-[36px] items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                           isSelected
-                            ? "bg-[#141416] text-white shadow-sm"
-                            : "bg-white/90 text-[#141416] ring-1 ring-black/[0.07]"
+                            ? "bg-[#18181B] text-white shadow-sm"
+                            : "bg-white/90 text-[#18181B] ring-1 ring-black/[0.07]"
                         }`}
                       >
                         <span>{diner.firstName}</span>
@@ -1532,19 +1556,19 @@ export function TableSplitView({
             {/* SETTLE UP WITH HOST */}
             {activeBreakdown && (
               <div className="flex flex-col gap-2.5">
-                <p className="px-0.5 text-[13px] text-[#6B6860]">
+                <p className="px-0.5 text-[13px] text-[#71717A]">
                   {t.table.chooseSettlingSub(activeBreakdown.firstName)}
                 </p>
 
                 {state.receipt.hasAutoGratuity && (
                   <div className="surface-recessed flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[12px]">
-                    <div className="flex items-center gap-1.5 font-semibold text-[#141416]">
-                      <Lock className="h-3.5 w-3.5 text-[#6B6860]" aria-hidden="true" />
+                    <div className="flex items-center gap-1.5 font-semibold text-[#18181B]">
+                      <Lock className="h-3.5 w-3.5 text-[#71717A]" aria-hidden="true" />
                       <span>
                         {t.scanner.autoGratLine(state.split.autoGratuityPercent)}
                       </span>
                     </div>
-                    <span className="font-bold tabular-nums text-[#141416]">
+                    <span className="font-bold tabular-nums text-[#18181B]">
                       <NumberFlow
                         value={activeBreakdown.autoGratuityCents / 100}
                         format={CURRENCY_FORMAT}
@@ -1598,7 +1622,7 @@ export function TableSplitView({
                       sub: t.table.triggersCashRoast,
                       missingHandle: false,
                       badge: "💵",
-                      badgeClass: "bg-[#EAE8E1] text-[#141416]",
+                      badgeClass: "bg-[#EFECE6] text-[#18181B]",
                       amountCents: activeBreakdown.totalWithTipCents,
                       showAmountInTitle: false,
                     },
@@ -1608,7 +1632,7 @@ export function TableSplitView({
                       sub: t.table.preTipServerSplit,
                       missingHandle: false,
                       badge: "💳",
-                      badgeClass: "bg-[#EAE8E1] text-[#141416]",
+                      badgeClass: "bg-[#EFECE6] text-[#18181B]",
                       amountCents: activeBreakdown.cardAtTableCents,
                       showAmountInTitle: false,
                     },
@@ -1622,16 +1646,16 @@ export function TableSplitView({
                     : [0, 15, 18, 20, 25];
 
                   return (
-                    <div
-                      key={option.id}
-                      className={`rounded-2xl transition-all duration-150 ${
-                        option.missingHandle
-                          ? "surface-recessed opacity-50"
-                          : isSelected
-                            ? "elev-3 ring-2 ring-[#141416]"
-                            : "elev-1 hover:bg-white"
-                      }`}
-                    >
+                      <div
+                        key={option.id}
+                        className={`rounded-[20px] transition-all duration-150 ${
+                          option.missingHandle
+                            ? "bg-[#EFECE6]/60 border border-[#EBE8E2] opacity-55"
+                            : isSelected
+                              ? "bg-white border-2 border-[#111111] shadow-[0_2px_10px_rgba(24,24,27,0.06)]"
+                              : "bg-white border border-[#EBE8E2] hover:border-[#D4D1CA]"
+                        }`}
+                      >
                       <button
                         type="button"
                         disabled={isDisabled}
@@ -1651,10 +1675,10 @@ export function TableSplitView({
                             {option.badge}
                           </span>
                           <div>
-                            <p className="text-[14px] font-semibold text-[#141416]">
+                            <p className="text-[14px] font-semibold text-[#18181B]">
                               {option.label}
                               {option.showAmountInTitle && (
-                                <span className="ml-1 font-medium tabular-nums text-[#6B6860]">
+                                <span className="ml-1 font-medium tabular-nums text-[#71717A]">
                                   (
                                   <NumberFlow
                                     value={option.amountCents / 100}
@@ -1665,7 +1689,7 @@ export function TableSplitView({
                               )}
                             </p>
                             {option.sub && (
-                              <p className="text-[12px] text-[#6B6860]">
+                              <p className="text-[12px] text-[#71717A]">
                                 {option.sub}
                               </p>
                             )}
@@ -1678,7 +1702,7 @@ export function TableSplitView({
                             {t.table.selectedBadge}
                           </Badge>
                         ) : (
-                          <span className="text-[13px] font-medium tabular-nums text-[#9C988F]">
+                          <span className="text-[13px] font-medium tabular-nums text-[#71717A]">
                             <NumberFlow
                               value={option.amountCents / 100}
                               format={CURRENCY_FORMAT}
@@ -1690,12 +1714,12 @@ export function TableSplitView({
                       {isSelected && (
                         <div className="border-t border-black/[0.06] px-3.5 pt-2.5 pb-3">
                           {state.receipt.hasAutoGratuity && (
-                            <div className="mb-2 flex items-center justify-between text-[12px] text-[#6B6860]">
+                            <div className="mb-2 flex items-center justify-between text-[12px] text-[#71717A]">
                               <span className="inline-flex items-center gap-1">
                                 <Lock className="h-3 w-3" aria-hidden="true" />
                                 {t.scanner.autoGratLine(state.split.autoGratuityPercent)}
                               </span>
-                              <span className="font-semibold tabular-nums text-[#141416]">
+                              <span className="font-semibold tabular-nums text-[#18181B]">
                                 <NumberFlow
                                   value={activeBreakdown.autoGratuityCents / 100}
                                   format={CURRENCY_FORMAT}
@@ -1705,7 +1729,7 @@ export function TableSplitView({
                           )}
 
                           <div className="flex items-center justify-between text-[12px]">
-                            <span className="font-semibold text-[#141416]">
+                            <span className="font-semibold text-[#18181B]">
                               {state.receipt.hasAutoGratuity
                                 ? t.table.addExtraTip
                                 : t.table.tipLabel}
@@ -1728,12 +1752,12 @@ export function TableSplitView({
                                   type="button"
                                   disabled={busyAction === "update-tip"}
                                   onClick={() => handleUpdateDinerTip(null)}
-                                  className="font-semibold text-[#FF4D2E] hover:underline"
+                                  className="font-semibold text-[#F04E23] hover:underline"
                                 >
                                   {t.table.resetTip(state.receipt.tipPercent)}
                                 </button>
                               ) : (
-                                <span className="text-[11px] font-medium text-[#6B6860]">
+                                <span className="text-[11px] font-medium text-[#71717A]">
                                   {t.table.hostDefault}
                                 </span>
                               ))}
@@ -1749,10 +1773,10 @@ export function TableSplitView({
                                   type="button"
                                   disabled={busyAction === "update-tip"}
                                   onClick={() => handleUpdateDinerTip(pct)}
-                                  className={`min-h-[34px] rounded-lg px-2.5 text-[12px] font-semibold tabular-nums transition-colors active:scale-[0.98] ${
+                                  className={`min-h-[34px] rounded-full px-3 text-[12px] font-semibold tabular-nums transition-colors active:scale-[0.98] ${
                                     activePct
-                                      ? "bg-[#FF4D2E] text-white"
-                                      : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.08]"
+                                      ? "bg-[#F04E23] text-white"
+                                      : "bg-[#FAF9F6] text-[#18181B] border border-[#EBE8E2]"
                                   }`}
                                 >
                                   {state.receipt.hasAutoGratuity && pct > 0
@@ -1785,13 +1809,13 @@ export function TableSplitView({
                                 onFocus={() => setCustomTipFocused(true)}
                                 onBlur={() => setCustomTipFocused(false)}
                                 onChange={(e) => setCustomTipInput(e.target.value)}
-                                className="h-[34px] w-14 rounded-lg bg-[#F7F6F2] px-2 text-center text-[12px] tabular-nums text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                                className="h-[34px] w-14 rounded-lg bg-[#FAF9F6] px-2 text-center text-[12px] tabular-nums text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                               />
                               {customTipInput.trim() !== "" && (
                                 <button
                                   type="submit"
                                   disabled={busyAction === "update-tip"}
-                                  className="h-[34px] rounded-lg bg-[#141416] px-2.5 text-[12px] font-semibold text-white"
+                                  className="h-[34px] rounded-lg bg-[#18181B] px-2.5 text-[12px] font-semibold text-white"
                                 >
                                   {t.table.setBtn}
                                 </button>
@@ -1811,7 +1835,7 @@ export function TableSplitView({
                                     option.amountCents
                                   )
                                 }
-                                className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#141416] px-3 text-[13px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
+                                className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[#111111] px-4 text-[13px] font-bold text-white active:scale-[0.98] transition-transform duration-150"
                               >
                                 <span>
                                   {option.id === "zelle"
@@ -1846,7 +1870,7 @@ export function TableSplitView({
                                     className={`mt-2 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-transform duration-150 active:scale-[0.98] ${
                                       activeDiner.paymentStatus === "paid"
                                         ? "bg-[#16A34A] text-white"
-                                        : "bg-[#F7F6F2] text-[#141416] ring-1 ring-black/[0.12] hover:bg-[#EAE8E1]"
+                                        : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.12] hover:bg-[#EFECE6]"
                                     }`}
                                   >
                                     {activeDiner.paymentStatus === "paid" ? (
@@ -1883,7 +1907,7 @@ export function TableSplitView({
                                 className={`mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl px-3 text-[13px] font-bold transition-transform duration-150 active:scale-[0.98] ${
                                   activeDiner.paymentStatus === "paid"
                                     ? "bg-[#16A34A] text-white"
-                                    : "bg-[#141416] text-white"
+                                    : "bg-[#18181B] text-white"
                                 }`}
                               >
                                 {activeDiner.paymentStatus === "paid" ? (
@@ -1916,7 +1940,7 @@ export function TableSplitView({
               <section className="flex flex-col gap-2.5">
                 <div className="flex items-baseline justify-between gap-2 px-0.5">
                   <h2 className="section-title">{t.table.tonightsPerkTitle}</h2>
-                  <span className="text-[12px] font-medium text-[#9C988F]">
+                  <span className="text-[12px] font-medium text-[#71717A]">
                     {t.common.sponsored}
                   </span>
                 </div>
@@ -1941,7 +1965,7 @@ export function TableSplitView({
                   ? t.table.tableBalancesTitle
                   : t.table.yourTabSummaryTitle}
               </h2>
-              <span className="text-[12px] font-medium text-[#6B6860]">
+              <span className="text-[12px] font-medium text-[#71717A]">
                 {t.table.settledOfTotal(settledCount, state.diners.length)}
               </span>
             </div>
@@ -1953,17 +1977,17 @@ export function TableSplitView({
                     onUpgrade={() => openUpgradeDrawer(null)}
                   />
                 )}
-                <div className="elev-3 rounded-2xl p-5">
+                <div className="rounded-[20px] bg-white p-5 border border-[#EBE8E2] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-[15px] font-bold text-[#141416]">
+                      <h3 className="text-[16px] font-bold text-[#18181B]">
                         {t.table.unpaidDinersHeading}
                       </h3>
-                      <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                      <p className="mt-0.5 text-[13px] text-[#71717A]">
                         {t.table.unpaidDinersSub}
                       </p>
                     </div>
-                    <Gavel className="h-5 w-5 shrink-0 text-[#FF4D2E]" aria-hidden="true" />
+                    <Gavel className="h-5 w-5 shrink-0 text-[#F04E23]" aria-hidden="true" />
                   </div>
 
                 <div className="mt-4 flex flex-col gap-2.5">
@@ -1976,18 +2000,18 @@ export function TableSplitView({
                     unpaidDiners.map((diner) => (
                       <div
                         key={diner.dinerId}
-                        className="flex items-center justify-between gap-3 rounded-xl bg-[#F7F6F2] px-3.5 py-3 ring-1 ring-black/[0.06]"
+                        className="flex items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] px-3.5 py-3 ring-1 ring-black/[0.06]"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-[14px] font-bold text-[#141416]">
+                            <p className="text-[14px] font-bold text-[#18181B]">
                               {diner.firstName}
                             </p>
-                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
+                            <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] ring-1 ring-black/[0.06]">
                               {t.table.paymentStatuses[diner.paymentStatus]}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[13px] tabular-nums text-[#6B6860]">
+                          <p className="mt-0.5 text-[13px] tabular-nums text-[#71717A]">
                             {t.table.owesPrefix}{" "}
                             <NumberFlow
                               value={diner.totalWithTipCents / 100}
@@ -2007,7 +2031,7 @@ export function TableSplitView({
                                 diner.paymentMethod
                               )
                             }
-                            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#16A34A] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                            className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#16A34A] px-3 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
                           >
                             <Check className="h-3.5 w-3.5 stroke-[3]" />
                             <span>
@@ -2026,7 +2050,7 @@ export function TableSplitView({
                                 owedCents: diner.totalWithTipCents,
                               })
                             }
-                            className="inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-[#FF4D2E] px-2.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                            className="inline-flex min-h-[38px] items-center gap-1 rounded-full bg-[#F04E23] px-3 text-[12px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
                           >
                             <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>
@@ -2044,13 +2068,13 @@ export function TableSplitView({
               </div>
             ) : (
               <div className="flex flex-col gap-3">
-                <div className="elev-3 rounded-2xl p-5">
+                <div className="rounded-[20px] bg-white p-5 border border-[#EBE8E2] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-[15px] font-bold text-[#141416]">
+                      <h3 className="text-[16px] font-bold text-[#18181B]">
                         {t.table.yourShareHeading}
                       </h3>
-                      <p className="mt-0.5 text-[13px] text-[#6B6860]">
+                      <p className="mt-0.5 text-[13px] text-[#71717A]">
                         {t.table.liveProgressSub(state.diners.length)}
                       </p>
                     </div>
@@ -2059,7 +2083,7 @@ export function TableSplitView({
                       className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
                         activeDiner.paymentStatus === "paid"
                           ? "bg-[#16A34A]/15 text-[#16A34A]"
-                          : "bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.06]"
+                          : "bg-[#FAF9F6] text-[#71717A] ring-1 ring-black/[0.06]"
                       }`}
                     >
                       {t.table.paymentStatuses[activeDiner.paymentStatus]}
@@ -2068,12 +2092,12 @@ export function TableSplitView({
                 </div>
 
                 {activeBreakdown && (
-                  <div className="mt-4 flex items-center justify-between rounded-xl bg-[#F7F6F2] px-4 py-3 ring-1 ring-black/[0.06]">
+                  <div className="mt-4 flex items-center justify-between rounded-xl bg-[#FAF9F6] px-4 py-3 ring-1 ring-black/[0.06]">
                     <div>
-                      <p className="text-[14px] font-bold text-[#141416]">
+                      <p className="text-[14px] font-bold text-[#18181B]">
                         {activeBreakdown.firstName}
                       </p>
-                      <p className="text-[12px] text-[#6B6860]">
+                      <p className="text-[12px] text-[#71717A]">
                         {activeBreakdown.paymentMethod
                           ? t.table.methodPrefix(
                               t.table.paymentMethods[activeBreakdown.paymentMethod]
@@ -2081,7 +2105,7 @@ export function TableSplitView({
                           : t.table.noMethodYet}
                       </p>
                     </div>
-                    <span className="text-[16px] font-extrabold tabular-nums text-[#141416]">
+                    <span className="text-[16px] font-extrabold tabular-nums text-[#18181B]">
                       <NumberFlow
                         value={activeAmountCents / 100}
                         format={CURRENCY_FORMAT}
@@ -2094,7 +2118,7 @@ export function TableSplitView({
                   <button
                     type="button"
                     onClick={() => setActiveTab("settle")}
-                    className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FF4D2E] px-4 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
+                    className="mt-3 flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-full bg-[#F04E23] px-4 text-[13px] font-bold text-white shadow-xs active:scale-[0.98] transition-transform duration-150"
                   >
                     <span>{t.table.goToSettleBtn}</span>
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -2112,10 +2136,10 @@ export function TableSplitView({
                 {/* Guest Read-Only "Waiting on others" Unpaid Diners List */}
                 {dinerHasSettledOrPending && (
                   <div className="elev-1 rounded-2xl p-4">
-                    <h3 className="text-[14px] font-bold text-[#141416]">
+                    <h3 className="text-[14px] font-bold text-[#18181B]">
                       {t.table.waitingOnOthers.heading}
                     </h3>
-                    <p className="mt-0.5 text-[12px] text-[#6B6860]">
+                    <p className="mt-0.5 text-[12px] text-[#71717A]">
                       {t.table.waitingOnOthers.sub}
                     </p>
                     <div className="mt-3 flex flex-col gap-2">
@@ -2128,17 +2152,17 @@ export function TableSplitView({
                         otherUnpaidDiners.map((diner) => (
                           <div
                             key={diner.dinerId}
-                            className="flex items-center justify-between gap-2 rounded-xl bg-[#F7F6F2] px-3 py-2.5 ring-1 ring-black/[0.06]"
+                            className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF9F6] px-3 py-2.5 ring-1 ring-black/[0.06]"
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <span className="truncate text-[13.5px] font-semibold text-[#141416]">
+                              <span className="truncate text-[13.5px] font-semibold text-[#18181B]">
                                 {diner.firstName}
                               </span>
-                              <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#6B6860] ring-1 ring-black/[0.06]">
+                              <span className="rounded-full bg-white px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#71717A] ring-1 ring-black/[0.06]">
                                 {t.table.paymentStatuses[diner.paymentStatus]}
                               </span>
                             </div>
-                            <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#6B6860]">
+                            <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#71717A]">
                               <NumberFlow
                                 value={diner.totalWithTipCents / 100}
                                 format={CURRENCY_FORMAT}
@@ -2160,14 +2184,14 @@ export function TableSplitView({
           <section className="flex flex-col gap-2.5">
             <div className="px-0.5">
               <h2 className="section-title">{t.table.saveFutureTitle}</h2>
-              <p className="mt-0.5 text-[13px] text-[#6B6860]">
+              <p className="mt-0.5 text-[13px] text-[#71717A]">
                 {t.table.saveFutureSub}
               </p>
             </div>
             <div className="elev-1 rounded-2xl p-5">
               <div className="flex items-center gap-2">
-                <UserPlus className="h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+                <UserPlus className="h-4 w-4 text-[#F04E23]" aria-hidden="true" />
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
                   {t.table.oneTapOptInLabel}
                 </span>
               </div>
@@ -2190,7 +2214,7 @@ export function TableSplitView({
                     placeholder={t.table.firstNamePlaceholder}
                     value={joinFirstName}
                     onChange={(e) => setJoinFirstName(e.target.value)}
-                    className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                    className="min-h-[44px] rounded-xl bg-[#FAF9F6] px-3 text-sm text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                   />
                   <input
                     type="tel"
@@ -2199,7 +2223,7 @@ export function TableSplitView({
                     placeholder={t.table.mobilePlaceholder}
                     value={joinPhone}
                     onChange={(e) => setJoinPhone(e.target.value)}
-                    className="min-h-[44px] rounded-xl bg-[#F7F6F2] px-3 text-sm text-[#141416] ring-1 ring-black/[0.08] placeholder:text-[#9C988F] focus:ring-2 focus:ring-[#FF4D2E] focus:outline-none"
+                    className="min-h-[44px] rounded-xl bg-[#FAF9F6] px-3 text-sm text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                   />
                 </div>
                 <button
@@ -2209,7 +2233,7 @@ export function TableSplitView({
                     !joinFirstName.trim() ||
                     !joinPhone.trim()
                   }
-                  className="min-h-[46px] w-full rounded-xl bg-[#141416] text-[13px] font-bold uppercase tracking-[0.08em] text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
+                  className="min-h-[46px] w-full rounded-full bg-[#111111] text-[13px] font-bold uppercase tracking-[0.08em] text-white disabled:opacity-50 active:scale-[0.98] transition-transform duration-150"
                 >
                   {busyAction === "join-group"
                     ? t.common.saving
@@ -2227,7 +2251,7 @@ export function TableSplitView({
               <section className="flex flex-col gap-2.5">
                 <div className="flex items-baseline justify-between gap-2 px-0.5">
                   <h2 className="section-title">{t.table.tonightsPerkTitle}</h2>
-                  <span className="text-[12px] font-medium text-[#9C988F]">
+                  <span className="text-[12px] font-medium text-[#71717A]">
                     {t.common.sponsored}
                   </span>
                 </div>
@@ -2248,18 +2272,20 @@ export function TableSplitView({
         roastReelCreatedBy={state.receipt.roastReelCreatedBy}
         onOpenCapture={() => {
           setReelInitialMode("smackshot");
+          setReelInitialStep("camera");
           setReelSkipPhotoPrompt(false);
           setReelOpen(true);
         }}
         onOpenGrabReel={() => {
           setReelInitialMode("roastreel");
+          setReelInitialStep("handoff");
           setReelSkipPhotoPrompt(true);
           setReelOpen(true);
         }}
       />
 
       {/* Bottom Settlement Summary */}
-      <footer className="border-t border-black/[0.08] pt-3 text-center text-[13px] font-bold tabular-nums text-[#141416]">
+      <footer className="border-t border-black/[0.08] pt-3 text-center text-[13px] font-bold tabular-nums text-[#18181B]">
         {t.table.footerSettled(settledCount, state.diners.length)} &bull;{" "}
         <NumberFlow
           value={state.split.grandTotalCents / 100}
@@ -2273,7 +2299,7 @@ export function TableSplitView({
       <Drawer open={shareOpen} onOpenChange={setShareOpen}>
         <DrawerContent>
           <DrawerHeader>
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
               {t.table.inviteEyebrow(slug)}
             </span>
             <DrawerTitle>{t.table.inviteTitle}</DrawerTitle>
@@ -2301,7 +2327,7 @@ export function TableSplitView({
               <a
                 href={inviteSmsHref}
                 onClick={handleSmsShareClick}
-                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-sm font-bold text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-full bg-[#F04E23] px-4 text-sm font-bold text-white shadow-sm active:scale-[0.98] transition-transform duration-150"
               >
                 <MessageSquare className="h-4 w-4" aria-hidden="true" />
                 {t.table.textTableBtn}
@@ -2309,7 +2335,7 @@ export function TableSplitView({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-4 text-sm font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-full bg-[#FAF9F6] px-4 text-sm font-semibold text-[#18181B] border border-[#EBE8E2] active:scale-[0.98] transition-transform duration-150"
               >
                 <Copy className="h-4 w-4" aria-hidden="true" />
                 {t.common.copy}
@@ -2321,7 +2347,7 @@ export function TableSplitView({
                 href={`/api/receipts/${slug}/image`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#F7F6F2] px-3 text-[13px] font-semibold text-[#6B6860] ring-1 ring-black/[0.06] active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#FAF9F6] px-3 text-[13px] font-semibold text-[#71717A] ring-1 ring-black/[0.06] active:scale-[0.98] transition-transform duration-150"
               >
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 {t.table.viewReceiptPhoto}
@@ -2333,7 +2359,7 @@ export function TableSplitView({
             <DrawerClose asChild>
               <button
                 type="button"
-                className="min-h-[48px] w-full rounded-xl bg-[#141416] text-sm font-bold text-[#F7F6F2] active:scale-[0.98] transition-transform duration-150"
+                className="min-h-[48px] w-full rounded-full bg-[#111111] text-sm font-bold text-white active:scale-[0.98] transition-transform duration-150"
               >
                 {t.common.done}
               </button>
@@ -2359,7 +2385,7 @@ export function TableSplitView({
 
           <div className="flex flex-col gap-4 px-5 py-5">
             {cardPayers.length === 0 ? (
-              <p className="text-base font-semibold text-[#6B6860]">
+              <p className="text-base font-semibold text-[#71717A]">
                 {t.table.noCardSelectedYet}
               </p>
             ) : (
@@ -2425,11 +2451,12 @@ export function TableSplitView({
         }
       />
 
-      {/* Vaul Drawer: SmackShots (4:5 Free PNG) & RoastReels (9:16 Paid MP4) */}
+      {/* Full-Screen 4-Step Studio: SmackShots (4:5 Free PNG) & RoastReels (9:16 Paid MP4) */}
       <TableReelSheet
         open={reelOpen}
         onOpenChange={setReelOpen}
         initialMode={reelInitialMode}
+        initialStep={reelInitialStep}
         skipPhotoPromptInitially={reelSkipPhotoPrompt}
         slug={slug}
         restaurantName={state.receipt.restaurantName}
@@ -2443,6 +2470,9 @@ export function TableSplitView({
               hostDiner?.firstName ??
               t.table.hostFallback
         }
+        dinersCount={state.diners.length}
+        roastScript={state.receipt.roastScript}
+        roastAudioUrl={state.receipt.roastAudioUrl}
         existingReelUrl={state.receipt.roastReelUrl}
         onRequestFullUpgrade={() => {
           setReelOpen(false);
@@ -2490,6 +2520,7 @@ export function TableSplitView({
           await refreshState();
           if (pendingReel) {
             setReelInitialMode("roastreel");
+            setReelInitialStep("studio");
             setReelSkipPhotoPrompt(true);
             setReelOpen(true);
             void handleGenerateUpgradedRoast();

@@ -19,7 +19,7 @@ export function LandingView({ isDev }: LandingViewProps) {
   if (guestMode) {
     return (
       <div className="flex flex-col pb-8">
-        <header className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs">
+        <header className="sticky top-0 z-30 w-full bg-[#D92D20] text-white shadow-xs">
           <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),10px)]">
             <div className="flex min-w-0 items-center gap-2">
               <Image
@@ -44,7 +44,7 @@ export function LandingView({ isDev }: LandingViewProps) {
               <button
                 type="button"
                 onClick={() => setGuestMode(false)}
-                className="flex min-h-[34px] shrink-0 items-center rounded-full bg-white px-3 text-[12px] font-bold text-[#141416] shadow-xs active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[34px] shrink-0 items-center rounded-full bg-white px-3 text-[12px] font-bold text-[#18181B] shadow-xs active:scale-[0.98] transition-transform duration-150"
               >
                 {t.landing.signIn}
               </button>
@@ -62,7 +62,7 @@ export function LandingView({ isDev }: LandingViewProps) {
     <div className="flex flex-col gap-5 pb-8">
       {/* Sticky Editorial Hero Stage with Landing Background */}
       <header
-        className="sticky top-0 z-30 w-full bg-[#d33b30] bg-cover bg-center text-white shadow-xs"
+        className="sticky top-0 z-30 w-full bg-[#D92D20] bg-cover bg-center text-white shadow-xs"
         style={{ backgroundImage: "url('/logos/landing-page-background.png')" }}
       >
         <div
@@ -87,7 +87,7 @@ export function LandingView({ isDev }: LandingViewProps) {
           </div>
 
           <div className="mt-4 flex flex-col items-center text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#141416] shadow-sm">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[#18181B] shadow-sm">
               <Image
                 src="/logos/icon-full-color.png"
                 alt=""
@@ -111,29 +111,29 @@ export function LandingView({ isDev }: LandingViewProps) {
         <h2 className="section-title px-0.5">{t.landing.howItWorksTitle}</h2>
         <div className="grid grid-cols-3 gap-2">
           <div className="elev-1 rounded-lg px-1.5 py-2.5 text-center">
-            <Camera className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#141416]">
+            <Camera className="mx-auto h-4 w-4 text-[#F04E23]" aria-hidden="true" />
+            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#18181B]">
               {t.landing.step1Title}
             </p>
-            <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
+            <p className="mt-0.5 text-[11px] leading-tight text-[#71717A]">
               {t.landing.step1Desc}
             </p>
           </div>
           <div className="elev-1 rounded-lg px-1.5 py-2.5 text-center">
-            <QrCode className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#141416]">
+            <QrCode className="mx-auto h-4 w-4 text-[#F04E23]" aria-hidden="true" />
+            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#18181B]">
               {t.landing.step2Title}
             </p>
-            <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
+            <p className="mt-0.5 text-[11px] leading-tight text-[#71717A]">
               {t.landing.step2Desc}
             </p>
           </div>
           <div className="elev-1 rounded-lg px-1.5 py-2.5 text-center">
-            <Wallet className="mx-auto h-4 w-4 text-[#FF4D2E]" aria-hidden="true" />
-            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#141416]">
+            <Wallet className="mx-auto h-4 w-4 text-[#F04E23]" aria-hidden="true" />
+            <p className="mt-1.5 whitespace-nowrap text-[11.5px] font-bold tracking-[-0.015em] text-[#18181B]">
               {t.landing.step3Title}
             </p>
-            <p className="mt-0.5 text-[11px] leading-tight text-[#6B6860]">
+            <p className="mt-0.5 text-[11px] leading-tight text-[#71717A]">
               {t.landing.step3Desc}
             </p>
           </div>
@@ -153,7 +153,7 @@ export function LandingView({ isDev }: LandingViewProps) {
         <button
           type="button"
           onClick={() => setGuestMode(true)}
-          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold text-[#6B6860] hover:text-[#141416] transition-colors"
+          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold text-[#71717A] hover:text-[#18181B] transition-colors"
         >
           <span>{t.landing.continueGuest}</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -161,18 +161,18 @@ export function LandingView({ isDev }: LandingViewProps) {
       </div>
 
       {/* Legal & FTC Affiliate Disclosure Footer */}
-      <footer className="border-t border-black/[0.06] pt-3 text-center text-[11px] font-medium text-[#9C988F]">
-        <Link href="/privacy" className="hover:text-[#6B6860] hover:underline">
+      <footer className="border-t border-black/[0.06] pt-3 text-center text-[11px] font-medium text-[#71717A]">
+        <Link href="/privacy" className="hover:text-[#71717A] hover:underline">
           {t.common.privacy}
         </Link>
         {" • "}
-        <Link href="/terms" className="hover:text-[#6B6860] hover:underline">
+        <Link href="/terms" className="hover:text-[#71717A] hover:underline">
           {t.common.terms}
         </Link>
         {" • "}
         <Link
           href="/privacy#affiliate-disclosure"
-          className="hover:text-[#6B6860] hover:underline"
+          className="hover:text-[#71717A] hover:underline"
         >
           {t.common.partnerDisclosure}
         </Link>

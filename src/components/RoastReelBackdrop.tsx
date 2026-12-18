@@ -35,7 +35,7 @@ export const RoastReelBackdrop = forwardRef<
         fontFamily:
           'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
       }}
-      className="relative flex flex-col justify-between overflow-hidden bg-[#141416] text-[#F7F6F2] select-none"
+      className="relative flex flex-col justify-between overflow-hidden bg-[#18181B] text-[#FAF9F6] select-none"
     >
       {photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -151,8 +151,8 @@ export const RoastReelBackdrop = forwardRef<
               width: 12,
               height: 12,
               borderRadius: 999,
-              background: "#FF4D2E",
-              boxShadow: "0 0 14px #FF4D2E",
+              background: "#F04E23",
+              boxShadow: "0 0 14px #F04E23",
             }}
           />
           <span
@@ -161,7 +161,7 @@ export const RoastReelBackdrop = forwardRef<
               fontWeight: 800,
               letterSpacing: "0.14em",
               textTransform: "uppercase",
-              color: "#F7F6F2",
+              color: "#FAF9F6",
             }}
           >
             {stampText}
@@ -215,7 +215,7 @@ export const RoastReelBackdrop = forwardRef<
             style={{
               fontSize: 24,
               fontWeight: 800,
-              color: "#FF4D2E",
+              color: "#F04E23",
             }}
           >
             tabsmack.com

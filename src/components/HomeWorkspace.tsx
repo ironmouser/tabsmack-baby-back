@@ -86,7 +86,7 @@ export function HomeWorkspace({
   return (
     <div className="flex flex-col gap-5">
       {/* Sticky Coral Safe-Area Strip Framing Floating White Control Pill */}
-      <header className="sticky top-0 z-30 w-full bg-[#d33b30] shadow-xs">
+      <header className="sticky top-0 z-30 w-full bg-[#D92D20] shadow-xs">
         <div className="mx-auto max-w-md px-3 pb-3 pt-[max(env(safe-area-inset-top),10px)]">
           <div className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3 py-2 shadow-sm">
             <div className="flex min-w-0 items-center gap-2.5">
@@ -98,10 +98,10 @@ export function HomeWorkspace({
                 className="h-7 w-auto shrink-0"
               />
               <div className="min-w-0 leading-tight">
-                <p className="truncate text-[13px] font-bold text-[#141416]">
+                <p className="truncate text-[13px] font-bold text-[#18181B]">
                   {t.home.hey}, {user.name}
                 </p>
-                <p className="truncate text-[11px] text-[#6B6860]">
+                <p className="truncate text-[11px] text-[#71717A]">
                   {hasAnyHandle
                     ? [
                         handles.venmoHandle && `Venmo @${handles.venmoHandle}`,
@@ -119,9 +119,9 @@ export function HomeWorkspace({
               <button
                 type="button"
                 onClick={() => setHandlesOpen(true)}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#F7F6F2] px-2.5 text-[12px] font-semibold text-[#141416] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#FAF9F6] px-2.5 text-[12px] font-semibold text-[#18181B] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
               >
-                <Wallet className="h-3 w-3 text-[#FF4D2E]" aria-hidden="true" />
+                <Wallet className="h-3 w-3 text-[#F04E23]" aria-hidden="true" />
                 <span>
                   {hasAnyHandle ? t.home.handlesBtn : t.home.addHandlesBtn}
                 </span>
@@ -130,7 +130,7 @@ export function HomeWorkspace({
                 type="button"
                 onClick={() => signOut()}
                 aria-label={t.home.signOutAria}
-                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full bg-[#F7F6F2] text-[#6B6860] ring-1 ring-black/[0.08] hover:text-[#141416] active:scale-[0.98] transition-transform"
+                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full bg-[#FAF9F6] text-[#71717A] ring-1 ring-black/[0.08] hover:text-[#18181B] active:scale-[0.98] transition-transform"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
@@ -154,7 +154,7 @@ export function HomeWorkspace({
           <section className="flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">{t.home.recentTabsTitle}</h2>
-              <span className="text-[12px] font-medium text-[#6B6860]">
+              <span className="text-[12px] font-medium text-[#71717A]">
                 {t.home.recentCount(receipts.length)}
               </span>
             </div>
@@ -185,18 +185,18 @@ export function HomeWorkspace({
         onSaved={setHandles}
       />
 
-      <footer className="pt-2 text-center text-[11px] font-medium text-[#9C988F]">
-        <Link href="/privacy" className="hover:text-[#6B6860] hover:underline">
+      <footer className="pt-2 text-center text-[11px] font-medium text-[#71717A]">
+        <Link href="/privacy" className="hover:text-[#71717A] hover:underline">
           {t.common.privacy}
         </Link>
         {" • "}
-        <Link href="/terms" className="hover:text-[#6B6860] hover:underline">
+        <Link href="/terms" className="hover:text-[#71717A] hover:underline">
           {t.common.terms}
         </Link>
         {" • "}
         <Link
           href="/privacy#affiliate-disclosure"
-          className="hover:text-[#6B6860] hover:underline"
+          className="hover:text-[#71717A] hover:underline"
         >
           {t.common.partnerDisclosure}
         </Link>
@@ -348,17 +348,17 @@ function SwipeableTabRow({
               onSwipeChange(null);
             }
           }}
-          className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#F7F6F2]/60 active:scale-[0.99]"
+          className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#FAF9F6]/60 active:scale-[0.99]"
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F7F6F2] text-[#FF4D2E] ring-1 ring-black/[0.06]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAF9F6] text-[#F04E23] ring-1 ring-black/[0.06]">
               <Receipt className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[14px] font-semibold text-[#141416]">
+              <p className="truncate text-[14px] font-semibold text-[#18181B]">
                 {tab.restaurantName}
               </p>
-              <p className="text-[12px] text-[#6B6860]">
+              <p className="text-[12px] text-[#71717A]">
                 <span
                   className={
                     allSettled ? "font-semibold text-[#16A34A]" : ""
@@ -371,13 +371,13 @@ function SwipeableTabRow({
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#141416]">
+          <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#18181B]">
             <NumberFlow
               value={tab.grandTotalCents / 100}
               format={CURRENCY_FORMAT}
             />
             <ArrowRight
-              className="h-3.5 w-3.5 text-[#9C988F]"
+              className="h-3.5 w-3.5 text-[#71717A]"
               aria-hidden="true"
             />
           </div>

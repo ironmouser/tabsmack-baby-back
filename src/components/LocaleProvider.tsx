@@ -121,8 +121,8 @@ export function LocaleToggle({
             aria-pressed={active}
             className={`min-h-[26px] min-w-[30px] rounded-full px-2 uppercase transition-colors active:scale-95 ${
               active
-                ? "bg-[#141416] text-white shadow-2xs"
-                : "text-[#6B6860] hover:text-[#141416]"
+                ? "bg-[#18181B] text-white shadow-2xs"
+                : "text-[#71717A] hover:text-[#18181B]"
             }`}
           >
             {code}

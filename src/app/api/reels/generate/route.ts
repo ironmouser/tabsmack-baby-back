@@ -29,6 +29,7 @@ import { publishTableEvent } from "@/lib/sse-bus";
 import {
   generateAssCaptions,
   type AssCaptionSegment,
+  type AssTrimWindow,
 } from "@/utils/generateAssCaptions";
 
 export const runtime = "nodejs";
@@ -133,11 +134,13 @@ export async function POST(req: NextRequest) {
     const clapBackTextRaw = formData.get("clapBackText");
     const socialSafeRaw = formData.get("socialSafe");
     const creatorNameRaw = formData.get("creatorName");
+    const trimStartRaw = formData.get("trimStart");
+    const trimEndRaw = formData.get("trimEnd");
 
     const roastText =
       typeof roastTextRaw === "string" && roastTextRaw.trim()
-        ? roastTextRaw.trim().slice(0, 600)
-        : (receipt.roastScript ?? "").trim().slice(0, 600);
+        ? roastTextRaw.trim().slice(0, 1400)
+        : (receipt.roastScript ?? "").trim().slice(0, 1400);
 
     if (!roastText) {
       return NextResponse.json(
@@ -148,13 +151,27 @@ export async function POST(req: NextRequest) {
 
     const clapBackText =
       typeof clapBackTextRaw === "string"
-        ? clapBackTextRaw.trim().slice(0, 200)
+        ? clapBackTextRaw.trim().slice(0, 240)
         : "";
     const socialSafe = socialSafeRaw === "true" || socialSafeRaw === "1";
     const creatorName =
       typeof creatorNameRaw === "string" && creatorNameRaw.trim()
         ? creatorNameRaw.trim().slice(0, 40)
         : receipt.upgradedByName || "The Table";
+
+    const parsedTrimStart =
+      typeof trimStartRaw === "string" && trimStartRaw.trim() !== ""
+        ? Number.parseFloat(trimStartRaw)
+        : NaN;
+    const parsedTrimEnd =
+      typeof trimEndRaw === "string" && trimEndRaw.trim() !== ""
+        ? Number.parseFloat(trimEndRaw)
+        : NaN;
+    const hasRequestedTrim =
+      Number.isFinite(parsedTrimStart) &&
+      Number.isFinite(parsedTrimEnd) &&
+      parsedTrimStart >= 0 &&
+      parsedTrimEnd > parsedTrimStart + 0.8;
 
     const bgBuffer = Buffer.from(await bgFile.arrayBuffer());
     const bgHash = sha256Hex(bgBuffer).slice(0, 16);
@@ -165,6 +182,8 @@ export async function POST(req: NextRequest) {
         roastText,
         clapBackText,
         socialSafe,
+        trimStart: hasRequestedTrim ? parsedTrimStart.toFixed(1) : null,
+        trimEnd: hasRequestedTrim ? parsedTrimEnd.toFixed(1) : null,
         persona: receipt.selectedPersona,
         locale: roastLocale,
       })
@@ -325,6 +344,8 @@ export async function POST(req: NextRequest) {
         },
       ];
 
+      let estimatedTotalDur = roastSeg.durationSec;
+
       if (clapBackSeg) {
         const clapBackMp3Path = path.join(workDir, "clapback.mp3");
         await Promise.all([
@@ -364,46 +385,84 @@ export async function POST(req: NextRequest) {
           offsetSeconds: exactRoastDur + INTER_CLIP_PAUSE_SEC,
           socialSafe,
         });
+        estimatedTotalDur =
+          exactRoastDur + INTER_CLIP_PAUSE_SEC + clapBackSeg.durationSec;
       } else {
         await fs.writeFile(audioMp3Path, roastSeg.buffer);
       }
 
-      const assContent = generateAssCaptions(assSegments);
+      const totalAudioDur = await probeAudioDurationSeconds(
+        audioMp3Path,
+        estimatedTotalDur
+      );
+
+      let activeTrim: AssTrimWindow | undefined;
+      if (hasRequestedTrim && totalAudioDur > 1.5) {
+        const effStart = Math.min(
+          Math.max(0, parsedTrimStart),
+          Math.max(0, totalAudioDur - 1.2)
+        );
+        const effEnd = Math.min(
+          totalAudioDur,
+          Math.max(effStart + 1.2, parsedTrimEnd)
+        );
+        if (effStart > 0.08 || effEnd < totalAudioDur - 0.12) {
+          activeTrim = { startSec: effStart, endSec: effEnd };
+        }
+      }
+
+      const assContent = generateAssCaptions(
+        assSegments,
+        "Montserrat ExtraBold",
+        activeTrim
+      );
       await fs.writeFile(assPath, assContent, "utf8");
 
-      await execFileAsync(
-        ffmpegBin,
-        [
-          "-y",
-          "-loop",
-          "1",
-          "-i",
-          bgPath,
-          "-i",
-          audioMp3Path,
-          "-vf",
-          `ass=${assPath}:fontsdir=./fonts,format=yuv420p`,
-          "-c:v",
-          "libx264",
-          "-preset",
-          "veryfast",
-          "-tune",
-          "stillimage",
-          "-crf",
-          "24",
-          "-threads",
-          "2",
-          "-c:a",
-          "aac",
-          "-b:a",
-          "128k",
-          "-shortest",
-          "-movflags",
-          "+faststart",
-          outputMp4Path,
-        ],
-        { cwd: process.cwd(), timeout: 45_000 }
-      );
+      const ffmpegArgs: string[] = [
+        "-y",
+        "-loop",
+        "1",
+        "-i",
+        bgPath,
+        ...(activeTrim
+          ? [
+              "-ss",
+              activeTrim.startSec.toFixed(3),
+              "-to",
+              activeTrim.endSec.toFixed(3),
+            ]
+          : []),
+        "-i",
+        audioMp3Path,
+        "-vf",
+        `ass=${assPath}:fontsdir=./fonts,format=yuv420p`,
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-tune",
+        "stillimage",
+        "-crf",
+        "24",
+        "-threads",
+        "2",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        ...(activeTrim
+          ? ["-t", (activeTrim.endSec - activeTrim.startSec).toFixed(3)]
+          : []),
+        "-shortest",
+        "-movflags",
+        "+faststart",
+        outputMp4Path,
+      ];
+
+      await execFileAsync(ffmpegBin, ffmpegArgs, {
+        cwd: process.cwd(),
+        timeout: 45_000,
+      });
 
       outputMp4Buffer = await fs.readFile(outputMp4Path);
     } finally {

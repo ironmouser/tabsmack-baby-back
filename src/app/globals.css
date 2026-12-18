@@ -5,13 +5,14 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --color-canvas: #f7f6f2;
+  --color-canvas: #faf9f6;
   --color-surface: #ffffff;
-  --color-border: #e5e2d9;
-  --color-banter: #141416;
-  --color-smack: #ff4d2e;
+  --color-border: #ebe8e2;
+  --color-banter: #18181b;
+  --color-smack: #f04e23;
+  --color-brand-red: #d92d20;
   --color-settled: #16a34a;
-  --color-muted: #6b6860;
+  --color-muted: #71717a;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   --font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -54,14 +55,14 @@
 }
 
 body {
-  background-color: #f7f6f2;
-  color: #141416;
+  background-color: #faf9f6;
+  color: #18181b;
   -webkit-tap-highlight-color: transparent;
 }
 
 :root {
-  --background: #f7f6f2;
-  --foreground: #141416;
+  --background: #faf9f6;
+  --foreground: #18181b;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
@@ -144,78 +145,74 @@ body {
  * 4-Tier Physical Surface Elevation System
  * Uses multi-layered contact + ambient shadows and progressive border opacities
  * so recessed trays, utility bars, interactive cards, and focal hero objects
- * sit on visibly distinct Z-planes over the #F7F6F2 receipt-paper canvas.
+ * sit on visibly distinct Z-planes over the #FAF9F6 receipt-paper canvas.
  */
 @layer components {
-  /* Tier 0: Recessed / Inset Well (tab tracks, partner offer well, grouping trays) */
+  /* Tier 0: Recessed / Inset Track (segmented tab track, soft warm fills) */
   .surface-recessed {
-    background-color: #efece4;
-    border: 1px solid rgba(20, 20, 22, 0.055);
-    box-shadow:
-      inset 0 1px 2px rgba(20, 20, 22, 0.06),
-      0 1px 0 rgba(255, 255, 255, 0.7);
+    background-color: #efece6;
+    border: 1px solid #ebe8e2;
   }
 
-  /* Tier 1: Grounded Utility Surface (compact toolbars, secondary lists, resting options) */
+  /* Tier 1: Grounded Utility Surface (compact toolbars, secondary cards) */
   .elev-1 {
-    background-color: #fcfbf9;
-    border: 1px solid rgba(20, 20, 22, 0.065);
-    box-shadow: 0 1px 2px rgba(20, 20, 22, 0.035);
+    background-color: #ffffff;
+    border: 1px solid #ebe8e2;
+    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
   }
 
-  /* Tier 2: Raised Interactive Card (grouped setup cards, Cheat Sheet) */
+  /* Tier 2: Raised Interactive Card (Banter Theater, Cheat Sheet, Setup cards) */
   .elev-2 {
     background-color: #ffffff;
-    border: 1px solid rgba(20, 20, 22, 0.095);
-    box-shadow:
-      0 1px 3px rgba(20, 20, 22, 0.045),
-      0 8px 20px -6px rgba(20, 20, 22, 0.075);
+    border: 1px solid #ebe8e2;
+    box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
   }
 
-  /* Prominent Chat Window (subtle light border + deep ambient shadow) */
+  /* Prominent Chat / Threads Card */
   .elev-chat {
     background-color: #ffffff;
-    border: 1px solid rgba(20, 20, 22, 0.095);
-    box-shadow:
-      0 2px 6px rgba(20, 20, 22, 0.16),
-      0 10px 24px -2px rgba(20, 20, 22, 0.22);
+    border: 1px solid #ebe8e2;
+    box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
   }
 
   /* Tier 3: Focal Hero Card (Itemized Receipt, Snap Receipt, Login Card, Active Payment) */
   .elev-3 {
     background-color: #ffffff;
-    border: 1px solid rgba(20, 20, 22, 0.14);
+    border: 1px solid #ebe8e2;
     box-shadow:
-      0 1px 2px rgba(20, 20, 22, 0.05),
-      0 10px 24px -6px rgba(20, 20, 22, 0.095),
-      0 22px 44px -14px rgba(20, 20, 22, 0.095);
+      0 1px 3px rgba(24, 24, 27, 0.04),
+      0 6px 18px -6px rgba(24, 24, 27, 0.06);
+  }
+
+  /* Rich Media / Audio Dark Charcoal Glassmorphic Card */
+  .elev-dark-media {
+    background: linear-gradient(145deg, #18181b 0%, #27272a 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 24px -6px rgba(24, 24, 27, 0.28);
   }
 
   /* Floating Dark Callout ("Who Are You?" prompt & Upgrade callouts) */
   .elev-floating-dark {
-    background-color: #141416;
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: linear-gradient(145deg, #18181b 0%, #27272a 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow:
-      0 4px 10px rgba(20, 20, 22, 0.16),
-      0 18px 38px -8px rgba(20, 20, 22, 0.28);
+      0 4px 12px rgba(24, 24, 27, 0.16),
+      0 16px 32px -8px rgba(24, 24, 27, 0.26);
   }
 
-  /* Uber-style Section Separation Band (edge-to-edge tonal break between major zones) */
+  /* Clean Horizontal Hairline Divider */
   .section-band {
-    margin-inline: -1rem;
-    height: 0.5rem;
-    background-color: #ebe8df;
-    border-top: 1px solid rgba(20, 20, 22, 0.045);
-    border-bottom: 1px solid rgba(20, 20, 22, 0.045);
+    height: 1px;
+    background-color: #f0ede8;
   }
 
   /* Section Title directly above grouped cards */
   .section-title {
-    font-size: 1.1875rem; /* 19px */
+    font-size: 1.125rem; /* 18px */
     line-height: 1.25;
-    font-weight: 200;
+    font-weight: 700;
     letter-spacing: -0.02em;
-    color: #141416;
+    color: #18181b;
     text-wrap: balance;
   }
 }

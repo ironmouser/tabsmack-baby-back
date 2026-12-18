@@ -136,7 +136,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
       }
     >
       {!embedded && (
-        <header className="sticky top-0 z-30 w-full bg-[#d33b30] text-white shadow-xs">
+        <header className="sticky top-0 z-30 w-full bg-[#D92D20] text-white shadow-xs">
           <div className="mx-auto max-w-md px-4 pb-5 pt-[max(env(safe-area-inset-top),16px)]">
             <div className="flex items-center justify-between gap-3">
               <Link
@@ -174,17 +174,17 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
         {bannerMessage && (
           <div
             role="alert"
-            className="mb-5 rounded-xl border border-[#FF4D2E]/25 bg-[#FF4D2E]/[0.07] p-3.5 text-sm text-[#141416]"
+            className="mb-5 rounded-xl border border-[#F04E23]/25 bg-[#F04E23]/[0.07] p-3.5 text-sm text-[#18181B]"
           >
             <div className="flex items-start gap-2.5">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF4D2E]" />
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F04E23]" />
               <div className="flex-1">
                 <p className="font-medium leading-snug">{bannerMessage}</p>
                 <button
                   type="button"
                   onClick={handleClearSessionAndRetry}
                   disabled={clearingSession}
-                  className="mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#141416] px-3 py-1.5 text-[13px] font-semibold text-[#F7F6F2] transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
+                  className="mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-1.5 text-[13px] font-semibold text-[#FAF9F6] transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
                 >
                   {clearingSession ? (
                     <>
@@ -202,17 +202,17 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
 
         {verifyView ? (
           <div className="py-2 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#FF4D2E]/10 text-[#FF4D2E]">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#F04E23]/10 text-[#F04E23]">
               <Mail className="h-6 w-6" />
             </div>
-            <h1 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
+            <h1 className="text-[18px] font-extrabold tracking-tight text-[#18181B]">
               {t.login.checkEmailTitle}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#6B6860]">
+            <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
               {submittedEmail ? (
                 <>
                   {t.login.checkEmailSentTo}{" "}
-                  <span className="font-semibold text-[#141416]">
+                  <span className="font-semibold text-[#18181B]">
                     {submittedEmail}
                   </span>
                 </>
@@ -224,7 +224,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
             <button
               type="button"
               onClick={handleBackToLogin}
-              className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#EAE8E1] px-4 text-sm font-semibold text-[#141416] transition-transform duration-150 active:scale-[0.98]"
+              className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#EFECE6] px-4 text-sm font-semibold text-[#18181B] transition-transform duration-150 active:scale-[0.98]"
             >
               <ArrowLeft className="h-4 w-4" />
               {t.login.backToLogin}
@@ -233,10 +233,10 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
         ) : (
           <>
             <div className="mb-5 text-center">
-              <h1 className="text-[18px] font-extrabold tracking-tight text-[#141416]">
+              <h1 className="text-[18px] font-extrabold tracking-tight text-[#18181B]">
                 {t.login.oneClickTitle}
               </h1>
-              <p className="mt-1 text-[13px] text-[#6B6860]">
+              <p className="mt-1 text-[13px] text-[#71717A]">
                 {t.login.oneClickSub}
               </p>
             </div>
@@ -245,7 +245,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               <div>
                 <label
                   htmlFor="login-email"
-                  className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#6B6860]"
+                  className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]"
                 >
                   {t.login.emailLabel}
                 </label>
@@ -258,14 +258,14 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isBusy}
-                  className="min-h-[44px] w-full rounded-xl border border-black/10 bg-[#F7F6F2] px-3.5 text-sm text-[#141416] placeholder:text-[#9C988F] focus:border-[#FF4D2E] focus:bg-white focus:outline-none disabled:opacity-60"
+                  className="min-h-[44px] w-full rounded-xl border border-black/10 bg-[#FAF9F6] px-3.5 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-[#F04E23] focus:bg-white focus:outline-none disabled:opacity-60"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isBusy}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D2E] px-4 text-sm font-bold text-white shadow-sm transition-transform duration-150 hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F04E23] px-4 text-sm font-bold text-white shadow-sm transition-transform duration-150 hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
               >
                 {emailLoading ? (
                   <>
@@ -283,7 +283,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
 
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-black/[0.08]" />
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9C988F]">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
                 {t.login.or}
               </span>
               <div className="h-px flex-1 bg-black/[0.08]" />
@@ -293,11 +293,11 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isBusy}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-[#141416] shadow-xs transition-transform duration-150 hover:bg-[#F7F6F2] active:scale-[0.98] disabled:opacity-60"
+              className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-[#18181B] shadow-xs transition-transform duration-150 hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-60"
             >
               {googleLoading ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin text-[#6B6860]" />
+                  <Loader2 className="h-4 w-4 animate-spin text-[#71717A]" />
                   {t.login.connectingGoogle}
                 </>
               ) : (
@@ -334,7 +334,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                 type="button"
                 onClick={handleDevTestLogin}
                 disabled={isBusy}
-                className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#141416] px-4 text-sm font-semibold text-[#F7F6F2] transition-transform duration-150 hover:bg-[#141416]/90 active:scale-[0.98] disabled:opacity-60"
+                className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#18181B] px-4 text-sm font-semibold text-[#FAF9F6] transition-transform duration-150 hover:bg-[#18181B]/90 active:scale-[0.98] disabled:opacity-60"
               >
                 {devLoading ? (
                   <>
@@ -343,7 +343,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4 text-[#FF4D2E]" />
+                    <Sparkles className="h-4 w-4 text-[#F04E23]" />
                     {t.login.devTestAccount}
                   </>
                 )}
@@ -352,7 +352,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
           </>
         )}
 
-        <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/[0.06] pt-4 text-[13px] text-[#6B6860]">
+        <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/[0.06] pt-4 text-[13px] text-[#71717A]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
           <span>{t.login.secureFooter}</span>
         </div>

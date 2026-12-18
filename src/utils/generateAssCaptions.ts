@@ -16,6 +16,11 @@ export interface AssCaptionSegment {
   socialSafe?: boolean;
 }
 
+export interface AssTrimWindow {
+  startSec: number;
+  endSec: number;
+}
+
 /**
  * Strips `{`, `}`, `\`, and control characters from user/AI text so user-typed
  * clap backs can NEVER break or inject ASS override tags (`{\...}` or `\N`).
@@ -163,8 +168,18 @@ export function formatAssTime(seconds: number): string {
  */
 export function generateAssCaptions(
   segments: AssCaptionSegment[],
-  fontFamily = "Montserrat ExtraBold"
+  fontFamily = "Montserrat ExtraBold",
+  trimWindow?: AssTrimWindow
 ): string {
+  const hasValidTrim =
+    Boolean(trimWindow) &&
+    Number.isFinite(trimWindow!.startSec) &&
+    Number.isFinite(trimWindow!.endSec) &&
+    trimWindow!.endSec > Math.max(0, trimWindow!.startSec) + 0.2;
+  const trimStart = hasValidTrim ? Math.max(0, trimWindow!.startSec) : 0;
+  const trimEnd = hasValidTrim ? trimWindow!.endSec : Infinity;
+  const trimDuration = hasValidTrim ? trimEnd - trimStart : Infinity;
+
   const header = `[Script Info]
 Title: TabSmack RoastReel Kinetic Captions
 ScriptType: v4.00+
@@ -190,10 +205,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`
   }> = [];
 
   for (const seg of segments) {
-    const words = groupCharactersIntoWords(seg.alignment, {
+    const rawWords = groupCharactersIntoWords(seg.alignment, {
       offsetSeconds: seg.offsetSeconds ?? 0,
       socialSafe: seg.socialSafe,
     });
+    const words = hasValidTrim
+      ? rawWords
+          .filter((w) => w.end > trimStart + 0.03 && w.start < trimEnd - 0.03)
+          .map((w) => {
+            const start = Math.max(0, w.start - trimStart);
+            const end = Math.min(
+              trimDuration,
+              Math.max(start + 0.06, w.end - trimStart)
+            );
+            return { word: w.word, start, end };
+          })
+      : rawWords;
+
     const chunks = chunkTimedWords(words);
     const highlightBgr =
       seg.style === "ClapBackStyle" ? "&H006B6BFF&" : "&H0000E5FF&";
@@ -211,7 +239,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text`
 
   for (let c = 0; c < preparedChunks.length; c++) {
     const chunk = preparedChunks[c];
-    const nextChunkStart = preparedChunks[c + 1]?.words[0]?.start ?? Infinity;
+    const nextChunkStart = Math.min(
+      preparedChunks[c + 1]?.words[0]?.start ?? Infinity,
+      trimDuration
+    );
 
     for (let w = 0; w < chunk.words.length; w++) {
       const current = chunk.words[w];
