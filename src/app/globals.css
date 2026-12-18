@@ -277,7 +277,8 @@ body {
   .section-title {
     font-size: 1.125rem; /* 18px */
     line-height: 1.25;
-    font-weight: 700;
+    font-weight: 200;
+    font-style: italic;
     letter-spacing: -0.02em;
     color: var(--ts-text);
     text-wrap: balance;

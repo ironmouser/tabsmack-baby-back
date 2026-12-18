@@ -43,8 +43,8 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0A0A0C" },
-    { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: light)", color: "#FFF4F0" },
   ],
 };
 
@@ -58,7 +58,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#0A0A0C]`}
+      className={`${inter.variable} dark bg-[#FFF4F0] dark:bg-[#000000]`}
       suppressHydrationWarning
     >
       <head>
@@ -79,7 +79,7 @@ export default async function RootLayout({
           <LocaleProvider initialLocale={initialLocale}>
             <div
               vaul-drawer-wrapper=""
-              className="ts-header-glow relative min-h-dvh bg-[#FAF9F6] dark:bg-[#000000]"
+              className="relative min-h-dvh bg-[#FAF9F6] dark:bg-[#000000]"
             >
               <div className="relative z-10">{children}</div>
             </div>
