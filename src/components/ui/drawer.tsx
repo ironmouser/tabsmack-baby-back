@@ -67,7 +67,7 @@ function DrawerContent({
       <DrawerPrimitive.Content
         data-slot="drawer-content"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-md flex-col rounded-t-3xl bg-white shadow-2xl ring-1 ring-black/[0.08] outline-none",
+          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-md flex-col rounded-t-3xl bg-white dark:bg-[#14141A] dark:backdrop-blur-md shadow-2xl ring-1 ring-black/[0.08] dark:ring-white/10 outline-none",
           className
         )}
         {...props}
@@ -75,7 +75,7 @@ function DrawerContent({
         <div
           aria-hidden="true"
           className={cn(
-            "mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-neutral-300",
+            "mx-auto mt-3 h-1.5 w-12 shrink-0 rounded-full bg-neutral-300 dark:bg-white/20",
             handleClassName
           )}
         />

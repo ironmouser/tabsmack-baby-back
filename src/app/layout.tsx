@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import { LocaleProvider } from "@/components/LocaleProvider";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { resolveServerLocale } from "@/lib/i18n-server";
 import "./globals.css";
@@ -41,7 +42,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#D92D20",
+  themeColor: "#0A0A0C",
 };
 
 export default async function RootLayout({
@@ -52,7 +53,7 @@ export default async function RootLayout({
   const initialLocale = await resolveServerLocale();
 
   return (
-    <html lang={initialLocale} className={inter.variable}>
+    <html lang={initialLocale} className={`${inter.variable} dark`} suppressHydrationWarning>
       <head>
         <meta
           name="impact-site-verification"
@@ -65,13 +66,22 @@ export default async function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="m-0 min-h-dvh bg-[#FAF9F6] font-sans text-[#18181B] antialiased"
+        className="m-0 min-h-dvh bg-[#FAF9F6] dark:bg-[#0A0A0C] font-sans text-[#18181B] dark:text-white antialiased"
       >
-        <LocaleProvider initialLocale={initialLocale}>
-          <div vaul-drawer-wrapper="" className="min-h-dvh bg-[#FAF9F6]">
-            {children}
-          </div>
-        </LocaleProvider>
+        <ThemeProvider>
+          <LocaleProvider initialLocale={initialLocale}>
+            <div
+              vaul-drawer-wrapper=""
+              className="relative min-h-dvh bg-[#FAF9F6] dark:bg-[#0A0A0C]"
+            >
+              <div
+                aria-hidden="true"
+                className="ts-ambient-glow pointer-events-none fixed inset-x-0 top-0 z-0 h-56 opacity-0 dark:opacity-100 transition-opacity duration-300"
+              />
+              <div className="relative z-10">{children}</div>
+            </div>
+          </LocaleProvider>
+        </ThemeProvider>
         <Toaster position="top-center" richColors />
       </body>
     </html>

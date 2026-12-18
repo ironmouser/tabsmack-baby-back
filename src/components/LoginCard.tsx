@@ -1,8 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import Image from "next/image";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
@@ -12,7 +10,9 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { LocaleToggle, useLocale } from "@/components/LocaleProvider";
+import { AppHeader } from "@/components/AppHeader";
+import { useLocale } from "@/components/LocaleProvider";
+import { SettingsMenuDrawer } from "@/components/SettingsMenuDrawer";
 import { signIn, signOut } from "@/lib/auth-client";
 import { getAuthErrorMessage } from "@/lib/auth-shared";
 
@@ -39,6 +39,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
   const [devLoading, setDevLoading] = useState(false);
   const [clearingSession, setClearingSession] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const bannerMessage = localError ?? getAuthErrorMessage(urlError, urlReason);
   const isBusy = emailLoading || googleLoading || devLoading || clearingSession;
@@ -136,45 +137,26 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
       }
     >
       {!embedded && (
-        <header className="sticky top-0 z-30 w-full bg-[#D92D20] text-white shadow-xs">
-          <div className="mx-auto max-w-md px-4 pb-5 pt-[max(env(safe-area-inset-top),16px)]">
-            <div className="flex items-center justify-between gap-3">
-              <Link
-                href="/"
-                aria-label={t.common.backToTabSmack}
-                className="inline-flex items-center rounded-lg active:scale-[0.98] transition-transform"
-              >
-                <Image
-                  src="/logos/logo-default-white-on-coral.svg"
-                  alt="TabSmack"
-                  width={360}
-                  height={96}
-                  priority
-                  unoptimized
-                  className="h-10 w-auto"
-                />
-              </Link>
-              <LocaleToggle variant="coral" />
-            </div>
-            <p className="mt-2.5 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-white/95">
-              {t.login.heroSub}
-            </p>
-          </div>
-        </header>
+        <AppHeader
+          title="TabSmack"
+          subtitle={t.login.heroSub}
+          href="/"
+          onMenuClick={() => setSettingsOpen(true)}
+        />
       )}
 
       <div
         className={
           embedded
-            ? "elev-3 w-full rounded-2xl p-6"
+            ? "elev-3 w-full rounded-3xl p-5"
             : "mx-auto my-auto w-full max-w-md px-4 py-6"
         }
       >
-        <div className={embedded ? "" : "elev-3 w-full rounded-2xl p-6"}>
+        <div className={embedded ? "" : "elev-3 w-full rounded-3xl p-6"}>
         {bannerMessage && (
           <div
             role="alert"
-            className="mb-5 rounded-xl border border-[#F04E23]/25 bg-[#F04E23]/[0.07] p-3.5 text-sm text-[#18181B]"
+            className="mb-5 rounded-xl border border-[#F04E23]/25 bg-[#F04E23]/[0.08] p-3.5 text-sm text-[#18181B] dark:text-white"
           >
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F04E23]" />
@@ -184,7 +166,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                   type="button"
                   onClick={handleClearSessionAndRetry}
                   disabled={clearingSession}
-                  className="mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#18181B] px-3 py-1.5 text-[13px] font-semibold text-[#FAF9F6] transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
+                  className="mt-2.5 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#18181B] dark:bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#FAF9F6] dark:text-black transition-transform duration-150 active:scale-[0.98] disabled:opacity-60"
                 >
                   {clearingSession ? (
                     <>
@@ -202,17 +184,17 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
 
         {verifyView ? (
           <div className="py-2 text-center">
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#F04E23]/10 text-[#F04E23]">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#F04E23]/15 text-[#F04E23]">
               <Mail className="h-6 w-6" />
             </div>
-            <h1 className="text-[18px] font-extrabold tracking-tight text-[#18181B]">
+            <h1 className="text-[18px] font-extrabold tracking-tight text-[#18181B] dark:text-white">
               {t.login.checkEmailTitle}
             </h1>
-            <p className="mt-2 text-sm leading-relaxed text-[#71717A]">
+            <p className="mt-2 text-sm leading-relaxed text-[#71717A] dark:text-[#A1A1AA]">
               {submittedEmail ? (
                 <>
                   {t.login.checkEmailSentTo}{" "}
-                  <span className="font-semibold text-[#18181B]">
+                  <span className="font-semibold text-[#18181B] dark:text-white">
                     {submittedEmail}
                   </span>
                 </>
@@ -224,7 +206,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
             <button
               type="button"
               onClick={handleBackToLogin}
-              className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#EFECE6] px-4 text-sm font-semibold text-[#18181B] transition-transform duration-150 active:scale-[0.98]"
+              className="mt-6 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#EFECE6] dark:bg-[#18181F] px-4 text-sm font-semibold text-[#18181B] dark:text-white transition-transform duration-150 active:scale-[0.98]"
             >
               <ArrowLeft className="h-4 w-4" />
               {t.login.backToLogin}
@@ -232,40 +214,41 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
           </div>
         ) : (
           <>
-            <div className="mb-5 text-center">
-              <h1 className="text-[18px] font-extrabold tracking-tight text-[#18181B]">
+            <div className="mb-4 text-left">
+              <h2 className="text-[17px] font-extrabold tracking-[-0.02em] text-[#18181B] dark:text-white">
                 {t.login.oneClickTitle}
-              </h1>
-              <p className="mt-1 text-[13px] text-[#71717A]">
+              </h2>
+              <p className="mt-0.5 text-[13px] text-[#71717A] dark:text-[#A1A1AA]">
                 {t.login.oneClickSub}
               </p>
             </div>
 
             <form onSubmit={handleEmailSubmit} className="space-y-3">
-              <div>
-                <label
-                  htmlFor="login-email"
-                  className="mb-1.5 block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]"
-                >
+              <div className="relative">
+                <label htmlFor="login-email" className="sr-only">
                   {t.login.emailLabel}
                 </label>
+                <Mail
+                  className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A] dark:text-[#A1A1AA]"
+                  aria-hidden="true"
+                />
                 <input
                   id="login-email"
                   type="email"
                   required
                   autoComplete="email"
-                  placeholder={t.login.emailPlaceholder}
+                  placeholder={t.login.emailLabel}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   disabled={isBusy}
-                  className="min-h-[44px] w-full rounded-xl border border-black/10 bg-[#FAF9F6] px-3.5 text-sm text-[#18181B] placeholder:text-[#71717A] focus:border-[#F04E23] focus:bg-white focus:outline-none disabled:opacity-60"
+                  className="min-h-[46px] w-full rounded-xl border border-black/10 dark:border-white/[0.1] bg-[#FAF9F6] dark:bg-[#18181F] pl-10 pr-3.5 text-sm text-[#18181B] dark:text-white placeholder:text-[#71717A] dark:placeholder:text-[#71717A] focus:border-[#F04E23] focus:bg-white dark:focus:bg-[#18181F] focus:outline-none disabled:opacity-60"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isBusy}
-                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F04E23] px-4 text-sm font-bold text-white shadow-sm transition-transform duration-150 hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
+                className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-full bg-[#F04E23] px-4 text-sm font-bold text-white shadow-sm transition-transform duration-150 hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
               >
                 {emailLoading ? (
                   <>
@@ -273,27 +256,24 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
                     {t.login.sendingLink}
                   </>
                 ) : (
-                  <>
-                    <Mail className="h-4 w-4" />
-                    {t.login.continueWithEmail}
-                  </>
+                  <span>{t.login.continueWithEmail}</span>
                 )}
               </button>
             </form>
 
-            <div className="my-5 flex items-center gap-3">
-              <div className="h-px flex-1 bg-black/[0.08]" />
-              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+            <div className="my-4 flex items-center gap-3">
+              <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.08]" />
+              <span className="text-[12px] font-semibold text-[#71717A] dark:text-[#A1A1AA]">
                 {t.login.or}
               </span>
-              <div className="h-px flex-1 bg-black/[0.08]" />
+              <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.08]" />
             </div>
 
             <button
               type="button"
               onClick={handleGoogleSignIn}
               disabled={isBusy}
-              className="flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-xl border border-black/10 bg-white px-4 text-sm font-semibold text-[#18181B] shadow-xs transition-transform duration-150 hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-60"
+              className="flex min-h-[46px] w-full items-center justify-center gap-2.5 rounded-full border border-black/10 dark:border-white/20 bg-white px-4 text-sm font-bold text-[#000000] shadow-xs transition-transform duration-150 hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-60"
             >
               {googleLoading ? (
                 <>
@@ -352,12 +332,18 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
           </>
         )}
 
-        <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/[0.06] pt-4 text-[13px] text-[#71717A]">
+        <div className="mt-5 flex items-center justify-center gap-1.5 border-t border-black/[0.06] dark:border-white/[0.08] pt-3.5 text-[12px] text-[#71717A] dark:text-[#A1A1AA]">
           <ShieldCheck className="h-3.5 w-3.5 text-[#16A34A]" />
           <span>{t.login.secureFooter}</span>
         </div>
         </div>
       </div>
+      {!embedded && (
+        <SettingsMenuDrawer
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+        />
+      )}
     </div>
   );
 }

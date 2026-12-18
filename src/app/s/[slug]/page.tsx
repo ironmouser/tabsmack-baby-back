@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
-import { resolveRequestUserId } from "@/lib/auth";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { getSession, resolveRequestUserId } from "@/lib/auth";
 import { resolveServerLocale } from "@/lib/i18n-server";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { TableSplitView } from "@/components/TableSplitView";
@@ -21,15 +24,34 @@ export default async function ReceiptPage({
 }) {
   const { slug } = await params;
   const viewerLocale = await resolveServerLocale();
-  const [resolvedSearch, state, callerUserId] = await Promise.all([
+  const [resolvedSearch, state, callerUserId, { session }] = await Promise.all([
     searchParams,
     getReceiptStateBySlug(slug, viewerLocale),
     resolveRequestUserId(),
+    getSession(),
   ]);
 
   if (!state) {
     notFound();
   }
+
+  const userRow = session
+    ? await db
+        .select({
+          venmoHandle: users.venmoHandle,
+          cashappHandle: users.cashappHandle,
+          zelleContact: users.zelleContact,
+        })
+        .from(users)
+        .where(eq(users.id, session.user.id))
+        .limit(1)
+    : [];
+
+  const initialHandles = userRow[0] ?? {
+    venmoHandle: null,
+    cashappHandle: null,
+    zelleContact: null,
+  };
 
   const isHostView =
     resolvedSearch.diner !== "1" &&
@@ -52,6 +74,12 @@ export default async function ReceiptPage({
       initialShareOpen={isHostView && resolvedSearch.share === "1"}
       initialTab={initialTab}
       collectionsSent={resolvedSearch.collections === "sent"}
+      currentUser={
+        session
+          ? { id: session.user.id, name: session.user.name }
+          : null
+      }
+      initialHandles={initialHandles}
     />
   );
 }

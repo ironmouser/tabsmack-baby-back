@@ -5,7 +5,6 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
-  AudioLines,
   Camera,
   ChevronDown,
   CornerDownRight,
@@ -621,14 +620,6 @@ export function BanterTheater({
     return aiRoasts.length > 0 ? aiRoasts.length : chronological.length;
   }, [chronological]);
 
-  const collapsedSnippet = useMemo(() => {
-    const raw =
-      primaryRoastEvent?.content ??
-      chronological[chronological.length - 1]?.content ??
-      "";
-    return raw.replace(/\s+/g, " ").replace(/^["“]+|["”]+$/g, "").trim();
-  }, [primaryRoastEvent, chronological]);
-
   return (
     <>
       <section
@@ -641,77 +632,41 @@ export function BanterTheater({
           aria-expanded={isExpanded}
           aria-controls={banterBodyId}
           onClick={() => setIsExpanded((v) => !v)}
-          className="flex w-full flex-col rounded-[20px] bg-white px-4 py-3.5 text-left border border-[#F3B8AB] shadow-[0_6px_22px_-4px_rgba(240,78,35,0.14),0_2px_6px_rgba(240,78,35,0.06)] active:scale-[0.99] transition-all duration-150"
+          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#18181F] px-3.5 py-3 text-left border border-[#F3B8AB] dark:border-[#F04E23]/30 shadow-[0_6px_22px_-4px_rgba(240,78,35,0.14),0_2px_6px_rgba(240,78,35,0.06)] active:scale-[0.99] transition-all duration-150"
         >
-          {/* Top Row: Mascot Avatar + Table Banter + LIVE Pill + Open/Close Pill */}
-          <span className="flex w-full items-center justify-between gap-2.5">
-            <span className="flex min-w-0 items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#F3A0A0] text-[18px] leading-none"
-              >
-                🤖
-              </span>
-              <span className="truncate text-[18px] font-extrabold tracking-tight text-[#18181B]">
+          <span className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EF4444] text-white shadow-xs"
+            >
+              <Play className="ml-0.5 h-4 w-4 fill-current" />
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-[15px] font-extrabold tracking-[-0.015em] text-[#18181B] dark:text-white">
                 {t.banter.tableBanterTitle}
               </span>
-              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FDECE9] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E04338]">
-                <span
-                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#E5483B]"
-                  aria-hidden="true"
-                />
-                <span>{t.banter.liveBadge}</span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
+                <span>{t.settings.liveAudioRoast}</span>
+                {roastCount > 0 && (
+                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#F04E23]/15 px-2 py-0.5 text-[11px] font-bold text-[#F04E23]">
+                    🔥 {unreadCount > 0 ? unreadCount : roastCount}
+                  </span>
+                )}
               </span>
-            </span>
-
-            <span className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-[10px] bg-[#F8F7F4] border border-[#E6E3DB] px-3 py-1 text-[13px] font-semibold text-[#18181B]">
-              <span>
-                {isExpanded ? t.banter.closeCardBtn : t.banter.openCardBtn}
-              </span>
-              {!isExpanded && unreadCount > 0 && (
-                <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F04E23] px-1 text-[10px] font-bold text-white">
-                  {unreadCount}
-                </span>
-              )}
-              <ChevronDown
-                className={`h-3.5 w-3.5 shrink-0 text-[#52525B] transition-transform duration-200 ${
-                  isExpanded ? "rotate-180" : ""
-                }`}
-                aria-hidden="true"
-              />
             </span>
           </span>
 
-          {/* Bottom Teaser Row (Visible When Collapsed) */}
-          {!isExpanded && (
-            <>
-              <span
-                aria-hidden="true"
-                className="my-3 block h-px w-full bg-[#EFECE6]"
-              />
-              <span className="flex w-full items-center justify-between gap-3">
-                {collapsedSnippet ? (
-                  <span className="flex min-w-0 flex-1 items-baseline text-[14.5px] font-normal text-[#27272A]">
-                    <span className="shrink-0">&ldquo;</span>
-                    <span className="truncate">{collapsedSnippet}</span>
-                    <span className="shrink-0">&rdquo;</span>
-                  </span>
-                ) : (
-                  <span className="min-w-0 flex-1 truncate text-[14px] italic text-[#71717A]">
-                    {t.banter.aiTyping}
-                  </span>
-                )}
-
-                <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium tabular-nums text-[#78746C]">
-                  <AudioLines
-                    className="h-4 w-4 text-[#9A958C]"
-                    aria-hidden="true"
-                  />
-                  <span>{t.banter.roastsCount(roastCount)}</span>
-                </span>
-              </span>
-            </>
-          )}
+          <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#71717A] dark:text-[#A1A1AA]">
+            <span>
+              {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                isExpanded ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </span>
         </button>
 
         {/* Smooth CSS Grid-Rows Collapsible Body */}
@@ -947,12 +902,12 @@ export function BanterTheater({
               )}
 
               {/* 2. Threads-Style Roast Feed */}
-              <div className="flex flex-col gap-3 rounded-[20px] bg-white p-4 border border-[#EBE8E2] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
+              <div className="flex flex-col gap-3 rounded-[20px] bg-white dark:bg-[#121216] p-4 border border-[#EBE8E2] dark:border-white/[0.08] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
                 {chronological.length > 2 && (
                   <button
                     type="button"
                     onClick={() => openChatDrawer(false)}
-                    className="self-start pl-10 text-left text-[12px] font-medium text-[#71717A] hover:text-[#18181B]"
+                    className="self-start pl-10 text-left text-[12px] font-medium text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-white"
                   >
                     {t.banter.viewEarlier(chronological.length - 2)}
                   </button>
@@ -968,18 +923,18 @@ export function BanterTheater({
                     <button
                       type="button"
                       onClick={() => openChatDrawer(true)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-[#18181B] border border-[#EBE8E2] hover:bg-[#FAF9F6] active:scale-[0.98] transition-transform"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-white dark:bg-[#18181F] px-4 text-[13px] font-semibold text-[#18181B] dark:text-white border border-[#EBE8E2] dark:border-white/[0.1] hover:bg-[#FAF9F6] dark:hover:bg-white/[0.06] active:scale-[0.98] transition-transform"
                     >
-                      <MessageCircle className="h-4 w-4 text-[#18181B]" aria-hidden="true" />
+                      <MessageCircle className="h-4 w-4 text-[#18181B] dark:text-white" aria-hidden="true" />
                       <span>{t.banter.clapBackAt(personaName)}</span>
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => openChatDrawer(false)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-[#18181B] border border-[#EBE8E2] hover:bg-[#FAF9F6] active:scale-[0.98] transition-transform"
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-white dark:bg-[#18181F] px-4 text-[13px] font-semibold text-[#18181B] dark:text-white border border-[#EBE8E2] dark:border-white/[0.1] hover:bg-[#FAF9F6] dark:hover:bg-white/[0.06] active:scale-[0.98] transition-transform"
                     >
-                      <SmilePlus className="h-4 w-4 text-[#71717A]" aria-hidden="true" />
+                      <SmilePlus className="h-4 w-4 text-[#71717A] dark:text-[#A1A1AA]" aria-hidden="true" />
                       <span>{t.banter.reactBtn}</span>
                     </button>
                   )}

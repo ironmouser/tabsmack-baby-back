@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, animate, motion, useMotionValue, type PanInfo } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { ArrowRight, LogOut, Receipt, Trash2, Wallet } from "lucide-react";
+import { ArrowRight, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { LocaleToggle, useLocale } from "@/components/LocaleProvider";
-import { signOut } from "@/lib/auth-client";
+import { AppHeader } from "@/components/AppHeader";
+import { useLocale } from "@/components/LocaleProvider";
+import { SettingsMenuDrawer } from "@/components/SettingsMenuDrawer";
 import {
   ReceiptScannerForm,
   type WizardStep,
@@ -45,6 +45,7 @@ export function HomeWorkspace({
 }: HomeWorkspaceProps) {
   const router = useRouter();
   const [handlesOpen, setHandlesOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [handles, setHandles] = useState<PaymentHandlesValue>(initialHandles);
   const [receipts, setReceipts] = useState<RecentReceiptSummary[]>(recentReceipts);
   const [swipedSlug, setSwipedSlug] = useState<string | null>(null);
@@ -79,65 +80,13 @@ export function HomeWorkspace({
     }
   }
 
-  const hasAnyHandle = Boolean(
-    handles.venmoHandle || handles.cashappHandle || handles.zelleContact
-  );
-
   return (
     <div className="flex flex-col gap-5">
-      {/* Sticky Coral Safe-Area Strip Framing Floating White Control Pill */}
-      <header className="sticky top-0 z-30 w-full bg-[#D92D20] shadow-xs">
-        <div className="mx-auto max-w-md px-3 pb-3 pt-[max(env(safe-area-inset-top),10px)]">
-          <div className="flex items-center justify-between gap-2 rounded-2xl bg-white px-3 py-2 shadow-sm">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <Image
-                src="/logos/icon-full-color.png"
-                alt="TabSmack"
-                width={436}
-                height={412}
-                className="h-7 w-auto shrink-0"
-              />
-              <div className="min-w-0 leading-tight">
-                <p className="truncate text-[13px] font-bold text-[#18181B]">
-                  {t.home.hey}, {user.name}
-                </p>
-                <p className="truncate text-[11px] text-[#71717A]">
-                  {hasAnyHandle
-                    ? [
-                        handles.venmoHandle && `Venmo @${handles.venmoHandle}`,
-                        handles.cashappHandle && `$${handles.cashappHandle}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" • ") || t.home.zelleConfigured
-                    : t.home.setHandlesHint}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-1.5">
-              <LocaleToggle />
-              <button
-                type="button"
-                onClick={() => setHandlesOpen(true)}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-full bg-[#FAF9F6] px-2.5 text-[12px] font-semibold text-[#18181B] ring-1 ring-black/[0.08] active:scale-[0.98] transition-transform"
-              >
-                <Wallet className="h-3 w-3 text-[#F04E23]" aria-hidden="true" />
-                <span>
-                  {hasAnyHandle ? t.home.handlesBtn : t.home.addHandlesBtn}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => signOut()}
-                aria-label={t.home.signOutAria}
-                className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full bg-[#FAF9F6] text-[#71717A] ring-1 ring-black/[0.08] hover:text-[#18181B] active:scale-[0.98] transition-transform"
-              >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        title="TabSmack"
+        userName={user.name}
+        onMenuClick={() => setSettingsOpen(true)}
+      />
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4">
       <ReceiptScannerForm
@@ -154,12 +103,12 @@ export function HomeWorkspace({
           <section className="flex flex-col gap-2.5">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">{t.home.recentTabsTitle}</h2>
-              <span className="text-[12px] font-medium text-[#71717A]">
+              <span className="text-[12px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
                 {t.home.recentCount(receipts.length)}
               </span>
             </div>
             <div className="elev-1 overflow-hidden rounded-2xl px-4 py-3">
-              <div className="flex flex-col divide-y divide-black/[0.06]">
+              <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                 <AnimatePresence initial={false}>
                   {receipts.map((tab) => (
                     <SwipeableTabRow
@@ -178,6 +127,15 @@ export function HomeWorkspace({
         </>
       )}
 
+      <SettingsMenuDrawer
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        userName={user.name}
+        handles={handles}
+        onOpenHandles={() => setHandlesOpen(true)}
+        isAuthenticated
+      />
+
       <PaymentHandlesDrawer
         open={handlesOpen}
         onOpenChange={setHandlesOpen}
@@ -185,7 +143,7 @@ export function HomeWorkspace({
         onSaved={setHandles}
       />
 
-      <footer className="pt-2 text-center text-[11px] font-medium text-[#71717A]">
+      <footer className="pt-2 text-center text-[11px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
         <Link href="/privacy" className="hover:text-[#71717A] hover:underline">
           {t.common.privacy}
         </Link>
@@ -332,7 +290,7 @@ function SwipeableTabRow({
             animate(x, 0, SWIPE_SPRING);
           }
         }}
-        className="relative bg-[#fcfbf9] touch-pan-y select-none"
+        className="relative bg-[#fcfbf9] dark:bg-[#121216] touch-pan-y select-none"
       >
         <Link
           href={`/s/${tab.slug}`}
@@ -348,17 +306,17 @@ function SwipeableTabRow({
               onSwipeChange(null);
             }
           }}
-          className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#FAF9F6]/60 active:scale-[0.99]"
+          className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#FAF9F6]/60 dark:hover:bg-white/[0.04] active:scale-[0.99]"
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAF9F6] text-[#F04E23] ring-1 ring-black/[0.06]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAF9F6] dark:bg-[#18181F] text-[#F04E23] ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
               <Receipt className="h-4 w-4" aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <p className="truncate text-[14px] font-semibold text-[#18181B]">
+              <p className="truncate text-[14px] font-semibold text-[#18181B] dark:text-white">
                 {tab.restaurantName}
               </p>
-              <p className="text-[12px] text-[#71717A]">
+              <p className="text-[12px] text-[#71717A] dark:text-[#A1A1AA]">
                 <span
                   className={
                     allSettled ? "font-semibold text-[#16A34A]" : ""
@@ -371,7 +329,7 @@ function SwipeableTabRow({
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#18181B]">
+          <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#18181B] dark:text-white">
             <NumberFlow
               value={tab.grandTotalCents / 100}
               format={CURRENCY_FORMAT}

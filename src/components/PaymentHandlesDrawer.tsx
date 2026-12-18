@@ -75,11 +75,11 @@ export function PaymentHandlesDrawer({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent>
         <DrawerHeader className="shrink-0">
-          <DrawerTitle className="flex items-center justify-center gap-2 text-base font-extrabold tracking-tight text-[#18181B]">
+          <DrawerTitle className="flex items-center justify-center gap-2 text-base font-extrabold tracking-tight text-[#18181B] dark:text-white">
             <Wallet className="h-4 w-4 text-[#F04E23]" />
             {t.handles.drawerTitle}
           </DrawerTitle>
-          <DrawerDescription className="text-[13px] text-[#71717A]">
+          <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#A1A1AA]">
             {t.handles.drawerDesc}
           </DrawerDescription>
         </DrawerHeader>
@@ -90,12 +90,12 @@ export function PaymentHandlesDrawer({
           className="min-h-0 flex-1 flex flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-6"
         >
           {showMissingHandlesCallout && (
-            <div className="rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-[#18181B] ring-1 ring-[#F04E23]/25">
+            <div className="rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-[#18181B] dark:text-white ring-1 ring-[#F04E23]/25">
               {t.handles.missingHandlesCallout}
             </div>
           )}
           <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#A1A1AA]">
               {t.handles.venmoLabel}
             </span>
             <input
@@ -104,12 +104,12 @@ export function PaymentHandlesDrawer({
               placeholder="@username"
               value={venmo}
               onChange={(e) => setVenmo(e.target.value)}
-              className="min-h-[44px] rounded-xl bg-[#FAF9F6] px-3.5 text-base text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-sm"
+              className="min-h-[44px] rounded-xl bg-[#FAF9F6] dark:bg-[#18181F] px-3.5 text-base text-[#18181B] dark:text-white ring-1 ring-black/[0.08] dark:ring-white/[0.1] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-sm"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#A1A1AA]">
               {t.handles.cashappLabel}
             </span>
             <input
@@ -118,12 +118,12 @@ export function PaymentHandlesDrawer({
               placeholder="$cashtag"
               value={cashapp}
               onChange={(e) => setCashapp(e.target.value)}
-              className="min-h-[44px] rounded-xl bg-[#FAF9F6] px-3.5 text-base text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-sm"
+              className="min-h-[44px] rounded-xl bg-[#FAF9F6] dark:bg-[#18181F] px-3.5 text-base text-[#18181B] dark:text-white ring-1 ring-black/[0.08] dark:ring-white/[0.1] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-sm"
             />
           </label>
 
           <label className="flex flex-col gap-1">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#A1A1AA]">
               {t.handles.zelleLabel}
             </span>
             <input
@@ -132,14 +132,14 @@ export function PaymentHandlesDrawer({
               placeholder={t.handles.zellePlaceholder}
               value={zelle}
               onChange={(e) => setZelle(e.target.value)}
-              className="min-h-[44px] rounded-xl bg-[#FAF9F6] px-3.5 text-base text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-sm"
+              className="min-h-[44px] rounded-xl bg-[#FAF9F6] dark:bg-[#18181F] px-3.5 text-base text-[#18181B] dark:text-white ring-1 ring-black/[0.08] dark:ring-white/[0.1] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-sm"
             />
           </label>
 
           <button
             type="submit"
             disabled={saving}
-            className="mt-1 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#F04E23] text-sm font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform duration-150"
+            className="mt-1 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#F04E23] text-sm font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform duration-150"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{saving ? t.common.saving : t.handles.saveBtn}</span>
@@ -150,7 +150,7 @@ export function PaymentHandlesDrawer({
               type="button"
               disabled={saving}
               onClick={onSkip}
-              className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#71717A] hover:text-[#18181B] disabled:opacity-50 transition-colors"
+              className="flex min-h-[42px] w-full items-center justify-center rounded-xl text-[13px] font-semibold text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-white disabled:opacity-50 transition-colors"
             >
               {t.handles.skipForNowBtn}
             </button>

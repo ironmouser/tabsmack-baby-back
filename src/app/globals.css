@@ -55,12 +55,22 @@
 }
 
 body {
-  background-color: #faf9f6;
-  color: #18181b;
+  background-color: var(--ts-bg);
+  color: var(--ts-text);
   -webkit-tap-highlight-color: transparent;
 }
 
 :root {
+  --ts-bg: #faf9f6;
+  --ts-surface: #ffffff;
+  --ts-nested: #f5f3ef;
+  --ts-recessed: #efece6;
+  --ts-border: #ebe8e2;
+  --ts-divider: #f0ede8;
+  --ts-text: #18181b;
+  --ts-text-muted: #71717a;
+  --ts-cta-bg: #111111;
+  --ts-cta-text: #ffffff;
   --background: #faf9f6;
   --foreground: #18181b;
   --card: oklch(1 0 0);
@@ -96,8 +106,18 @@ body {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
+  --ts-bg: #0a0a0c;
+  --ts-surface: #121216;
+  --ts-nested: #18181f;
+  --ts-recessed: #18181f;
+  --ts-border: rgba(255, 255, 255, 0.08);
+  --ts-divider: rgba(255, 255, 255, 0.08);
+  --ts-text: #ffffff;
+  --ts-text-muted: #a1a1aa;
+  --ts-cta-bg: #ffffff;
+  --ts-cta-text: #000000;
+  --background: #0a0a0c;
+  --foreground: #ffffff;
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
@@ -148,62 +168,71 @@ body {
  * sit on visibly distinct Z-planes over the #FAF9F6 receipt-paper canvas.
  */
 @layer components {
+  /* Top-center coral radial ambient glow blending into deep obsidian */
+  .ts-ambient-glow {
+    background: radial-gradient(
+      ellipse 85% 220px at 50% calc(env(safe-area-inset-top, 0px) - 20px),
+      rgba(240, 78, 35, 0.18) 0%,
+      transparent 65%
+    );
+  }
+
   /* Tier 0: Recessed / Inset Track (segmented tab track, soft warm fills) */
   .surface-recessed {
-    background-color: #efece6;
-    border: 1px solid #ebe8e2;
+    background-color: var(--ts-recessed);
+    border: 1px solid var(--ts-border);
   }
 
   /* Tier 1: Grounded Utility Surface (compact toolbars, secondary cards) */
   .elev-1 {
-    background-color: #ffffff;
-    border: 1px solid #ebe8e2;
-    box-shadow: 0 1px 2px rgba(24, 24, 27, 0.03);
+    background-color: var(--ts-surface);
+    border: 1px solid var(--ts-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   }
 
   /* Tier 2: Raised Interactive Card (Banter Theater, Cheat Sheet, Setup cards) */
   .elev-2 {
-    background-color: #ffffff;
-    border: 1px solid #ebe8e2;
-    box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
+    background-color: var(--ts-surface);
+    border: 1px solid var(--ts-border);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   }
 
   /* Prominent Chat / Threads Card */
   .elev-chat {
-    background-color: #ffffff;
-    border: 1px solid #ebe8e2;
-    box-shadow: 0 1px 3px rgba(24, 24, 27, 0.04);
+    background-color: var(--ts-surface);
+    border: 1px solid var(--ts-border);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
   }
 
   /* Tier 3: Focal Hero Card (Itemized Receipt, Snap Receipt, Login Card, Active Payment) */
   .elev-3 {
-    background-color: #ffffff;
-    border: 1px solid #ebe8e2;
+    background-color: var(--ts-surface);
+    border: 1px solid var(--ts-border);
     box-shadow:
-      0 1px 3px rgba(24, 24, 27, 0.04),
-      0 6px 18px -6px rgba(24, 24, 27, 0.06);
+      0 1px 3px rgba(0, 0, 0, 0.12),
+      0 8px 24px -6px rgba(0, 0, 0, 0.22);
   }
 
   /* Rich Media / Audio Dark Charcoal Glassmorphic Card */
   .elev-dark-media {
-    background: linear-gradient(145deg, #18181b 0%, #27272a 100%);
+    background: linear-gradient(145deg, #18181f 0%, #121216 100%);
     border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 8px 24px -6px rgba(24, 24, 27, 0.28);
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.36);
   }
 
   /* Floating Dark Callout ("Who Are You?" prompt & Upgrade callouts) */
   .elev-floating-dark {
-    background: linear-gradient(145deg, #18181b 0%, #27272a 100%);
+    background: linear-gradient(145deg, #18181f 0%, #121216 100%);
     border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow:
-      0 4px 12px rgba(24, 24, 27, 0.16),
-      0 16px 32px -8px rgba(24, 24, 27, 0.26);
+      0 4px 12px rgba(0, 0, 0, 0.24),
+      0 16px 32px -8px rgba(0, 0, 0, 0.36);
   }
 
   /* Clean Horizontal Hairline Divider */
   .section-band {
     height: 1px;
-    background-color: #f0ede8;
+    background-color: var(--ts-divider);
   }
 
   /* Section Title directly above grouped cards */
@@ -212,7 +241,7 @@ body {
     line-height: 1.25;
     font-weight: 700;
     letter-spacing: -0.02em;
-    color: #18181b;
+    color: var(--ts-text);
     text-wrap: balance;
   }
 }
