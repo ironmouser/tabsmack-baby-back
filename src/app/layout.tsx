@@ -79,12 +79,8 @@ export default async function RootLayout({
           <LocaleProvider initialLocale={initialLocale}>
             <div
               vaul-drawer-wrapper=""
-              className="relative min-h-dvh bg-[#FAF9F6] dark:bg-[#000000]"
+              className="ts-header-glow relative min-h-dvh bg-[#FAF9F6] dark:bg-[#000000]"
             >
-              <div
-                aria-hidden="true"
-                className="ts-header-glow pointer-events-none fixed inset-x-0 top-0 z-0 h-[calc(env(safe-area-inset-top,0px)+84px)]"
-              />
               <div className="relative z-10">{children}</div>
             </div>
           </LocaleProvider>

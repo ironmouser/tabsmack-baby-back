@@ -177,24 +177,26 @@ body {
     );
   }
 
-  /* Header + Safe-Area Ambient Glow Background (extends into env(safe-area-inset-top) at y=0) */
+  /* Header + Safe-Area Ambient Glow Background */
   .ts-header-glow {
-    background:
-      radial-gradient(
-        ellipse 90% 140px at 50% 0px,
-        rgba(240, 78, 35, 0.16) 0%,
-        transparent 72%
-      ),
-      #faf9f6;
+    background-image: radial-gradient(
+      ellipse 90% 140px at 50% 0px,
+      rgba(240, 78, 35, 0.16) 0%,
+      rgba(240, 78, 35, 0.06) 40%,
+      transparent 75%
+    );
+    background-size: 100% 160px;
+    background-repeat: no-repeat;
   }
   .dark .ts-header-glow {
-    background:
-      radial-gradient(
-        ellipse 90% 140px at 50% 0px,
-        rgba(240, 78, 35, 0.22) 0%,
-        transparent 72%
-      ),
-      #0a0a0c;
+    background-image: radial-gradient(
+      ellipse 90% 140px at 50% 0px,
+      rgba(240, 78, 35, 0.26) 0%,
+      rgba(240, 78, 35, 0.1) 42%,
+      transparent 75%
+    );
+    background-size: 100% 160px;
+    background-repeat: no-repeat;
   }
 
   /* Tier 0: Recessed / Inset Track (segmented tab track, soft warm fills) */
