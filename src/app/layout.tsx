@@ -43,7 +43,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#231313" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0C" },
     { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
   ],
 };
@@ -58,7 +58,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#231313]`}
+      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#0A0A0C]`}
       suppressHydrationWarning
     >
       <head>
@@ -83,7 +83,7 @@ export default async function RootLayout({
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-[#FAF9F6] dark:bg-[#231313]"
+                className="ts-header-glow pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)]"
               />
               <div className="relative z-10">{children}</div>
             </div>

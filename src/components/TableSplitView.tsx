@@ -820,7 +820,8 @@ export function TableSplitView({
         {/* Flat Underline 3-Tab Phase Switcher */}
         <nav
           aria-label="Table phases"
-          className="grid grid-cols-3 bg-white dark:bg-[#161921] border-b border-black/[0.06] dark:border-white/[0.06]"
+          style={{ margin: "0 10px", borderRadius: "10px 10px 0 0" }}
+          className="grid grid-cols-3 overflow-hidden bg-white dark:bg-[#161921] border-b border-black/[0.06] dark:border-white/[0.06]"
         >
           {(
             [

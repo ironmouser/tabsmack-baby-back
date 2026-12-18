@@ -58,11 +58,10 @@ export function LandingView({ isDev }: LandingViewProps) {
       <AppHeader
         title="TabSmack"
         onMenuClick={() => setSettingsOpen(true)}
-        transparent
       />
 
       {/* Immersive Hero Section with Photography Fading Smoothly into Canvas */}
-      <section className="relative -mt-14 w-full overflow-hidden">
+      <section className="relative w-full overflow-hidden">
         <div
           aria-hidden="true"
           className="h-[310px] w-full bg-cover bg-center bg-no-repeat"

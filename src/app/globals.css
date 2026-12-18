@@ -177,6 +177,26 @@ body {
     );
   }
 
+  /* Header + Safe-Area Ambient Glow Background */
+  .ts-header-glow {
+    background:
+      radial-gradient(
+        ellipse 85% 150px at 50% calc(env(safe-area-inset-top, 0px) - 10px),
+        rgba(240, 78, 35, 0.14) 0%,
+        transparent 68%
+      ),
+      #faf9f6;
+  }
+  .dark .ts-header-glow {
+    background:
+      radial-gradient(
+        ellipse 85% 150px at 50% calc(env(safe-area-inset-top, 0px) - 10px),
+        rgba(240, 78, 35, 0.2) 0%,
+        transparent 68%
+      ),
+      #0a0a0c;
+  }
+
   /* Tier 0: Recessed / Inset Track (segmented tab track, soft warm fills) */
   .surface-recessed {
     background-color: var(--ts-recessed);

@@ -395,12 +395,12 @@ export function BanterTheater({
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
-              className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-left text-[14px] leading-[1.4] text-white dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty] active:opacity-90"
+              className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-left text-[14px] leading-[1.4] text-white dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90"
             >
               {event.content}
             </button>
           ) : (
-            <div className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-[14px] leading-[1.4] text-white dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty]">
+            <div className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-[14px] leading-[1.4] text-white dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
               {event.content}
             </div>
           )}
@@ -520,16 +520,16 @@ export function BanterTheater({
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
-              className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-left text-[14px] leading-[1.4] text-[#18181B] dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
+              className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-left text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
             >
-              <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#E4DFDB]">
+              <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
                 {event.authorName}
               </span>
               <span className="mt-0.5 block">{event.content}</span>
             </button>
           ) : (
-            <div className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-[14px] leading-[1.4] text-[#18181B] dark:text-[#E4DFDB] wrap-break-word [text-wrap:pretty]">
-              <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#E4DFDB]">
+            <div className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
+              <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
                 {event.authorName}
               </span>
               <span className="mt-0.5 block">{event.content}</span>
