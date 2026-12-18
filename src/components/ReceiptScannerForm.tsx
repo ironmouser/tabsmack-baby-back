@@ -587,7 +587,15 @@ export function ReceiptScannerForm({
             width={1908}
             height={868}
             priority
-            className="h-10 w-auto"
+            className="block dark:hidden h-10 w-auto"
+          />
+          <Image
+            src="/logos/logo-single-color.png"
+            alt="TabSmack"
+            width={1908}
+            height={868}
+            priority
+            className="hidden dark:block h-10 w-auto"
           />
         </div>
         <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">

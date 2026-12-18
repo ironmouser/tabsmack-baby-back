@@ -83,7 +83,7 @@ export default async function RootLayout({
             >
               <div
                 aria-hidden="true"
-                className="ts-header-glow pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)]"
+                className="ts-header-glow pointer-events-none fixed inset-x-0 top-0 z-0 h-[calc(env(safe-area-inset-top,0px)+84px)]"
               />
               <div className="relative z-10">{children}</div>
             </div>

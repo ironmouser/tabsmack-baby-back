@@ -177,22 +177,22 @@ body {
     );
   }
 
-  /* Header + Safe-Area Ambient Glow Background */
+  /* Header + Safe-Area Ambient Glow Background (extends into env(safe-area-inset-top) at y=0) */
   .ts-header-glow {
     background:
       radial-gradient(
-        ellipse 85% 150px at 50% calc(env(safe-area-inset-top, 0px) - 10px),
-        rgba(240, 78, 35, 0.14) 0%,
-        transparent 68%
+        ellipse 90% 140px at 50% 0px,
+        rgba(240, 78, 35, 0.16) 0%,
+        transparent 72%
       ),
       #faf9f6;
   }
   .dark .ts-header-glow {
     background:
       radial-gradient(
-        ellipse 85% 150px at 50% calc(env(safe-area-inset-top, 0px) - 10px),
-        rgba(240, 78, 35, 0.2) 0%,
-        transparent 68%
+        ellipse 90% 140px at 50% 0px,
+        rgba(240, 78, 35, 0.22) 0%,
+        transparent 72%
       ),
       #0a0a0c;
   }
