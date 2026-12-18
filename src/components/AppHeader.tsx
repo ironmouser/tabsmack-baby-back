@@ -59,7 +59,7 @@ export function AppHeader({
       className={`sticky top-0 z-30 w-full transition-colors ${
         transparent
           ? "bg-transparent"
-          : "bg-[#FAF9F6]/90 dark:bg-[#231313] backdrop-blur-md border-b border-black/[0.05] dark:border-white/[0.06]"
+          : "bg-[#FAF9F6]/90 dark:bg-[#160f0f] backdrop-blur-md border-b border-black/[0.05] dark:border-white/[0.06]"
       }`}
     >
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)]">
@@ -90,7 +90,7 @@ export function AppHeader({
             className="flex min-h-[36px] shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-0.5 py-0.5 text-[#18181B] dark:text-[#E4DFDB] active:scale-[0.96] transition-transform"
           >
             <Menu className="h-5 w-5 text-[#18181B]/80 dark:text-[#E4DFDB]/80" aria-hidden="true" />
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] dark:bg-[#E4DFDB] text-[12px] font-bold text-white dark:text-[#231313]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] dark:bg-[#E4DFDB] text-[12px] font-bold text-white dark:text-[#160f0f]">
               {initial ?? "TS"}
             </span>
           </button>

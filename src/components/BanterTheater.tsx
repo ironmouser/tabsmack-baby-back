@@ -624,7 +624,7 @@ export function BanterTheater({
     <>
       <section
         id="table-chat-section"
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 px-[10px]"
       >
         {/* Collapsible Table Banter Card (Collapsed by Default) */}
         <button
@@ -632,7 +632,7 @@ export function BanterTheater({
           aria-expanded={isExpanded}
           aria-controls={banterBodyId}
           onClick={() => setIsExpanded((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 bg-white dark:bg-[#231313] px-4 py-3.5 text-left active:scale-[0.99] transition-all duration-150"
+          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#160f0f] px-4 py-3.5 text-left border border-[#F04E23]/20 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
         >
           <span className="flex min-w-0 items-center gap-3">
             <span
@@ -902,7 +902,7 @@ export function BanterTheater({
               )}
 
               {/* 2. Threads-Style Roast Feed */}
-              <div className="flex flex-col gap-3 bg-white dark:bg-[#231313] p-4">
+              <div className="flex flex-col gap-3 bg-white dark:bg-[#160f0f] p-4">
                 {chronological.length > 2 && (
                   <button
                     type="button"

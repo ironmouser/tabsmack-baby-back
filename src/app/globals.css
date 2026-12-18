@@ -107,7 +107,7 @@ body {
 
 .dark {
   --ts-bg: #000000;
-  --ts-surface: #231313;
+  --ts-surface: #160f0f;
   --ts-nested: #2b1818;
   --ts-recessed: #1a0e0e;
   --ts-border: rgba(255, 255, 255, 0.06);

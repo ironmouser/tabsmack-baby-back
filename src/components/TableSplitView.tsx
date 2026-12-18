@@ -820,7 +820,7 @@ export function TableSplitView({
         {/* Flat Underline 3-Tab Phase Switcher */}
         <nav
           aria-label="Table phases"
-          className="grid grid-cols-3 bg-white dark:bg-[#231313] border-b border-black/[0.06] dark:border-white/[0.06]"
+          className="grid grid-cols-3 bg-white dark:bg-[#160f0f] border-b border-black/[0.06] dark:border-white/[0.06]"
         >
           {(
             [
@@ -949,8 +949,8 @@ export function TableSplitView({
             }}
           />
 
-          {/* Section 2: Claim Your Items & Receipt Section (Full-Width #231313) */}
-          <section className="flex flex-col bg-white dark:bg-[#231313] px-4 py-4">
+          {/* Section 2: Claim Your Items & Receipt Section (Full-Width #160f0f) */}
+          <section className="flex flex-col bg-white dark:bg-[#160f0f] px-4 py-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="section-title">
                 {state.receipt.splitMode === "even"

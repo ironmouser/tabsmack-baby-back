@@ -42,7 +42,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#000000",
+  themeColor: "#231313",
 };
 
 export default async function RootLayout({
@@ -74,6 +74,10 @@ export default async function RootLayout({
               vaul-drawer-wrapper=""
               className="relative min-h-dvh bg-[#FAF9F6] dark:bg-[#000000]"
             >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-[#FAF9F6] dark:bg-[#231313]"
+              />
               <div className="relative z-10">{children}</div>
             </div>
           </LocaleProvider>

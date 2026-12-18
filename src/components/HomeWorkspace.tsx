@@ -89,7 +89,7 @@ export function HomeWorkspace({
       />
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-3">
-      <div className="bg-white dark:bg-[#231313] px-4 py-4">
+      <div className="bg-white dark:bg-[#160f0f] px-4 py-4">
         <ReceiptScannerForm
           currentUser={{ id: user.id, name: user.name }}
           initialGroups={initialGroups}
@@ -100,7 +100,7 @@ export function HomeWorkspace({
       </div>
 
       {scannerStep === "capture" && receipts.length > 0 && (
-        <section className="flex flex-col bg-white dark:bg-[#231313] px-4 py-4">
+        <section className="flex flex-col bg-white dark:bg-[#160f0f] px-4 py-4">
           <div className="flex items-baseline justify-between gap-2 pb-2">
             <h2 className="section-title">{t.home.recentTabsTitle}</h2>
             <span className="text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
@@ -287,7 +287,7 @@ function SwipeableTabRow({
             animate(x, 0, SWIPE_SPRING);
           }
         }}
-        className="relative bg-[#fcfbf9] dark:bg-[#231313] touch-pan-y select-none"
+        className="relative bg-[#fcfbf9] dark:bg-[#160f0f] touch-pan-y select-none"
       >
         <Link
           href={`/s/${tab.slug}`}
