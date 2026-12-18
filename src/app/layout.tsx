@@ -42,7 +42,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#0A0A0C",
+  themeColor: "#000000",
 };
 
 export default async function RootLayout({
@@ -66,18 +66,14 @@ export default async function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="m-0 min-h-dvh bg-[#FAF9F6] dark:bg-[#0A0A0C] font-sans text-[#18181B] dark:text-white antialiased"
+        className="m-0 min-h-dvh bg-[#FAF9F6] dark:bg-[#000000] font-sans text-[#18181B] dark:text-[#E4DFDB] antialiased"
       >
         <ThemeProvider>
           <LocaleProvider initialLocale={initialLocale}>
             <div
               vaul-drawer-wrapper=""
-              className="relative min-h-dvh bg-[#FAF9F6] dark:bg-[#0A0A0C]"
+              className="relative min-h-dvh bg-[#FAF9F6] dark:bg-[#000000]"
             >
-              <div
-                aria-hidden="true"
-                className="ts-ambient-glow pointer-events-none fixed inset-x-0 top-0 z-0 h-56 opacity-0 dark:opacity-100 transition-opacity duration-300"
-              />
               <div className="relative z-10">{children}</div>
             </div>
           </LocaleProvider>

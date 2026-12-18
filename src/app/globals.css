@@ -106,18 +106,18 @@ body {
 }
 
 .dark {
-  --ts-bg: #0a0a0c;
-  --ts-surface: #121216;
-  --ts-nested: #18181f;
-  --ts-recessed: #18181f;
-  --ts-border: rgba(255, 255, 255, 0.08);
-  --ts-divider: rgba(255, 255, 255, 0.08);
-  --ts-text: #ffffff;
-  --ts-text-muted: #a1a1aa;
-  --ts-cta-bg: #ffffff;
+  --ts-bg: #000000;
+  --ts-surface: #231313;
+  --ts-nested: #2b1818;
+  --ts-recessed: #1a0e0e;
+  --ts-border: rgba(255, 255, 255, 0.06);
+  --ts-divider: rgba(255, 255, 255, 0.06);
+  --ts-text: #e4dfdb;
+  --ts-text-muted: rgba(228, 223, 219, 0.62);
+  --ts-cta-bg: #e4dfdb;
   --ts-cta-text: #000000;
-  --background: #0a0a0c;
-  --foreground: #ffffff;
+  --background: #000000;
+  --foreground: #e4dfdb;
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
   --popover: oklch(0.205 0 0);
@@ -187,21 +187,33 @@ body {
   .elev-1 {
     background-color: var(--ts-surface);
     border: 1px solid var(--ts-border);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  }
+  .dark .elev-1 {
+    border-color: transparent;
+    box-shadow: none;
   }
 
   /* Tier 2: Raised Interactive Card (Banter Theater, Cheat Sheet, Setup cards) */
   .elev-2 {
     background-color: var(--ts-surface);
     border: 1px solid var(--ts-border);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+  .dark .elev-2 {
+    border-color: transparent;
+    box-shadow: none;
   }
 
   /* Prominent Chat / Threads Card */
   .elev-chat {
     background-color: var(--ts-surface);
     border: 1px solid var(--ts-border);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+  .dark .elev-chat {
+    border-color: transparent;
+    box-shadow: none;
   }
 
   /* Tier 3: Focal Hero Card (Itemized Receipt, Snap Receipt, Login Card, Active Payment) */
@@ -209,8 +221,12 @@ body {
     background-color: var(--ts-surface);
     border: 1px solid var(--ts-border);
     box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.12),
-      0 8px 24px -6px rgba(0, 0, 0, 0.22);
+      0 1px 3px rgba(0, 0, 0, 0.04),
+      0 6px 18px -6px rgba(0, 0, 0, 0.06);
+  }
+  .dark .elev-3 {
+    border-color: transparent;
+    box-shadow: none;
   }
 
   /* Rich Media / Audio Dark Charcoal Glassmorphic Card */

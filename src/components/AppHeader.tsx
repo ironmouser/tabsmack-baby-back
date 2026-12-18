@@ -31,7 +31,7 @@ export function AppHeader({
 
   const brandBlock = (
     <div className="flex min-w-0 items-center gap-2.5">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#D92D20] shadow-xs">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#D92D20]">
         <Image
           src="/logos/icon-small-white-on-coral.svg"
           alt="TabSmack"
@@ -42,11 +42,11 @@ export function AppHeader({
         />
       </span>
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-[16px] font-extrabold tracking-[-0.02em] leading-tight text-[#18181B] dark:text-white">
+        <span className="truncate text-[16px] font-bold tracking-[-0.02em] leading-tight text-[#18181B] dark:text-[#E4DFDB]">
           {title}
         </span>
         {subtitle && (
-          <span className="truncate text-[11px] font-semibold uppercase tracking-[0.06em] leading-tight text-[#71717A] dark:text-[#A1A1AA]">
+          <span className="truncate text-[12px] font-medium leading-tight text-[#71717A] dark:text-[#E4DFDB]/60">
             {subtitle}
           </span>
         )}
@@ -59,10 +59,10 @@ export function AppHeader({
       className={`sticky top-0 z-30 w-full transition-colors ${
         transparent
           ? "bg-transparent"
-          : "bg-[#FAF9F6]/85 dark:bg-[#0A0A0C]/85 backdrop-blur-md border-b border-black/[0.05] dark:border-white/[0.06]"
+          : "bg-[#FAF9F6]/90 dark:bg-[#231313] backdrop-blur-md border-b border-black/[0.05] dark:border-white/[0.06]"
       }`}
     >
-      <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-2.5 pt-[max(env(safe-area-inset-top),12px)]">
+      <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)]">
         {href ? (
           <Link href={href} className="min-w-0 active:scale-[0.98] transition-transform">
             {brandBlock}
@@ -76,10 +76,10 @@ export function AppHeader({
             <button
               type="button"
               onClick={onGuestQrClick}
-              className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-[#111111] text-white dark:bg-white dark:text-[#000000] px-3 text-[12px] font-bold shadow-xs active:scale-[0.98] transition-transform duration-150"
+              aria-label={t.table.guestQrBtn}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/10 dark:border-white/[0.12] text-[#18181B] dark:text-[#E4DFDB]/85 hover:bg-black/[0.04] dark:hover:bg-white/[0.06] active:scale-[0.96] transition-all"
             >
-              <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{t.table.guestQrBtn}</span>
+              <QrCode className="h-4 w-4" aria-hidden="true" />
             </button>
           )}
 
@@ -87,15 +87,10 @@ export function AppHeader({
             type="button"
             onClick={onMenuClick}
             aria-label={t.settings.menuAria}
-            className="flex min-h-[36px] shrink-0 items-center gap-2 rounded-full bg-[#EFECE6]/90 dark:bg-[#18181F]/90 border border-[#EBE8E2] dark:border-white/[0.1] pl-3 pr-1.5 py-1 text-[12px] font-bold text-[#18181B] dark:text-white shadow-xs active:scale-[0.98] transition-transform"
+            className="flex min-h-[36px] shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-0.5 py-0.5 text-[#18181B] dark:text-[#E4DFDB] active:scale-[0.96] transition-transform"
           >
-            <Menu className="h-4 w-4 text-[#18181B] dark:text-white/90" aria-hidden="true" />
-            {userName && (
-              <span className="max-w-[72px] truncate text-[12px] font-semibold">
-                {userName.split(" ")[0]}
-              </span>
-            )}
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#F04E23] text-[11px] font-extrabold text-white">
+            <Menu className="h-5 w-5 text-[#18181B]/80 dark:text-[#E4DFDB]/80" aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#18181B] dark:bg-[#E4DFDB] text-[12px] font-bold text-white dark:text-[#231313]">
               {initial ?? "TS"}
             </span>
           </button>

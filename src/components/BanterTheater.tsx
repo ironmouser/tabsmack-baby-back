@@ -632,31 +632,31 @@ export function BanterTheater({
           aria-expanded={isExpanded}
           aria-controls={banterBodyId}
           onClick={() => setIsExpanded((v) => !v)}
-          className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#18181F] px-3.5 py-3 text-left border border-[#F3B8AB] dark:border-[#F04E23]/30 shadow-[0_6px_22px_-4px_rgba(240,78,35,0.14),0_2px_6px_rgba(240,78,35,0.06)] active:scale-[0.99] transition-all duration-150"
+          className="flex w-full items-center justify-between gap-3 bg-white dark:bg-[#231313] px-4 py-3.5 text-left active:scale-[0.99] transition-all duration-150"
         >
           <span className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EF4444] text-white shadow-xs"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white"
             >
               <Play className="ml-0.5 h-4 w-4 fill-current" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-[15px] font-extrabold tracking-[-0.015em] text-[#18181B] dark:text-white">
+              <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-[#18181B] dark:text-[#E4DFDB]">
                 {t.banter.tableBanterTitle}
               </span>
-              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
+              <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
                 <span>{t.settings.liveAudioRoast}</span>
                 {roastCount > 0 && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#F04E23]/15 px-2 py-0.5 text-[11px] font-bold text-[#F04E23]">
-                    🔥 {unreadCount > 0 ? unreadCount : roastCount}
+                  <span>
+                    · 🔥 {unreadCount > 0 ? unreadCount : roastCount}
                   </span>
                 )}
               </span>
             </span>
           </span>
 
-          <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#71717A] dark:text-[#A1A1AA]">
+          <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
             <span>
               {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
             </span>
@@ -902,7 +902,7 @@ export function BanterTheater({
               )}
 
               {/* 2. Threads-Style Roast Feed */}
-              <div className="flex flex-col gap-3 rounded-[20px] bg-white dark:bg-[#121216] p-4 border border-[#EBE8E2] dark:border-white/[0.08] shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
+              <div className="flex flex-col gap-3 bg-white dark:bg-[#231313] p-4">
                 {chronological.length > 2 && (
                   <button
                     type="button"

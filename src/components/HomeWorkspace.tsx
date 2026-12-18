@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, animate, motion, useMotionValue, type PanInfo } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { ArrowRight, Receipt, Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
 import { useLocale } from "@/components/LocaleProvider";
@@ -81,50 +81,47 @@ export function HomeWorkspace({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       <AppHeader
         title="TabSmack"
         userName={user.name}
         onMenuClick={() => setSettingsOpen(true)}
       />
 
-      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4">
-      <ReceiptScannerForm
-        currentUser={{ id: user.id, name: user.name }}
-        initialGroups={initialGroups}
-        initialHandles={handles}
-        onHandlesUpdated={setHandles}
-        onStepChange={setScannerStep}
-      />
+      <div className="mx-auto flex w-full max-w-md flex-col gap-3">
+      <div className="bg-white dark:bg-[#231313] px-4 py-4">
+        <ReceiptScannerForm
+          currentUser={{ id: user.id, name: user.name }}
+          initialGroups={initialGroups}
+          initialHandles={handles}
+          onHandlesUpdated={setHandles}
+          onStepChange={setScannerStep}
+        />
+      </div>
 
       {scannerStep === "capture" && receipts.length > 0 && (
-        <>
-          <div aria-hidden="true" className="section-band" />
-          <section className="flex flex-col gap-2.5">
-            <div className="flex items-baseline justify-between gap-2 px-0.5">
-              <h2 className="section-title">{t.home.recentTabsTitle}</h2>
-              <span className="text-[12px] font-medium text-[#71717A] dark:text-[#A1A1AA]">
-                {t.home.recentCount(receipts.length)}
-              </span>
-            </div>
-            <div className="elev-1 overflow-hidden rounded-2xl px-4 py-3">
-              <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.08]">
-                <AnimatePresence initial={false}>
-                  {receipts.map((tab) => (
-                    <SwipeableTabRow
-                      key={tab.id}
-                      tab={tab}
-                      isSwiped={swipedSlug === tab.slug}
-                      isDeleting={deletingSlug === tab.slug}
-                      onSwipeChange={setSwipedSlug}
-                      onDelete={handleDeleteReceipt}
-                    />
-                  ))}
-                </AnimatePresence>
-              </div>
-            </div>
-          </section>
-        </>
+        <section className="flex flex-col bg-white dark:bg-[#231313] px-4 py-4">
+          <div className="flex items-baseline justify-between gap-2 pb-2">
+            <h2 className="section-title">{t.home.recentTabsTitle}</h2>
+            <span className="text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+              {t.home.recentCount(receipts.length)}
+            </span>
+          </div>
+          <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+            <AnimatePresence initial={false}>
+              {receipts.map((tab) => (
+                <SwipeableTabRow
+                  key={tab.id}
+                  tab={tab}
+                  isSwiped={swipedSlug === tab.slug}
+                  isDeleting={deletingSlug === tab.slug}
+                  onSwipeChange={setSwipedSlug}
+                  onDelete={handleDeleteReceipt}
+                />
+              ))}
+            </AnimatePresence>
+          </div>
+        </section>
       )}
 
       <SettingsMenuDrawer
@@ -290,7 +287,7 @@ function SwipeableTabRow({
             animate(x, 0, SWIPE_SPRING);
           }
         }}
-        className="relative bg-[#fcfbf9] dark:bg-[#121216] touch-pan-y select-none"
+        className="relative bg-[#fcfbf9] dark:bg-[#231313] touch-pan-y select-none"
       >
         <Link
           href={`/s/${tab.slug}`}
@@ -306,17 +303,22 @@ function SwipeableTabRow({
               onSwipeChange(null);
             }
           }}
-          className="flex min-h-[48px] items-center justify-between gap-3 py-2.5 transition-colors hover:bg-[#FAF9F6]/60 dark:hover:bg-white/[0.04] active:scale-[0.99]"
+          className="flex min-h-[52px] items-center justify-between gap-3 py-3 transition-colors hover:bg-[#FAF9F6]/60 dark:hover:bg-white/[0.03] active:scale-[0.99]"
         >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#FAF9F6] dark:bg-[#18181F] text-[#F04E23] ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
-              <Receipt className="h-4 w-4" aria-hidden="true" />
-            </span>
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                allSettled
+                  ? "bg-[#16A34A]"
+                  : "bg-black/15 dark:bg-white/20"
+              }`}
+            />
             <div className="min-w-0">
-              <p className="truncate text-[14px] font-semibold text-[#18181B] dark:text-white">
+              <p className="truncate text-[14.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
                 {tab.restaurantName}
               </p>
-              <p className="text-[12px] text-[#71717A] dark:text-[#A1A1AA]">
+              <p className="text-[12px] text-[#71717A] dark:text-[#E4DFDB]/60">
                 <span
                   className={
                     allSettled ? "font-semibold text-[#16A34A]" : ""
@@ -324,18 +326,18 @@ function SwipeableTabRow({
                 >
                   {t.home.settledFraction(tab.settledCount, tab.dinerCount)}
                 </span>
-                {" • "}
+                {" · "}
                 <span>#{tab.slug}</span>
               </p>
             </div>
           </div>
-          <div className="flex shrink-0 items-center gap-1.5 text-[14px] font-bold tabular-nums text-[#18181B] dark:text-white">
+          <div className="flex shrink-0 items-center gap-1.5 text-[14.5px] font-semibold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
             <NumberFlow
               value={tab.grandTotalCents / 100}
               format={CURRENCY_FORMAT}
             />
-            <ArrowRight
-              className="h-3.5 w-3.5 text-[#71717A]"
+            <ChevronRight
+              className="h-4 w-4 text-[#71717A] dark:text-[#E4DFDB]/45"
               aria-hidden="true"
             />
           </div>
