@@ -951,7 +951,7 @@ export function BanterTheater({
           className="h-[85dvh] max-h-[88dvh] bg-[#FAF9F6] dark:bg-[#000000] text-[#18181B] dark:text-[#E4DFDB] border-[#EBE8E2] dark:border-white/[0.06]"
           handleClassName="bg-[#D4D1CA] dark:bg-white/20"
         >
-          <DrawerHeader className="shrink-0 border-b border-[#F0EDE8] dark:border-white/[0.06] bg-white dark:bg-[#161921] pb-3 text-center">
+          <DrawerHeader className="shrink-0 border-b border-[#F0EDE8] dark:border-white/[0.06] bg-white dark:bg-[#110c0b] pb-3 text-center">
             <div className="flex items-center justify-center gap-2">
               <DrawerTitle className="text-[16px] font-bold text-[#18181B] dark:text-[#E4DFDB] [text-wrap:balance]">
                 {t.banter.drawerTitle}
@@ -1009,7 +1009,7 @@ export function BanterTheater({
 
           <div
             data-vaul-no-drag=""
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-[#161921] px-4 py-4"
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-[#110c0b] px-4 py-4"
           >
             <div className="flex flex-col gap-4">
               {threadedItems.map((item) => renderThreadsRow(item, "full"))}

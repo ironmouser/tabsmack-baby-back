@@ -107,7 +107,7 @@ body {
 
 .dark {
   --ts-bg: #000000;
-  --ts-surface: #161921;
+  --ts-surface: #110c0b;
   --ts-nested: #2b1818;
   --ts-recessed: #1a0e0e;
   --ts-border: rgba(255, 255, 255, 0.06);
@@ -277,8 +277,7 @@ body {
   .section-title {
     font-size: 1.125rem; /* 18px */
     line-height: 1.25;
-    font-weight: 200;
-    font-style: italic;
+    font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--ts-text);
     text-wrap: balance;

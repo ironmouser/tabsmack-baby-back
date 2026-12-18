@@ -25,7 +25,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 function syncThemeColorMeta(next: AppTheme) {
   if (typeof document === "undefined") return;
-  const color = next === "dark" ? "#000000" : "#FFF4F0";
+  const color = next === "dark" ? "#110c0b" : "#FFF4F0";
   let meta = document.querySelector<HTMLMetaElement>(
     'meta[name="theme-color"]:not([media])'
   );

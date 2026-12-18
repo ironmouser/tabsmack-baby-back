@@ -821,7 +821,7 @@ export function TableSplitView({
         <nav
           aria-label="Table phases"
           style={{ margin: "0 10px", borderRadius: "10px 10px 0 0" }}
-          className="grid grid-cols-3 overflow-hidden bg-white dark:bg-[#161921] border-b border-black/[0.06] dark:border-white/[0.06]"
+          className="grid grid-cols-3 overflow-hidden bg-white dark:bg-[#110c0b] border-b border-black/[0.06] dark:border-white/[0.06]"
         >
           {(
             [
@@ -950,8 +950,8 @@ export function TableSplitView({
             }}
           />
 
-          {/* Section 2: Claim Your Items & Receipt Section (Full-Width #161921) */}
-          <section className="flex flex-col bg-white dark:bg-[#161921] px-4 py-4">
+          {/* Section 2: Claim Your Items & Receipt Section (Full-Width #110c0b) */}
+          <section className="flex flex-col bg-white dark:bg-[#110c0b] px-4 py-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="section-title">
                 {state.receipt.splitMode === "even"
@@ -1283,7 +1283,7 @@ export function TableSplitView({
         <>
           {/* Section 1: Host At-Table Tools (Cheat Sheet & Cash Handoffs) */}
           {isHostView && (
-          <section className="flex flex-col gap-4 bg-white dark:bg-[#161921] px-4 py-4">
+          <section className="flex flex-col gap-4 bg-white dark:bg-[#110c0b] px-4 py-4">
             <div>
               <h2 className="section-title">{t.table.hostToolsTitle}</h2>
               <p className="mt-0.5 text-[13px] text-[#71717A] dark:text-[#E4DFDB]/60">
@@ -1440,7 +1440,7 @@ export function TableSplitView({
           )}
 
           {/* Section 2: Individual Settlement Zone */}
-          <section className="flex flex-col gap-3 bg-white dark:bg-[#161921] px-4 py-4">
+          <section className="flex flex-col gap-3 bg-white dark:bg-[#110c0b] px-4 py-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="section-title">
                 {t.table.payHostTitle(hostDiner?.firstName ?? t.table.hostFallback)}
@@ -1875,7 +1875,7 @@ export function TableSplitView({
 
           {/* Section 3: Post-Settlement Contextual Affiliate Card */}
           {state.receipt.tier === "free" && (
-              <section className="flex flex-col gap-2.5 bg-white dark:bg-[#161921] px-4 py-4">
+              <section className="flex flex-col gap-2.5 bg-white dark:bg-[#110c0b] px-4 py-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="section-title">{t.table.tonightsPerkTitle}</h2>
                   <span className="text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/55">
@@ -1895,7 +1895,7 @@ export function TableSplitView({
       {activeTab === "summary" && (
         <>
           {/* Section 1: Primary Balance Summary */}
-          <section className="flex flex-col gap-3 bg-white dark:bg-[#161921] px-4 py-4">
+          <section className="flex flex-col gap-3 bg-white dark:bg-[#110c0b] px-4 py-4">
             <div className="flex items-baseline justify-between gap-2">
               <h2 className="section-title">
                 {isHostView
@@ -2116,7 +2116,7 @@ export function TableSplitView({
           </section>
 
           {/* Section 2: 1-Field "Join Group" Diner Opt-In */}
-          <section className="flex flex-col gap-2.5 bg-white dark:bg-[#161921] px-4 py-4">
+          <section className="flex flex-col gap-2.5 bg-white dark:bg-[#110c0b] px-4 py-4">
             <div>
               <h2 className="section-title">{t.table.saveFutureTitle}</h2>
               <p className="mt-0.5 text-[13px] text-[#71717A] dark:text-[#E4DFDB]/60">
@@ -2181,7 +2181,7 @@ export function TableSplitView({
 
           {/* Section 3: Post-Settlement Contextual Affiliate Card on Summary Tab */}
           {state.receipt.tier === "free" && (
-              <section className="flex flex-col gap-2.5 bg-white dark:bg-[#161921] px-4 py-4">
+              <section className="flex flex-col gap-2.5 bg-white dark:bg-[#110c0b] px-4 py-4">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="section-title">{t.table.tonightsPerkTitle}</h2>
                   <span className="text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/55">
@@ -2305,7 +2305,7 @@ export function TableSplitView({
       {/* Vaul Drawer: Ultra-High-Contrast Server Cheat Sheet */}
       <Drawer open={cheatSheetOpen} onOpenChange={setCheatSheetOpen}>
         <DrawerContent
-          className="bg-[#FFFFFF] dark:bg-[#161921] text-[#000000] dark:text-[#E4DFDB] ring-black/15 dark:ring-white/10"
+          className="bg-[#FFFFFF] dark:bg-[#110c0b] text-[#000000] dark:text-[#E4DFDB] ring-black/15 dark:ring-white/10"
           handleClassName="bg-black/25 dark:bg-white/25"
         >
           <DrawerHeader className="border-b-2 border-[#000000] dark:border-white/[0.15] pb-4">

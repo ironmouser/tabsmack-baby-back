@@ -43,7 +43,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: dark)", color: "#110c0b" },
     { media: "(prefers-color-scheme: light)", color: "#FFF4F0" },
   ],
 };
@@ -58,7 +58,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} dark bg-[#FFF4F0] dark:bg-[#000000]`}
+      className={`${inter.variable} dark bg-[#FFF4F0] dark:bg-[#110c0b]`}
       suppressHydrationWarning
     >
       <head>
