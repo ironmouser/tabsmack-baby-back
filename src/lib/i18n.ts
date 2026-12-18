@@ -407,6 +407,10 @@ export const UI_COPY = {
     },
     banter: {
       tableBanterTitle: "Table Banter",
+      liveBadge: "LIVE",
+      openCardBtn: "Open",
+      closeCardBtn: "Close",
+      roastsCount: (n: number) => `${n} ${n === 1 ? "roast" : "roasts"}`,
       liveAudioFeedLabel: "Live Audio Roast Feed",
       liveFeedLabel: "Live roast feed",
       newRoastLabel: "New Roast",
@@ -1008,6 +1012,10 @@ export const UI_COPY = {
     },
     banter: {
       tableBanterTitle: "Salseo en la Mesa",
+      liveBadge: "EN VIVO",
+      openCardBtn: "Abrir",
+      closeCardBtn: "Cerrar",
+      roastsCount: (n: number) => `${n} ${n === 1 ? "roast" : "roasts"}`,
       liveAudioFeedLabel: "Roast de Audio en Vivo",
       liveFeedLabel: "Roasts en vivo",
       newRoastLabel: "Nuevo Roast",

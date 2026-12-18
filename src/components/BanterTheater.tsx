@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
+  AudioLines,
   Camera,
   ChevronDown,
   CornerDownRight,
@@ -615,55 +616,102 @@ export function BanterTheater({
   const fireReaction = primaryReactions.find((r) => r.emoji === "🔥");
   const skullReaction = primaryReactions.find((r) => r.emoji === "💀");
 
+  const roastCount = useMemo(() => {
+    const aiRoasts = chronological.filter((ev) => ev.type !== "clap_back");
+    return aiRoasts.length > 0 ? aiRoasts.length : chronological.length;
+  }, [chronological]);
+
+  const collapsedSnippet = useMemo(() => {
+    const raw =
+      primaryRoastEvent?.content ??
+      chronological[chronological.length - 1]?.content ??
+      "";
+    return raw.replace(/\s+/g, " ").replace(/^["“]+|["”]+$/g, "").trim();
+  }, [primaryRoastEvent, chronological]);
+
   return (
     <>
       <section
         id="table-chat-section"
         className="flex flex-col gap-3"
       >
-        {/* Collapsible Header Bar (Collapsed by Default) */}
+        {/* Collapsible Table Banter Card (Collapsed by Default) */}
         <button
           type="button"
           aria-expanded={isExpanded}
           aria-controls={banterBodyId}
           onClick={() => setIsExpanded((v) => !v)}
-          className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-2xl bg-white px-4 py-2.5 text-left border border-[#EBE8E2] shadow-[0_1px_2px_rgba(24,24,27,0.03)] active:scale-[0.99] transition-transform duration-150"
+          className="flex w-full flex-col rounded-[20px] bg-white px-4 py-3.5 text-left border border-[#F3B8AB] shadow-[0_6px_22px_-4px_rgba(240,78,35,0.14),0_2px_6px_rgba(240,78,35,0.06)] active:scale-[0.99] transition-all duration-150"
         >
-          <span className="text-[18px] font-bold tracking-tight text-[#18181B]">
-            {t.banter.tableBanterTitle}
-          </span>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FEF2F2] px-2.5 py-1 text-[11px] font-semibold text-[#D92D20]">
+          {/* Top Row: Mascot Avatar + Table Banter + LIVE Pill + Open/Close Pill */}
+          <span className="flex w-full items-center justify-between gap-2.5">
+            <span className="flex min-w-0 items-center gap-2.5">
               <span
-                className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[#D92D20]"
                 aria-hidden="true"
-              />
-              <span className="hidden xs:inline">
-                {tier === "audio_upgrade"
-                  ? t.banter.liveAudioFeedLabel
-                  : t.banter.newRoastLabel}
+                className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-[#F3A0A0] text-[18px] leading-none"
+              >
+                🤖
               </span>
-              <span className="xs:hidden">{t.banter.newRoastLabel}</span>
+              <span className="truncate text-[18px] font-extrabold tracking-tight text-[#18181B]">
+                {t.banter.tableBanterTitle}
+              </span>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#FDECE9] px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.04em] text-[#E04338]">
+                <span
+                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#E5483B]"
+                  aria-hidden="true"
+                />
+                <span>{t.banter.liveBadge}</span>
+              </span>
             </span>
 
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#F5F3EF] px-2.5 py-1 text-[11px] font-semibold text-[#18181B]">
-              <MessageCircle className="h-3 w-3 text-[#71717A]" aria-hidden="true" />
-              <span>{t.banter.chatBtn(chronological.length)}</span>
-              {unreadCount > 0 && (
+            <span className="inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-[10px] bg-[#F8F7F4] border border-[#E6E3DB] px-3 py-1 text-[13px] font-semibold text-[#18181B]">
+              <span>
+                {isExpanded ? t.banter.closeCardBtn : t.banter.openCardBtn}
+              </span>
+              {!isExpanded && unreadCount > 0 && (
                 <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F04E23] px-1 text-[10px] font-bold text-white">
                   {unreadCount}
                 </span>
               )}
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-[#52525B] transition-transform duration-200 ${
+                  isExpanded ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
             </span>
+          </span>
 
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 text-[#71717A] transition-transform duration-200 ${
-                isExpanded ? "rotate-180" : ""
-              }`}
-              aria-hidden="true"
-            />
-          </div>
+          {/* Bottom Teaser Row (Visible When Collapsed) */}
+          {!isExpanded && (
+            <>
+              <span
+                aria-hidden="true"
+                className="my-3 block h-px w-full bg-[#EFECE6]"
+              />
+              <span className="flex w-full items-center justify-between gap-3">
+                {collapsedSnippet ? (
+                  <span className="flex min-w-0 flex-1 items-baseline text-[14.5px] font-normal text-[#27272A]">
+                    <span className="shrink-0">&ldquo;</span>
+                    <span className="truncate">{collapsedSnippet}</span>
+                    <span className="shrink-0">&rdquo;</span>
+                  </span>
+                ) : (
+                  <span className="min-w-0 flex-1 truncate text-[14px] italic text-[#71717A]">
+                    {t.banter.aiTyping}
+                  </span>
+                )}
+
+                <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] font-medium tabular-nums text-[#78746C]">
+                  <AudioLines
+                    className="h-4 w-4 text-[#9A958C]"
+                    aria-hidden="true"
+                  />
+                  <span>{t.banter.roastsCount(roastCount)}</span>
+                </span>
+              </span>
+            </>
+          )}
         </button>
 
         {/* Smooth CSS Grid-Rows Collapsible Body */}

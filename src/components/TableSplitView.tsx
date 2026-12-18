@@ -906,19 +906,9 @@ export function TableSplitView({
                   type="button"
                   onClick={() => setShareOpen(true)}
                   aria-label={t.table.guestQrBtn}
-                  className="flex items-center -space-x-1.5 pl-0.5 active:scale-[0.97] transition-transform"
+                  className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-xl bg-[#FAF9F6] border border-[#EBE8E2] text-[#18181B] hover:bg-[#EFECE6] active:scale-[0.98] transition-all duration-150"
                 >
-                  {state.diners.slice(0, 3).map((d) => (
-                    <span
-                      key={d.id}
-                      className="flex h-6 w-6 items-center justify-center rounded-full bg-[#EFECE6] text-[10px] font-bold text-[#18181B] ring-2 ring-white"
-                    >
-                      {getInitial(d.firstName)}
-                    </span>
-                  ))}
-                  <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#18181B] px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                    {state.diners.length}
-                  </span>
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </section>
