@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 interface ModerationMemeModalProps {
@@ -20,6 +21,12 @@ export function ModerationMemeModal({
   onTryAgain,
   onClose,
 }: ModerationMemeModalProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -29,13 +36,13 @@ export function ModerationMemeModal({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open, onClose]);
 
-  if (!open || !memeUrl) return null;
+  if (!mounted || !open || !memeUrl) return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm animate-in fade-in duration-150"
+      className="pointer-events-auto fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 px-4 backdrop-blur-sm animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
@@ -72,6 +79,7 @@ export function ModerationMemeModal({
           {tryAgainLabel}
         </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

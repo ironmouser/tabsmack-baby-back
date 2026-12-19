@@ -1,0 +1,1 @@
+ALTER TABLE "roast_ammo" ADD COLUMN "submitted_by_guest_id" varchar(64);

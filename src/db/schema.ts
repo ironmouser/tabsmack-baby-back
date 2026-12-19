@@ -309,6 +309,7 @@ export const roastAmmo = pgTable(
       () => receiptDiners.id,
       { onDelete: "set null" }
     ),
+    submittedByGuestId: varchar("submitted_by_guest_id", { length: 64 }),
     targetDinerId: integer("target_diner_id").references(
       () => receiptDiners.id,
       { onDelete: "cascade" }

@@ -514,6 +514,9 @@ export const UI_COPY = {
       dropAmmoBtn: "Drop Ammo",
       droppedToast: "🎯 Ammo loaded for the roast!",
       tryAgainBtn: "Try Again",
+      gotItBtn: "Got it",
+      quotaBadge: (used: number) => `${used}/3`,
+      textOnlyPasteError: "Text only, no images or files.",
       plainBlocked:
         "That ammo can't be used. Keep it friendly and try something else.",
       submitError: "Could not drop ammo right now.",
@@ -1176,6 +1179,9 @@ export const UI_COPY = {
       dropAmmoBtn: "Soltar Munición",
       droppedToast: "🎯 ¡Munición cargada para el roast!",
       tryAgainBtn: "Intentar de nuevo",
+      gotItBtn: "Entendido",
+      quotaBadge: (used: number) => `${used}/3`,
+      textOnlyPasteError: "Solo texto, sin imágenes ni archivos.",
       plainBlocked:
         "Esa munición no se puede usar. Mantenlo amigable e intenta otra cosa.",
       submitError: "No se pudo guardar la munición.",

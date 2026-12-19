@@ -139,7 +139,7 @@ export async function POST(
 
   const micDrop = await generateClapBackMicDrop({
     dinerName: diner.firstName,
-    defenseText: parsed.data.content,
+    defenseText: moderation.normalized,
     smackLevel: receipt.smackLevel,
     locale,
     explicitMode: isUpgraded && receipt.explicitMode,
@@ -164,7 +164,7 @@ export async function POST(
         receiptId: receipt.id,
         type: "clap_back",
         authorName: diner.firstName,
-        content: parsed.data.content,
+        content: moderation.normalized,
       },
       {
         receiptId: receipt.id,

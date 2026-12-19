@@ -11,6 +11,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { Switch } from "@/components/ui/switch";
+import { handlePlainTextPaste } from "@/lib/paste-guard";
 import type { HydratedDiner } from "@/lib/receipt-data";
 import { useLocale } from "./LocaleProvider";
 import { ModerationMemeModal } from "./ModerationMemeModal";
@@ -63,23 +64,37 @@ export function AmmoComposerSheet({
   const [submitting, setSubmitting] = useState(false);
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
+  const [dinerAmmoUsed, setDinerAmmoUsed] = useState(0);
 
   const [memeRejection, setMemeRejection] = useState<{
     open: boolean;
     memeUrl: string | null;
     message: string;
-  }>({ open: false, memeUrl: null, message: "" });
+    isQuota: boolean;
+  }>({ open: false, memeUrl: null, message: "", isQuota: false });
 
   useEffect(() => {
     if (open) {
       setTargetDinerId(initialTargetDinerId ?? null);
       setInlineError(null);
       setPlaceholderIdx((prev) => (prev + 1) % t.ammo.placeholders.length);
+      const guestId = activeDinerId ? "" : getOrCreateGuestId();
+      const qs = new URLSearchParams({ sessionId: String(sessionId) });
+      if (activeDinerId) qs.set("dinerId", String(activeDinerId));
+      else if (guestId) qs.set("guestId", guestId);
+
+      void fetch(`/api/ammo?${qs.toString()}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (typeof d?.count === "number") setDinerAmmoUsed(d.count);
+        })
+        .catch(() => {});
+
       setTimeout(() => {
         inputRef.current?.focus();
       }, 150);
     }
-  }, [open, initialTargetDinerId, t.ammo.placeholders.length]);
+  }, [open, initialTargetDinerId, t.ammo.placeholders.length, sessionId, activeDinerId]);
 
   const currentPlaceholder = useMemo(
     () => t.ammo.placeholders[placeholderIdx % t.ammo.placeholders.length] ?? "",
@@ -117,11 +132,15 @@ export function AmmoComposerSheet({
       }
 
       if (data.allowed === false) {
-        if (data.tier === "meme" && data.memeUrl) {
+        if (typeof data.dinerAmmoCount === "number") {
+          setDinerAmmoUsed(data.dinerAmmoCount);
+        }
+        if ((data.tier === "meme" || data.tier === "quota") && data.memeUrl) {
           setMemeRejection({
             open: true,
             memeUrl: data.memeUrl,
             message: data.message,
+            isQuota: data.tier === "quota",
           });
         } else {
           setInlineError(data.message || t.ammo.plainBlocked);
@@ -130,9 +149,21 @@ export function AmmoComposerSheet({
       }
 
       setText("");
+      const nextUsed =
+        typeof data.dinerAmmoCount === "number"
+          ? data.dinerAmmoCount
+          : Math.min(3, dinerAmmoUsed + 1);
+      setDinerAmmoUsed(nextUsed);
       onAmmoAdded(typeof data.ammoCount === "number" ? data.ammoCount : 1);
       toast.success(t.ammo.droppedToast);
-      onOpenChange(false);
+
+      if (nextUsed >= 3) {
+        onOpenChange(false);
+      } else {
+        setTimeout(() => {
+          inputRef.current?.focus();
+        }, 60);
+      }
     } catch (err) {
       setInlineError(
         err instanceof Error ? err.message : t.ammo.submitError
@@ -143,7 +174,12 @@ export function AmmoComposerSheet({
   }
 
   function handleTryAgainFromMeme() {
-    setMemeRejection({ open: false, memeUrl: null, message: "" });
+    const wasQuota = memeRejection.isQuota;
+    setMemeRejection({ open: false, memeUrl: null, message: "", isQuota: false });
+    if (wasQuota) {
+      onOpenChange(false);
+      return;
+    }
     setText("");
     setInlineError(null);
     setTimeout(() => {
@@ -163,6 +199,9 @@ export function AmmoComposerSheet({
               <DrawerTitle className="text-[18px] font-extrabold tracking-tight text-[#18181B] dark:text-[#FAF9F6]">
                 {t.ammo.composerTitle}
               </DrawerTitle>
+              <span className="ml-auto rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#71717A] dark:text-[#E4DFDB]/75">
+                {t.ammo.quotaBadge(dinerAmmoUsed)}
+              </span>
             </div>
             <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#E4DFDB]/65">
               {t.ammo.composerSubtitle}
@@ -237,6 +276,20 @@ export function AmmoComposerSheet({
                     setText(e.target.value);
                     if (inlineError) setInlineError(null);
                   }}
+                  onPaste={(e) =>
+                    handlePlainTextPaste({
+                      event: e,
+                      currentValue: text,
+                      maxLength: 80,
+                      onChange: (next) => {
+                        setText(next);
+                        if (inlineError) setInlineError(null);
+                      },
+                      onNonTextRejected: () =>
+                        setInlineError(t.ammo.textOnlyPasteError),
+                    })
+                  }
+                  onDrop={(e) => e.preventDefault()}
                   placeholder={currentPlaceholder}
                   className="min-h-[46px] w-full rounded-2xl border border-[#EBE8E2] dark:border-white/15 bg-white dark:bg-[#18181B] px-3.5 pr-14 text-[15px] text-[#18181B] dark:text-[#FAF9F6] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#F04E23] focus:outline-none"
                 />
@@ -286,11 +339,22 @@ export function AmmoComposerSheet({
         open={memeRejection.open}
         memeUrl={memeRejection.memeUrl}
         message={memeRejection.message}
-        tryAgainLabel={t.ammo.tryAgainBtn}
-        onTryAgain={handleTryAgainFromMeme}
-        onClose={() =>
-          setMemeRejection({ open: false, memeUrl: null, message: "" })
+        tryAgainLabel={
+          memeRejection.isQuota ? t.ammo.gotItBtn : t.ammo.tryAgainBtn
         }
+        onTryAgain={handleTryAgainFromMeme}
+        onClose={() => {
+          const wasQuota = memeRejection.isQuota;
+          setMemeRejection({
+            open: false,
+            memeUrl: null,
+            message: "",
+            isQuota: false,
+          });
+          if (wasQuota) {
+            onOpenChange(false);
+          }
+        }}
       />
     </>
   );

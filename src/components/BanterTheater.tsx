@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/drawer";
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonaMetaById } from "@/lib/personas";
+import { handlePlainTextPaste } from "@/lib/paste-guard";
 import type {
   BanterReactionSummary,
   HydratedBanterEvent,
@@ -1096,6 +1097,20 @@ export function BanterTheater({
                       setClapBackText(e.target.value);
                       if (clapBackError) setClapBackError(null);
                     }}
+                    onPaste={(e) =>
+                      handlePlainTextPaste({
+                        event: e,
+                        currentValue: clapBackText,
+                        maxLength: 140,
+                        onChange: (next) => {
+                          setClapBackText(next);
+                          if (clapBackError) setClapBackError(null);
+                        },
+                        onNonTextRejected: () =>
+                          setClapBackError(t.ammo.textOnlyPasteError),
+                      })
+                    }
+                    onDrop={(e) => e.preventDefault()}
                     onCompositionEnd={(e) => {
                       lastCompositionEndRef.current = e.timeStamp;
                     }}
