@@ -2,19 +2,24 @@ import "server-only";
 
 import { z } from "zod";
 import { callOpenRouter, getOcrModel, getRoastModel } from "./ai";
+import { getPersonaVoiceOnly } from "./personas-server";
 import {
   getRecentRoastAngles,
   recordRecentRoastAngleInBackground,
 } from "./roast-angle-cache";
 import {
   buildRoastUserPrompt,
+  CLAPBACK_CLICHE_BAN_EN,
+  CLAPBACK_CLICHE_BAN_ES,
   CLICHE_BAN_LIST_EN,
   CLICHE_BAN_LIST_ES,
   computeReceiptFacts,
+  containsBannedClapBackCliche,
   containsBannedCliche,
   HARD_GROUNDING_RULE_EN,
   HARD_GROUNDING_RULE_ES,
   parseRoastJsonResponse,
+  pickRandomClapBackAngle,
   pickRandomTargetFocus,
   ROAST_GENERATION_SAMPLING,
 } from "./roast-variety";
@@ -607,44 +612,118 @@ Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER thre
     : `We still have ${summary} sitting unclaimed on the tab. Pretty sure the napkins didn't order it.`;
 }
 
+const CLAPBACK_JSON_RULES_EN = `${CLAPBACK_CLICHE_BAN_EN}
+STRICT CLAP BACK RULES:
+1. Reference at least ONE specific detail from the diner's excuse, claimed items, or payment status.
+2. Length: STRICTLY under 15 words in "final_roast". Land the laugh and end the round. No em-dashes.
+3. 3-Angle JSON Schema: Brainstorm three 1-line comeback ideas in "angles", throw away Option 1 (the obvious cliché), and write "final_roast" strictly expanding Option 3 (anchored to TARGET_FOCUS). Return ONLY valid JSON:
+{
+  "angles": [
+    "Option 1 (the obvious/predictable comeback, DO NOT USE)",
+    "Option 2 (a sharp jab at their excuse or item)",
+    "Option 3 (an unexpected, hyper-specific closer using TARGET_FOCUS)"
+  ],
+  "final_roast": "The final Mic-Drop closer strictly under 15 words, based on Option 3."
+}`;
+
+const CLAPBACK_JSON_RULES_ES = `${CLAPBACK_CLICHE_BAN_ES}
+REGLAS ESTRICTAS DE REMATE:
+1. Menciona al menos UN detalle específico de su excusa, de los platillos que pidió o de su estado de pago.
+2. Longitud: ESTRICTAMENTE menos de 15 palabras en "final_roast". Cierra con broche de oro, en español natural (sin guiones largos).
+3. Esquema JSON de 3 Ángulos: Primero inventa tres premisas en "angles", descarta la Opción 1 (el cliché obvio), y escribe "final_roast" desarrollando estrictamente la Opción 3 (anclada a TARGET_FOCUS). Devuelve ÚNICAMENTE JSON válido:
+{
+  "angles": [
+    "Opción 1 (la respuesta más obvia/predecible, NO USAR)",
+    "Opción 2 (un golpe filoso contra su excusa o platillo)",
+    "Opción 3 (un cierre inesperado e hiperespecífico usando TARGET_FOCUS)"
+  ],
+  "final_roast": "El remate final Mic-Drop de menos de 15 palabras, basado en la Opción 3."
+}`;
+
 export async function generateClapBackMicDrop(params: {
   dinerName: string;
   defenseText: string;
   smackLevel: number;
   locale?: "en" | "es";
   explicitMode?: boolean;
+  personaId?: string | null;
+  restaurantName?: string;
+  claimedItems?: string[];
+  paymentMethod?: string | null;
+  paymentStatus?: string;
+  tableRoastSnippet?: string | null;
+  recentMicDrops?: string[];
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
-  const userPrompt =
-    locale === "es"
-      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
-${params.dinerName} se defendió diciendo: "${params.defenseText.slice(0, 140)}"
+  const voiceBlock = params.personaId
+    ? getPersonaVoiceOnly(params.personaId, locale)
+    : getComedySystemPrompt(locale, Boolean(params.explicitMode));
 
-Escribe UN remate final estilo Mic-Drop en español. REGLA ESTRICTA: Menos de 15 palabras. Cierra con broche de oro.`
-      : `Tone: ${getToneDescription(params.smackLevel, "en")}
-${params.dinerName} clapped back: "${params.defenseText.slice(0, 140)}"
+  const systemPrompt = [
+    voiceBlock,
+    params.explicitMode
+      ? getExplicitModePromptBlock(locale)
+      : getToneDescription(params.smackLevel, locale),
+    locale === "es" ? CLAPBACK_JSON_RULES_ES : CLAPBACK_JSON_RULES_EN,
+  ].join("\n\n");
 
-Write ONE 1-Turn Clap Back Mic-Drop closer. STRICT RULE: Under 15 words. Land the laugh and end the round.`;
+  const targetFocus = pickRandomClapBackAngle(locale);
+  const recentAngles = params.recentMicDrops ?? [];
+  const receiptContext = {
+    dinerName: params.dinerName,
+    defenseText: params.defenseText.slice(0, 140),
+    restaurantName: params.restaurantName ?? null,
+    claimedItems: params.claimedItems ?? [],
+    paymentMethod: params.paymentMethod ?? null,
+    paymentStatus: params.paymentStatus ?? "unpaid",
+    tableRoastContext: params.tableRoastSnippet?.slice(0, 180) ?? null,
+  };
 
-  const completion = await callOpenRouter({
-    model: getRoastModel(),
-    temperature: getRoastTemperature(
-      params.smackLevel,
-      Boolean(params.explicitMode)
-    ),
-    max_tokens: 70,
-    messages: [
-      {
-        role: "system",
-        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
-      },
-      { role: "user", content: userPrompt },
-    ],
-  });
+  const requestClapBack = async (
+    avoidList: string[],
+    temperatureOverride?: number
+  ) => {
+    const userPrompt = buildRoastUserPrompt({
+      locale,
+      targetFocus,
+      recentAngles: avoidList,
+      receiptData: receiptContext,
+    });
+    const completion = await callOpenRouter({
+      model: getRoastModel(),
+      response_format: { type: "json_object" },
+      ...ROAST_GENERATION_SAMPLING,
+      ...(temperatureOverride ? { temperature: temperatureOverride } : {}),
+      max_tokens: 180,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    });
+    const rawText = (completion.choices[0]?.message?.content ?? "").trim();
+    return rawText ? parseRoastJsonResponse(rawText) : null;
+  };
 
-  const text = (completion.choices[0]?.message?.content ?? "").trim();
-  if (text) return text;
+  let parsed = await requestClapBack(recentAngles);
+  if (parsed && containsBannedClapBackCliche(parsed.finalRoast)) {
+    const retryAvoid = [parsed.finalRoast, ...recentAngles].slice(0, 12);
+    const retried = await requestClapBack(retryAvoid, 1.1);
+    if (retried && !containsBannedClapBackCliche(retried.finalRoast)) {
+      parsed = retried;
+    }
+  }
+
+  if (parsed) {
+    return parsed.finalRoast;
+  }
+
+  const firstItem = params.claimedItems?.[0];
+  if (firstItem) {
+    return locale === "es"
+      ? `${params.dinerName}, esa excusa no borra ${firstItem} de la cuenta.`
+      : `${params.dinerName}, that excuse still leaves ${firstItem} on your tab.`;
+  }
   return locale === "es"
-    ? `Buen intento, ${params.dinerName}, pero el ticket no miente.`
-    : `Bold defense, ${params.dinerName}, still doesn't explain the receipt.`;
+    ? `${params.dinerName}, menos charla y ve abriendo la cartera.`
+    : `${params.dinerName}, nice speech, now open your wallet.`;
 }

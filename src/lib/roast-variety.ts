@@ -156,6 +156,42 @@ export function containsBannedCliche(text: string): boolean {
   return BANNED_CLICHE_REGEX.test(text);
 }
 
+export const CLAPBACK_ANGLES = [
+  "Flip their exact excuse against a specific item they ordered",
+  "Act like an unimpressed judge immediately tossing their defense out of court",
+  "Point out their unpaid status or payment method right next to their excuse",
+  "Invent a quick, absurdly specific conspiracy about why they are stalling",
+  "Contrast their confident tone with the actual item on their tab",
+  "Deliver a cold, surgical 1-liner that turns their excuse into a confession",
+] as const;
+
+export const CLAPBACK_ANGLES_ES = [
+  "Usa su propia excusa en su contra apuntando a un platillo exacto que pidió",
+  "Actúa como un juez harto desechando su defensa de inmediato",
+  "Señala que sigue sin pagar o su método de pago justo frente a su excusa",
+  "Inventa una mini conspiración absurda sobre por qué está poniendo pretextos",
+  "Contrasta lo seguro que suena con lo que realmente aparece en su cuenta",
+  "Suelta un remate seco y quirúrgico que convierta su excusa en confesión",
+] as const;
+
+export const CLAPBACK_CLICHE_BAN_EN =
+  "CLAP BACK CLICHÉ BAN: NEVER use 'cool story', 'nice try', 'bold defense', 'receipt doesn't lie', 'math isn't mathing', 'hit accept', or 'heist/robbery/condo/mortgage/kidney/rent'.";
+
+export const CLAPBACK_CLICHE_BAN_ES =
+  "CLICHÉS PROHIBIDOS: NUNCA uses 'buen intento', 'buena historia', 'el ticket no miente', 'la cuenta no miente', 'las matemáticas no fallan', ni 'robo/atraco/hipoteca/riñón/bancarrota/departamento'.";
+
+const BANNED_CLAPBACK_CLICHE_REGEX =
+  /\b(cool story|nice try|bold defense|receipts?\s+don'?t\s+lie|math\s+isn'?t\s+mathing|hit\s+accept|buen\s+intento|buena\s+historia|el\s+ticket\s+no\s+miente|la\s+cuenta\s+no\s+miente|matem[aá]ticas\s+no\s+fallan)\b/i;
+
+export function containsBannedClapBackCliche(text: string): boolean {
+  return containsBannedCliche(text) || BANNED_CLAPBACK_CLICHE_REGEX.test(text);
+}
+
+export function pickRandomClapBackAngle(locale: AppLocale = "en"): string {
+  const list = locale === "es" ? CLAPBACK_ANGLES_ES : CLAPBACK_ANGLES;
+  return list[Math.floor(Math.random() * list.length)] ?? list[0];
+}
+
 export function sanitizeNoEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ", ").trim();
 }

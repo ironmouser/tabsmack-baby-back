@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { receipts, receiptDiners, banterEvents } from "@/db/schema";
+import {
+  receipts,
+  receiptDiners,
+  banterEvents,
+  itemClaims,
+  lineItems,
+} from "@/db/schema";
+import { getPersonaServerById } from "@/lib/personas-server";
 import { generateClapBackMicDrop } from "@/lib/receipt-ocr";
 import { normalizeLocale } from "@/lib/i18n";
 import { publishTableEvent } from "@/lib/sse-bus";
@@ -59,12 +66,46 @@ export async function POST(
     );
   }
 
+  const locale = normalizeLocale(receipt.locale);
+  const isUpgraded = receipt.tier !== "free";
+  const persona = isUpgraded
+    ? getPersonaServerById(receipt.selectedPersona, locale)
+    : null;
+
+  const [claimedRows, recentMicDropRows] = await Promise.all([
+    db
+      .select({
+        name: lineItems.name,
+        priceCents: lineItems.priceCents,
+      })
+      .from(itemClaims)
+      .innerJoin(lineItems, eq(itemClaims.lineItemId, lineItems.id))
+      .where(eq(itemClaims.dinerId, diner.id)),
+    db
+      .select({ content: banterEvents.content })
+      .from(banterEvents)
+      .where(eq(banterEvents.type, "mic_drop"))
+      .orderBy(desc(banterEvents.createdAt), desc(banterEvents.id))
+      .limit(12),
+  ]);
+
+  const claimedItems = claimedRows.map(
+    (item) => `${item.name} ($${(item.priceCents / 100).toFixed(2)})`
+  );
+
   const micDrop = await generateClapBackMicDrop({
     dinerName: diner.firstName,
     defenseText: parsed.data.content,
     smackLevel: receipt.smackLevel,
-    locale: normalizeLocale(receipt.locale),
-    explicitMode: receipt.tier !== "free" && receipt.explicitMode,
+    locale,
+    explicitMode: isUpgraded && receipt.explicitMode,
+    personaId: isUpgraded ? receipt.selectedPersona : null,
+    restaurantName: receipt.restaurantName,
+    claimedItems,
+    paymentMethod: diner.paymentMethod,
+    paymentStatus: diner.paymentStatus,
+    tableRoastSnippet: receipt.roastScript ?? null,
+    recentMicDrops: recentMicDropRows.map((r) => r.content),
   });
 
   await db.transaction(async (tx) => {
@@ -83,7 +124,7 @@ export async function POST(
       {
         receiptId: receipt.id,
         type: "mic_drop",
-        authorName: "TabSmack AI",
+        authorName: persona?.name ?? "TabSmack AI",
         content: micDrop,
       },
     ]);

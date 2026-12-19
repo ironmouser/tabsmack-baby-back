@@ -199,7 +199,7 @@ export const UI_COPY = {
         },
       ],
       spiceUpTitle: "Spice Up This Tab",
-      spiceUpSub: "Unlock AI Voice Roast ($3.99) or Text Personas ($1.99)",
+      spiceUpSub: "Unlock Voice Roast ($3.99) or Text Personas ($1.99)",
       upgradePill: "Upgrade",
       audioUnlocked: "Unhinged Audio + Text Unlocked",
       textUnlocked: "Unhinged Text Roast Unlocked",
@@ -348,7 +348,7 @@ export const UI_COPY = {
       toasts: {
         collectionsSent: "Petty Collections ($0.99) notice sent!",
         clapBackDropped: (name: string) =>
-          `🔥 ${name} clapped back: AI dropped a Mic Drop`,
+          `🔥 ${name} clapped back: TabSmack dropped a Mic Drop`,
         cashRoastTriggered: (name: string) =>
           `💵 ${name} triggered a cash roast`,
         interrogating: "👀 TabSmack is interrogating unclaimed items",
@@ -404,7 +404,7 @@ export const UI_COPY = {
         audioAttachedLabel: "Savage audio roast attached",
         sendReminderBtn: "Send SMS Reminder",
         smsRoastTeaser: (url: string) =>
-          ` P.S. Hear what the AI roasted about your tab: ${url}`,
+          ` P.S. Hear what TabSmack roasted about your tab: ${url}`,
       },
     },
     banter: {
@@ -467,7 +467,7 @@ export const UI_COPY = {
       unhingedAdFreeBullet: "Unhinged mode + Ad-free",
       bestForTable: "Best for the Table",
       audioTextLabel: "Audio + Text",
-      voiceMp3Bullet: "40s AI Voice Roast MP3",
+      voiceMp3Bullet: "40s Voice Roast MP3",
       shareAdFreeBullet: "Share MP3 + Ad-free",
       roastLanguageLabel: "ROAST LANGUAGE",
       choosePersonaLabel: "CHOOSE COMEDIAN PERSONA",
@@ -826,7 +826,7 @@ export const UI_COPY = {
         },
       ],
       spiceUpTitle: "Métele Picante a la Mesa",
-      spiceUpSub: "Desbloquea Roast con Voz IA ($3.99) o Texto ($1.99)",
+      spiceUpSub: "Desbloquea Roast con Voz ($3.99) o Texto ($1.99)",
       upgradePill: "Mejorar",
       audioUnlocked: "Roast de Voz + Texto Activado",
       textUnlocked: "Roast de Texto Activado",
@@ -976,7 +976,7 @@ export const UI_COPY = {
       toasts: {
         collectionsSent: "¡Aviso de cobro enviado!",
         clapBackDropped: (name: string) =>
-          `🔥 ${name} respondió: la IA soltó un Mic Drop`,
+          `🔥 ${name} respondió: TabSmack soltó un Mic Drop`,
         cashRoastTriggered: (name: string) =>
           `💵 ${name} activó un roast por efectivo`,
         interrogating: "👀 TabSmack interroga por los platillos sin dueño",
@@ -1032,7 +1032,7 @@ export const UI_COPY = {
         audioAttachedLabel: "Roast con voz adjuntado",
         sendReminderBtn: "Enviar Recordatorio por SMS",
         smsRoastTeaser: (url: string) =>
-          ` P.D. Escucha el roast de la IA sobre tu cuenta: ${url}`,
+          ` P.D. Escucha el roast de TabSmack sobre tu cuenta: ${url}`,
       },
     },
     banter: {
@@ -1095,11 +1095,11 @@ export const UI_COPY = {
       unhingedAdFreeBullet: "Modo sin filtro + Sin anuncios",
       bestForTable: "Ideal para la Mesa",
       audioTextLabel: "Audio + Texto",
-      voiceMp3Bullet: "40s de Roast con Voz IA",
+      voiceMp3Bullet: "40s de Roast con Voz MP3",
       shareAdFreeBullet: "Comparte MP3 + Sin anuncios",
       roastLanguageLabel: "IDIOMA DEL ROAST Y VOZ",
       choosePersonaLabel: "ELIGE AL COMEDIANTE",
-      unlockAudioCta: (price: string) => `Desbloquear Voz IA (${price})`,
+      unlockAudioCta: (price: string) => `Desbloquear Roast con Voz (${price})`,
       unlockTextCta: (price: string) => `Desbloquear Roast Texto (${price})`,
       upgradedToast: "¡Mesa mejorada! Generando tu roast...",
       promoPlaceholder: "Código promocional",

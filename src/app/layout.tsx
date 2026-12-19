@@ -19,7 +19,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "TabSmack: Split the Tab. Roast the Table.",
   description:
-    "Mobile-first restaurant bill splitting with real-time AI comedic roasts for close-friend groups.",
+    "Mobile-first restaurant bill splitting with real-time comedic roasts for close-friend groups.",
   manifest: "/favicons/site.webmanifest",
   appleWebApp: {
     capable: true,

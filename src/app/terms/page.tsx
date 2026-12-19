@@ -68,7 +68,7 @@ export default async function TermsPage() {
 
         <div>
           <h2 className="text-[15px] font-extrabold text-[#18181B]">
-            {isEs ? "2. Roasts cómicos con IA" : "2. AI Comedy Roasts"}
+            {isEs ? "2. Roasts cómicos" : "2. Comedy Roasts"}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A]">
             {isEs
