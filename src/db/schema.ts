@@ -6,6 +6,7 @@ import {
   boolean,
   timestamp,
   uniqueIndex,
+  index,
   pgEnum,
   jsonb,
 } from "drizzle-orm/pg-core";
@@ -276,3 +277,19 @@ export const affiliateClicks = pgTable("affiliate_clicks", {
   cardType: text("card_type").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const recentRoastAngles = pgTable(
+  "recent_roast_angles",
+  {
+    id: serial("id").primaryKey(),
+    language: text("language").notNull(),
+    angle: text("angle").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("recent_roast_angles_language_created_at_idx").on(
+      table.language,
+      table.createdAt
+    ),
+  ]
+);

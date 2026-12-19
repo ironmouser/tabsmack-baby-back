@@ -71,6 +71,13 @@
       "when": 1797552577641,
       "tag": "0009_nifty_masked_marvel",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797659115306,
+      "tag": "0010_freezing_pretty_boy",
+      "breakpoints": true
     }
   ]
 }

@@ -17,27 +17,23 @@ import {
   getElevenLabsVoiceSettings,
   getExplicitModePromptBlock,
   getGlobalAntiTameRule,
-  getRoastTemperature,
   getToneDescription,
 } from "@/lib/receipt-ocr";
+import {
+  getRecentRoastAngles,
+  recordRecentRoastAngle,
+} from "@/lib/roast-angle-cache";
+import {
+  buildRoastUserPrompt,
+  parseRoastJsonResponse,
+  pickRandomTargetFocus,
+  ROAST_GENERATION_SAMPLING,
+} from "@/lib/roast-variety";
 import { uploadRoastAudio } from "@/lib/s3";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const GenerateRequestSchema = z.object({
   slug: z.string().trim().min(1),
-});
-
-const DeepSeekRoastSchema = z.object({
-  script: z.string().min(1),
-  superlatives: z
-    .array(
-      z.object({
-        dinerName: z.string().min(1),
-        awardTitle: z.string().min(1),
-        reason: z.string().min(1),
-      })
-    )
-    .default([]),
 });
 
 export async function POST(req: NextRequest) {
@@ -144,12 +140,44 @@ export async function POST(req: NextRequest) {
         };
       });
 
+      const groupedItemsMap = new Map<
+        string,
+        { name: string; quantity: number; unitPriceDollars: number; totalPriceCents: number }
+      >();
+      for (const item of items) {
+        const key = `${item.name}::${item.priceCents}`;
+        const existing = groupedItemsMap.get(key);
+        if (existing) {
+          existing.quantity += 1;
+          existing.totalPriceCents += item.priceCents;
+        } else {
+          groupedItemsMap.set(key, {
+            name: item.name,
+            quantity: 1,
+            unitPriceDollars: Number((item.priceCents / 100).toFixed(2)),
+            totalPriceCents: item.priceCents,
+          });
+        }
+      }
+      const lineItemsSummary = Array.from(groupedItemsMap.values()).map((g) => ({
+        name: g.name,
+        quantity: g.quantity,
+        unitPriceDollars: g.unitPriceDollars,
+        totalPriceDollars: Number((g.totalPriceCents / 100).toFixed(2)),
+      }));
+
+      const receiptTimestamp = receipt.createdAt.toISOString();
       const billSummary = {
         restaurantName: receipt.restaurantName,
+        timestamp: receiptTimestamp,
         subtotalDollars: Number((receipt.subtotalCents / 100).toFixed(2)),
+        taxDollars: Number((receipt.taxCents / 100).toFixed(2)),
+        surchargeDollars: Number((receipt.surchargeCents / 100).toFixed(2)),
+        discountDollars: Number((receipt.discountCents / 100).toFixed(2)),
         tipPercentage: receipt.tipPercent,
         hasAutoGratuity: receipt.hasAutoGratuity,
         splitMode: receipt.splitMode,
+        lineItems: lineItemsSummary,
         unclaimedItems,
         diners: dinerSummaries,
       };
@@ -158,32 +186,48 @@ export async function POST(req: NextRequest) {
       const modeBlock = isExplicit
         ? getExplicitModePromptBlock(roastLocale)
         : getToneDescription(receipt.smackLevel, roastLocale);
+      // Keep system prompt 100% static per (persona, locale, mode) for prefix caching.
       const systemPrompt = `${persona.systemPrompt}\n\n${getGlobalAntiTameRule(roastLocale)}\n\n${modeBlock}`;
+
+      const targetFocus = pickRandomTargetFocus(roastLocale);
+      const recentAngles = await getRecentRoastAngles(roastLocale);
+      const userPrompt = buildRoastUserPrompt({
+        locale: roastLocale,
+        targetFocus,
+        recentAngles,
+        receiptData: billSummary,
+      });
 
       const completion = await callOpenRouter({
         model: getRoastModel(),
         response_format: { type: "json_object" },
-        temperature: getRoastTemperature(receipt.smackLevel, isExplicit),
+        ...ROAST_GENERATION_SAMPLING,
         messages: [
           { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content:
-              roastLocale === "es"
-                ? `Rostiza a esta mesa en español basándote en los siguientes datos de la cuenta:\n${JSON.stringify(billSummary)}`
-                : `Roast this dinner table based on the following receipt data:\n${JSON.stringify(billSummary)}`,
-          },
+          { role: "user", content: userPrompt },
         ],
       });
 
-      const rawText = completion.choices[0]?.message?.content;
-      if (!rawText) {
-        throw new Error("OpenRouter returned empty roast response");
-      }
+      const rawText = completion.choices[0]?.message?.content ?? "";
+      const parsedRoast = rawText ? parseRoastJsonResponse(rawText) : null;
 
-      const parsedRoast = DeepSeekRoastSchema.parse(JSON.parse(rawText));
-      script = parsedRoast.script;
-      superlatives = parsedRoast.superlatives;
+      if (parsedRoast) {
+        script = parsedRoast.finalRoast;
+        superlatives = parsedRoast.superlatives;
+        await recordRecentRoastAngle(roastLocale, parsedRoast.chosenAngle);
+      } else {
+        console.error(
+          "[POST /api/roast/generate] Falling back after invalid LLM roast payload"
+        );
+        const topItemName =
+          [...items].sort((a, b) => b.priceCents - a.priceCents)[0]?.name ??
+          (roastLocale === "es" ? "el platillo más caro" : "the priciest dish");
+        script =
+          roastLocale === "es"
+            ? `En ${receipt.restaurantName} alguien pidió ${topItemName} y dejó ${receipt.tipPercent}% de propina. El ticket ya habla solo.`
+            : `At ${receipt.restaurantName}, somebody ordered ${topItemName} on a ${receipt.tipPercent}% tip. The receipt speaks for itself.`;
+        superlatives = [];
+      }
 
       await db
         .update(receipts)

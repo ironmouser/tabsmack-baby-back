@@ -3,6 +3,20 @@ import "server-only";
 import { z } from "zod";
 import { callOpenRouter, getOcrModel, getRoastModel } from "./ai";
 import {
+  getRecentRoastAngles,
+  recordRecentRoastAngle,
+} from "./roast-angle-cache";
+import {
+  buildRoastUserPrompt,
+  CLICHE_BAN_LIST_EN,
+  CLICHE_BAN_LIST_ES,
+  HARD_GROUNDING_RULE_EN,
+  HARD_GROUNDING_RULE_ES,
+  parseRoastJsonResponse,
+  pickRandomTargetFocus,
+  ROAST_GENERATION_SAMPLING,
+} from "./roast-variety";
+import {
   expandLineItems,
   type ExpandedLineItem,
   type SplitMode,
@@ -334,6 +348,30 @@ function getComedySystemPrompt(
     : base;
 }
 
+const TABLE_ROAST_JSON_RULES_EN = `${HARD_GROUNDING_RULE_EN}
+${CLICHE_BAN_LIST_EN}
+3-ANGLE JSON OUTPUT SCHEMA: Brainstorm three 1-line premises first in "angles", throw away Option 1 (the obvious cliché), and write "final_roast" (1-2 sentences, max 35 words) strictly expanding Option 3 (anchored to TARGET_FOCUS). Return ONLY valid JSON:
+{
+  "angles": [
+    "Option 1 (the most obvious/predictable joke about this bill, DO NOT USE)",
+    "Option 2 (a sharp joke targeting one specific line item)",
+    "Option 3 (an unexpected, hyper-specific, slightly unhinged angle using the assigned Target Focus)"
+  ],
+  "final_roast": "The complete roast in 1-2 sentences (max 35 words), strictly based on Option 3."
+}`;
+
+const TABLE_ROAST_JSON_RULES_ES = `${HARD_GROUNDING_RULE_ES}
+${CLICHE_BAN_LIST_ES}
+ESQUEMA JSON DE 3 ÁNGULOS: Primero inventa tres premisas de una línea en "angles", descarta la Opción 1 (el cliché obvio), y escribe "final_roast" (1-2 oraciones, máximo 35 palabras) desarrollando estrictamente la Opción 3 (anclada a TARGET_FOCUS). Devuelve ÚNICAMENTE JSON válido:
+{
+  "angles": [
+    "Opción 1 (el chiste más obvio y predecible sobre esta cuenta, NO USAR)",
+    "Opción 2 (un chiste filoso contra un platillo o bebida específica)",
+    "Opción 3 (un ángulo inesperado, hiperespecífico y algo absurdo usando el Target Focus asignado)"
+  ],
+  "final_roast": "El roast completo en 1-2 oraciones (máximo 35 palabras), basado estrictamente en la Opción 3."
+}`;
+
 export async function generateTableRoast(params: {
   restaurantName: string;
   items: ExpandedLineItem[];
@@ -342,51 +380,87 @@ export async function generateTableRoast(params: {
   smackLevel: number;
   locale?: "en" | "es";
   explicitMode?: boolean;
+  timestamp?: string;
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const sortedItems = [...params.items].sort(
     (a, b) => b.priceCents - a.priceCents
   );
-  const topItems = sortedItems
-    .slice(0, 6)
-    .map((i) => `${i.name} ($${(i.priceCents / 100).toFixed(2)})`)
-    .join(", ");
 
-  const userPrompt =
-    locale === "es"
-      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
-Restaurante: ${params.restaurantName}
-Subtotal: $${(params.subtotalCents / 100).toFixed(2)}
-Modo de división: ${params.splitMode}
-Platillos principales: ${topItems || "varios platillos"}
+  const grouped = new Map<
+    string,
+    { name: string; quantity: number; unitPriceDollars: number; totalCents: number }
+  >();
+  for (const item of params.items) {
+    const key = `${item.name}::${item.priceCents}`;
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.quantity += 1;
+      existing.totalCents += item.priceCents;
+    } else {
+      grouped.set(key, {
+        name: item.name,
+        quantity: 1,
+        unitPriceDollars: Number((item.priceCents / 100).toFixed(2)),
+        totalCents: item.priceCents,
+      });
+    }
+  }
 
-Escribe UN roast inicial para la mesa en español (1-2 oraciones, máximo 35 palabras). Balconea el platillo o gasto más llamativo${params.splitMode === "even" ? " y búrlate de que la mesa está subsidiando los platillos más caros al dividir en partes iguales" : ""}.`
-      : `Tone: ${getToneDescription(params.smackLevel, "en")}
-Restaurant: ${params.restaurantName}
-Subtotal: $${(params.subtotalCents / 100).toFixed(2)}
-Split Mode: ${params.splitMode}
-Top items: ${topItems || "various items"}
+  const receiptData = {
+    restaurantName: params.restaurantName,
+    timestamp: params.timestamp ?? new Date().toISOString(),
+    subtotalDollars: Number((params.subtotalCents / 100).toFixed(2)),
+    splitMode: params.splitMode,
+    items: Array.from(grouped.values()).map((g) => ({
+      name: g.name,
+      quantity: g.quantity,
+      unitPriceDollars: g.unitPriceDollars,
+      totalPriceDollars: Number((g.totalCents / 100).toFixed(2)),
+    })),
+  };
 
-Write ONE Main Table Roast (1-2 sentences, max 35 words). Call out the biggest outlier item${params.splitMode === "even" ? " and roast the table for subsidizing the highest-ticket items with an even split" : ""}.`;
+  // Static prefix per (locale, smackLevel, explicitMode) for DeepSeek prefix caching.
+  const systemPrompt = [
+    getComedySystemPrompt(locale, Boolean(params.explicitMode)),
+    getToneDescription(params.smackLevel, locale),
+    locale === "es" ? TABLE_ROAST_JSON_RULES_ES : TABLE_ROAST_JSON_RULES_EN,
+  ].join("\n\n");
+
+  const targetFocus = pickRandomTargetFocus(locale);
+  const recentAngles = await getRecentRoastAngles(locale);
+  const extraInstruction =
+    params.splitMode === "even"
+      ? locale === "es"
+        ? "Incluye burla sobre que la mesa está subsidiando los platillos más caros al dividir en partes iguales."
+        : "Include a jab about the table subsidizing the highest-ticket items with an even split."
+      : undefined;
+
+  const userPrompt = buildRoastUserPrompt({
+    locale,
+    targetFocus,
+    recentAngles,
+    receiptData,
+    extraInstruction,
+  });
 
   const completion = await callOpenRouter({
     model: getRoastModel(),
-    temperature: getRoastTemperature(
-      params.smackLevel,
-      Boolean(params.explicitMode)
-    ),
-    max_tokens: 130,
+    response_format: { type: "json_object" },
+    ...ROAST_GENERATION_SAMPLING,
+    max_tokens: 280,
     messages: [
-      {
-        role: "system",
-        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
-      },
+      { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
     ],
   });
 
-  const text = (completion.choices[0]?.message?.content ?? "").trim();
-  if (text) return text;
+  const rawText = (completion.choices[0]?.message?.content ?? "").trim();
+  const parsed = rawText ? parseRoastJsonResponse(rawText) : null;
+  if (parsed) {
+    await recordRecentRoastAngle(locale, parsed.chosenAngle);
+    return parsed.finalRoast;
+  }
 
   return locale === "es"
     ? `Alguien pidió ${sortedItems[0]?.name ?? "medio menú"} en ${params.restaurantName} como si la cuenta fuera a pagarse sola.`
