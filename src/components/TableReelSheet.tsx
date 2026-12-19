@@ -10,6 +10,7 @@ import {
 import { createPortal } from "react-dom";
 import { domToBlob } from "modern-screenshot";
 import { AnimatePresence, motion } from "motion/react";
+import { downsampleImageFile } from "@/lib/image-downsample";
 import {
   Aperture,
   AudioLines,
@@ -60,50 +61,18 @@ export type ReelStudioStep = "camera" | "studio" | "handoff";
 const WAVEFORM_BAR_COUNT = 44;
 const BRAND_ORANGE = "#F04E23";
 
+const MAX_GROUP_PHOTO_BYTES = 7.5 * 1024 * 1024; // safely under 8MB backend limit
+
 /**
  * Downscales high-megapixel mobile camera photos (12MP-48MP) to <= 1620px long edge
- * as a local `blob:` URL so iOS Safari `<canvas>` stays fast and well under WebKit memory limits.
+ * and <= 7.5MB as a local `blob:` URL so iOS Safari `<canvas>` stays fast and within limits.
  */
 async function fileToSafeBlobUrl(file: File, maxDim = 1620): Promise<string> {
-  const rawUrl = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new window.Image();
-      el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error("Image decode failed"));
-      el.src = rawUrl;
-    });
-
-    const { naturalWidth: w, naturalHeight: h } = img;
-    if (!w || !h || Math.max(w, h) <= maxDim) {
-      return rawUrl;
-    }
-
-    const ratio = maxDim / Math.max(w, h);
-    const targetW = Math.round(w * ratio);
-    const targetH = Math.round(h * ratio);
-
-    const canvas = document.createElement("canvas");
-    canvas.width = targetW;
-    canvas.height = targetH;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return rawUrl;
-    }
-    ctx.drawImage(img, 0, 0, targetW, targetH);
-
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.9)
-    );
-    if (!blob) {
-      return rawUrl;
-    }
-
-    URL.revokeObjectURL(rawUrl);
-    return URL.createObjectURL(blob);
-  } catch {
-    return rawUrl;
-  }
+  const safeFile = await downsampleImageFile(file, {
+    maxBytes: MAX_GROUP_PHOTO_BYTES,
+    maxDim,
+  });
+  return URL.createObjectURL(safeFile);
 }
 
 function triggerFileDownload(file: File) {
@@ -554,6 +523,14 @@ export function TableReelSheet({
       cameraVideoRef.current.srcObject = null;
     }
     setLiveCameraReady(false);
+  }, []);
+
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+      dragCleanupRef.current = null;
+    };
   }, []);
 
   // Initialize studio state on open
@@ -1096,12 +1073,22 @@ export function TableReelSheet({
       }
     };
 
-    const onUp = () => {
+    dragCleanupRef.current?.();
+
+    const cleanup = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
+      if (dragCleanupRef.current === cleanup) {
+        dragCleanupRef.current = null;
+      }
     };
 
+    const onUp = () => {
+      cleanup();
+    };
+
+    dragCleanupRef.current = cleanup;
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
@@ -1599,19 +1586,25 @@ export function TableReelSheet({
            ================================================================ */}
         {studioStep === "studio" && (
           <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-black">
-            {/* Ambient Background Layer */}
-            <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            {/* Ambient Background Layer (uncropped foreground for RoastReel) */}
+            <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#08080A]">
               {photoBlobUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={photoBlobUrl}
-                  alt=""
-                  className={`h-full w-full object-cover transition-all duration-300 ${
-                    mediaMode === "smackshot"
-                      ? "scale-110 opacity-30 blur-2xl"
-                      : "opacity-100"
-                  }`}
-                />
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={photoBlobUrl}
+                    alt=""
+                    className="h-full w-full scale-110 object-cover opacity-35 blur-2xl"
+                  />
+                  {mediaMode === "roastreel" && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photoBlobUrl}
+                      alt=""
+                      className="absolute inset-0 h-full w-full object-contain"
+                    />
+                  )}
+                </>
               ) : (
                 <div
                   className="h-full w-full"

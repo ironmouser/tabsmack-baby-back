@@ -62,14 +62,22 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
         }}
         className="relative flex flex-col justify-between overflow-hidden bg-[#18181B] text-[#FAF9F6] select-none"
       >
-        {/* Photo or Stylized Dark Receipt-Paper Stage Backdrop */}
+        {/* Photo (blurred ambient backdrop + uncropped foreground) or Stylized Dark Receipt-Paper Stage */}
         {photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photoUrl}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photoUrl}
+              alt=""
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-35 blur-2xl"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photoUrl}
+              alt=""
+              className="absolute inset-0 h-full w-full object-contain"
+            />
+          </>
         ) : (
           <div
             className="absolute inset-0"

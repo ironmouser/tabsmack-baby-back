@@ -16,24 +16,6 @@ import type { HydratedDiner } from "@/lib/receipt-data";
 import { useLocale } from "./LocaleProvider";
 import { ModerationMemeModal } from "./ModerationMemeModal";
 
-const GUEST_STORAGE_KEY = "tabsmack_ammo_guest_id";
-
-function getOrCreateGuestId(): string {
-  if (typeof window === "undefined") return "guest-ssr";
-  try {
-    const existing = window.sessionStorage.getItem(GUEST_STORAGE_KEY);
-    if (existing) return existing;
-    const created =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID().slice(0, 16)
-        : `g-${Math.random().toString(36).slice(2, 12)}`;
-    window.sessionStorage.setItem(GUEST_STORAGE_KEY, created);
-    return created;
-  } catch {
-    return "guest-fallback";
-  }
-}
-
 interface AmmoComposerSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -78,10 +60,8 @@ export function AmmoComposerSheet({
       setTargetDinerId(initialTargetDinerId ?? null);
       setInlineError(null);
       setPlaceholderIdx((prev) => (prev + 1) % t.ammo.placeholders.length);
-      const guestId = activeDinerId ? "" : getOrCreateGuestId();
       const qs = new URLSearchParams({ sessionId: String(sessionId) });
       if (activeDinerId) qs.set("dinerId", String(activeDinerId));
-      else if (guestId) qs.set("guestId", guestId);
 
       void fetch(`/api/ammo?${qs.toString()}`)
         .then((r) => r.json())
@@ -110,14 +90,12 @@ export function AmmoComposerSheet({
     setInlineError(null);
 
     try {
-      const guestId = activeDinerId ? undefined : getOrCreateGuestId();
       const res = await fetch("/api/ammo", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sessionId,
           dinerId: activeDinerId,
-          guestId,
           targetDinerId,
           scope: targetDinerId === null ? "table" : "diner",
           text: trimmed,

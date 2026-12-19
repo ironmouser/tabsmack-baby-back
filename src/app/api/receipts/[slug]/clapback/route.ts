@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { getPersonaServerById } from "@/lib/personas-server";
 import { moderateRoastSubmission } from "@/lib/moderation";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { generateClapBackMicDrop } from "@/lib/receipt-ocr";
 import { formatUserAmmoLines } from "@/lib/roast-variety";
 import { normalizeLocale } from "@/lib/i18n";
@@ -26,6 +27,18 @@ export async function POST(
   req: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  const rl = checkRateLimit(req, {
+    keyPrefix: "receipts:clapback",
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { slug } = await context.params;
   const body = await req.json();
   const parsed = ClapBackSchema.safeParse(body);

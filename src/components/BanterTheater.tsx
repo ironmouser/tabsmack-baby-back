@@ -660,7 +660,7 @@ export function BanterTheater({
             aria-expanded={isExpanded}
             aria-controls={banterBodyId}
             onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#110c0b] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#37201c] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span
@@ -670,14 +670,14 @@ export function BanterTheater({
                 <Play className="ml-0.5 h-4 w-4 fill-current" />
               </span>
               <AudioLines
-                className="h-4 w-4 shrink-0 text-[#F04E23] dark:text-[#E4DFDB]/80"
+                className="h-4 w-4 shrink-0 text-[#F04E23] dark:text-white"
                 aria-hidden="true"
               />
               <span className="min-w-0">
-                <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-white dark:text-[#E4DFDB]">
+                <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-white">
                   {t.banter.tableBanterTitle}
                 </span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-white/75 dark:text-[#E4DFDB]/60">
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-white/75 dark:text-white">
                   <span>{t.settings.liveAudioRoast}</span>
                   {roastCount > 0 && (
                     <span>
@@ -688,7 +688,7 @@ export function BanterTheater({
               </span>
             </span>
 
-            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-white/85 dark:text-[#E4DFDB]/60">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-white/85 dark:text-white">
               <span>
                 {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
               </span>

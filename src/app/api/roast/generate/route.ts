@@ -11,6 +11,7 @@ import {
   roastAmmo,
 } from "@/db/schema";
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { synthesizeElevenLabsWithTimestamps } from "@/lib/elevenlabs";
 import { normalizeLocale } from "@/lib/i18n";
 import { getPersonaServerById } from "@/lib/personas-server";
@@ -41,6 +42,18 @@ const GenerateRequestSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, {
+    keyPrefix: "roast:generate",
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many roast generation requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const body = await req.json();
     const parsedReq = GenerateRequestSchema.safeParse(body);

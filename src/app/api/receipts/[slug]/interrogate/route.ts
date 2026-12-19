@@ -3,12 +3,25 @@ import { db } from "@/db";
 import { banterEvents } from "@/db/schema";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { generateUnclaimedInterrogation } from "@/lib/receipt-ocr";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 export async function POST(
-  _req: NextRequest,
+  req: NextRequest,
   context: { params: Promise<{ slug: string }> }
 ) {
+  const rl = checkRateLimit(req, {
+    keyPrefix: "receipts:interrogate",
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many interrogation requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   const { slug } = await context.params;
   const state = await getReceiptStateBySlug(slug);
 

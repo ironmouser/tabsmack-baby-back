@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
+import { downsampleImageFile } from "@/lib/image-downsample";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
@@ -357,8 +358,16 @@ export function ReceiptScannerForm({
     setIsScanning(true);
 
     try {
+      const uploadFile =
+        file.size > 9.5 * 1024 * 1024
+          ? await downsampleImageFile(file, {
+              maxBytes: 9.5 * 1024 * 1024,
+              maxDim: 2400,
+            })
+          : file;
+
       const formData = new FormData();
-      formData.append("image", file);
+      formData.append("image", uploadFile);
       formData.append("tipPercent", "20");
       formData.append("smackLevel", "2");
       formData.append("splitMode", "itemized");

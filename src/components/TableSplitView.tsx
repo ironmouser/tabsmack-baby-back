@@ -147,6 +147,18 @@ export function TableSplitView({
   const [ammoCountOverride, setAmmoCountOverride] = useState<number | null>(null);
   const roastAudioRef = useRef<HTMLAudioElement | null>(null);
 
+  useEffect(() => {
+    return () => {
+      if (roastAudioRef.current) {
+        roastAudioRef.current.pause();
+        roastAudioRef.current.onended = null;
+        roastAudioRef.current.onerror = null;
+        roastAudioRef.current.src = "";
+        roastAudioRef.current = null;
+      }
+    };
+  }, []);
+
   // Phase 5 Join Group state
   const [joinFirstName, setJoinFirstName] = useState(
     initialState.diners[0]?.firstName ?? ""
@@ -658,6 +670,12 @@ export function TableSplitView({
     }
 
     if (!roastAudioRef.current || roastAudioRef.current.src !== audioUrl) {
+      if (roastAudioRef.current) {
+        roastAudioRef.current.pause();
+        roastAudioRef.current.onended = null;
+        roastAudioRef.current.onerror = null;
+        roastAudioRef.current.src = "";
+      }
       const audio = new Audio(audioUrl);
       roastAudioRef.current = audio;
       audio.onended = () => setIsPlayingRoast(false);

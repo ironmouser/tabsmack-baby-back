@@ -1,8 +1,14 @@
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { and, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { receiptDiners, receipts, roastAmmo } from "@/db/schema";
+import {
+  AMMO_GUEST_COOKIE_NAME,
+  setSignedAmmoGuestCookie,
+  verifySignedCookieValue,
+} from "@/lib/auth";
 import { normalizeLocale } from "@/lib/i18n";
 import {
   AMMO_PER_DINER_LIMIT,
@@ -10,12 +16,12 @@ import {
   moderateRoastSubmission,
   QUOTA_MEME_RESPONSE,
 } from "@/lib/moderation";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const AmmoPostSchema = z.object({
   sessionId: z.number().int().positive(),
   dinerId: z.number().int().positive().nullable().optional(),
-  guestId: z.string().trim().min(1).max(64).optional(),
   targetDinerId: z.number().int().positive().nullable().optional(),
   scope: z.enum(["diner", "table"]).default("table"),
   text: z.string(),
@@ -55,20 +61,42 @@ async function countSubmitterAmmo(params: {
   return 0;
 }
 
+function resolveOrCreateServerGuestId(req: NextRequest): {
+  guestId: string;
+  isNew: boolean;
+} {
+  const raw = req.cookies.get(AMMO_GUEST_COOKIE_NAME)?.value;
+  const verified = verifySignedCookieValue(raw);
+  if (verified && /^[a-zA-Z0-9-]{8,64}$/.test(verified)) {
+    return { guestId: verified, isNew: false };
+  }
+  return { guestId: crypto.randomUUID().slice(0, 16), isNew: true };
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const sessionId = Number(searchParams.get("sessionId"));
     const dinerIdRaw = searchParams.get("dinerId");
-    const dinerId = dinerIdRaw && /^\d+$/.test(dinerIdRaw) ? Number(dinerIdRaw) : null;
-    const guestId = searchParams.get("guestId")?.trim() || null;
+    const dinerId =
+      dinerIdRaw && /^\d+$/.test(dinerIdRaw) ? Number(dinerIdRaw) : null;
 
     if (!Number.isInteger(sessionId) || sessionId <= 0) {
       return NextResponse.json({ count: 0, limit: AMMO_PER_DINER_LIMIT });
     }
 
-    const used = await countSubmitterAmmo({ sessionId, dinerId, guestId });
-    return NextResponse.json({ count: used, limit: AMMO_PER_DINER_LIMIT });
+    const guestInfo = dinerId ? null : resolveOrCreateServerGuestId(req);
+    const used = await countSubmitterAmmo({
+      sessionId,
+      dinerId,
+      guestId: guestInfo?.guestId ?? null,
+    });
+
+    const res = NextResponse.json({ count: used, limit: AMMO_PER_DINER_LIMIT });
+    if (guestInfo?.isNew) {
+      setSignedAmmoGuestCookie(res, guestInfo.guestId);
+    }
+    return res;
   } catch (error) {
     console.error("[GET /api/ammo] Error:", error);
     return NextResponse.json({ count: 0, limit: AMMO_PER_DINER_LIMIT });
@@ -76,6 +104,18 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, {
+    keyPrefix: "ammo:post",
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many ammo submissions. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const body = await req.json();
     const parsed = AmmoPostSchema.safeParse(body);
@@ -89,7 +129,6 @@ export async function POST(req: NextRequest) {
     const {
       sessionId,
       dinerId,
-      guestId,
       targetDinerId,
       scope,
       text,
@@ -129,7 +168,15 @@ export async function POST(req: NextRequest) {
       verifiedDinerId = submitter.id;
     }
 
-    const resolvedGuestId = verifiedDinerId ? null : (guestId ?? "anonymous");
+    // Server-issued signed HTTP-only cookie prevents spoofing guestId.
+    const guestInfo = verifiedDinerId ? null : resolveOrCreateServerGuestId(req);
+    const resolvedGuestId = guestInfo?.guestId ?? null;
+    const withGuestCookie = (res: NextResponse) => {
+      if (guestInfo?.isNew) {
+        setSignedAmmoGuestCookie(res, guestInfo.guestId);
+      }
+      return res;
+    };
 
     // 1. Per-diner quota check (3 approved ammo per diner/guest; no table-wide cap)
     const dinerAmmoUsed = await countSubmitterAmmo({
@@ -140,13 +187,15 @@ export async function POST(req: NextRequest) {
 
     if (dinerAmmoUsed >= AMMO_PER_DINER_LIMIT) {
       const quota = QUOTA_MEME_RESPONSE[locale];
-      return NextResponse.json({
-        allowed: false,
-        tier: "quota",
-        memeUrl: quota.memeUrl,
-        message: quota.message,
-        dinerAmmoCount: dinerAmmoUsed,
-      });
+      return withGuestCookie(
+        NextResponse.json({
+          allowed: false,
+          tier: "quota",
+          memeUrl: quota.memeUrl,
+          message: quota.message,
+          dinerAmmoCount: dinerAmmoUsed,
+        })
+      );
     }
 
     let verifiedTargetId: number | null = null;
@@ -166,9 +215,11 @@ export async function POST(req: NextRequest) {
           )
           .limit(1);
         if (!target) {
-          return NextResponse.json(
-            { error: "Target diner not found" },
-            { status: 404 }
+          return withGuestCookie(
+            NextResponse.json(
+              { error: "Target diner not found" },
+              { status: 404 }
+            )
           );
         }
         verifiedTargetId = target.id;
@@ -186,11 +237,13 @@ export async function POST(req: NextRequest) {
       candidateLower &&
       existingRows.some((r) => r.text.trim().toLowerCase() === candidateLower)
     ) {
-      return NextResponse.json({
-        allowed: false,
-        tier: "plain",
-        message: DUPLICATE_AMMO_HINT[locale],
-      });
+      return withGuestCookie(
+        NextResponse.json({
+          allowed: false,
+          tier: "plain",
+          message: DUPLICATE_AMMO_HINT[locale],
+        })
+      );
     }
 
     const actorKey = verifiedDinerId
@@ -207,12 +260,14 @@ export async function POST(req: NextRequest) {
     });
 
     if (!moderation.allowed) {
-      return NextResponse.json({
-        allowed: false,
-        tier: moderation.tier,
-        memeUrl: moderation.memeUrl,
-        message: moderation.message,
-      });
+      return withGuestCookie(
+        NextResponse.json({
+          allowed: false,
+          tier: moderation.tier,
+          memeUrl: moderation.memeUrl,
+          message: moderation.message,
+        })
+      );
     }
 
     const cleanText = moderation.normalized.slice(0, 80);
@@ -237,11 +292,13 @@ export async function POST(req: NextRequest) {
     // Broadcast only the count update (never text or submitter identity).
     publishTableEvent(receipt.slug, "ammo_added");
 
-    return NextResponse.json({
-      allowed: true,
-      ammoCount,
-      dinerAmmoCount: dinerAmmoUsed + 1,
-    });
+    return withGuestCookie(
+      NextResponse.json({
+        allowed: true,
+        ammoCount,
+        dinerAmmoCount: dinerAmmoUsed + 1,
+      })
+    );
   } catch (error) {
     console.error("[POST /api/ammo] Error:", error);
     return NextResponse.json(

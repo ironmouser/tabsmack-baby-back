@@ -16,7 +16,13 @@ import {
   UnableToCaptureReceiptError,
 } from "@/lib/receipt-ocr";
 import { uploadReceiptImage } from "@/lib/s3";
-import { getSession } from "@/lib/auth";
+import {
+  getSession,
+  GUEST_USER_COOKIE_NAME,
+  parseVerifiedGuestHostUserId,
+  setSignedUserIdCookie,
+} from "@/lib/auth";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { normalizeLocale } from "@/lib/i18n";
 import { resolveServerLocale } from "@/lib/i18n-server";
 import type { SplitMode } from "@/lib/split-math";
@@ -34,6 +40,18 @@ function generateSlug(length = 6): string {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, {
+    keyPrefix: "receipts:scan",
+    limit: 10,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many scan requests. Please wait a moment." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSec) } }
+    );
+  }
+
   try {
     const formData = await req.formData();
     const file = formData.get("image");
@@ -132,11 +150,9 @@ export async function POST(req: NextRequest) {
 
     const { session } = await getSession();
     const cookieStore = await cookies();
-    const existingUserIdCookie = cookieStore.get("tabsmack_user_id")?.value;
-    const parsedCookieUserId =
-      existingUserIdCookie && /^\d+$/.test(existingUserIdCookie)
-        ? Number(existingUserIdCookie)
-        : null;
+    const parsedCookieUserId = parseVerifiedGuestHostUserId(
+      cookieStore.get(GUEST_USER_COOKIE_NAME)?.value
+    );
 
     const result = await db.transaction(async (tx) => {
       let ownerId: number | null = session?.user.id ?? null;
@@ -243,13 +259,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
 
-    response.cookies.set("tabsmack_user_id", String(result.ownerId), {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 365,
-    });
+    setSignedUserIdCookie(response, result.ownerId);
 
     return response;
   } catch (error) {

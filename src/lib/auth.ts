@@ -481,18 +481,81 @@ export async function signInDevTestUser(): Promise<
   });
 }
 
+export const GUEST_USER_COOKIE_NAME = "tabsmack_user_id";
+export const AMMO_GUEST_COOKIE_NAME = "tabsmack_guest_id";
+
+export function signCookieValue(value: string): string {
+  const sig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(`cookie:${value}`)
+    .digest("base64url");
+  return `${value}.${sig}`;
+}
+
+export function verifySignedCookieValue(
+  raw: string | undefined
+): string | null {
+  if (!raw) return null;
+  const dotIdx = raw.lastIndexOf(".");
+  if (dotIdx <= 0 || dotIdx === raw.length - 1) return null;
+  const value = raw.slice(0, dotIdx);
+  const sig = raw.slice(dotIdx + 1);
+  const expectedSig = crypto
+    .createHmac("sha256", getAuthSecret())
+    .update(`cookie:${value}`)
+    .digest("base64url");
+  const sigBuf = Buffer.from(sig);
+  const expectedBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expectedBuf.length) return null;
+  if (!crypto.timingSafeEqual(sigBuf, expectedBuf)) return null;
+  return value;
+}
+
+export function setSignedUserIdCookie(
+  response: NextResponse,
+  userId: number
+): void {
+  response.cookies.set(GUEST_USER_COOKIE_NAME, signCookieValue(String(userId)), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+}
+
+export function setSignedAmmoGuestCookie(
+  response: NextResponse,
+  guestId: string
+): void {
+  response.cookies.set(AMMO_GUEST_COOKIE_NAME, signCookieValue(guestId), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 60 * 60 * 24 * 30,
+  });
+}
+
+export function parseVerifiedGuestHostUserId(
+  rawCookie: string | undefined
+): number | null {
+  const verified = verifySignedCookieValue(rawCookie);
+  if (!verified || !/^\d+$/.test(verified)) return null;
+  const num = Number(verified);
+  return Number.isSafeInteger(num) && num > 0 ? num : null;
+}
+
 /**
  * Resolves the caller's user ID from the verified JWT session or, for guest hosts,
- * the `tabsmack_user_id` HTTP-only cookie set when scanning a receipt.
+ * the HMAC-signed `tabsmack_user_id` HTTP-only cookie set when scanning a receipt.
  */
 export async function resolveRequestUserId(): Promise<number | null> {
   const { session } = await getSession();
   if (session) return session.user.id;
 
   const cookieStore = await cookies();
-  const rawId = cookieStore.get("tabsmack_user_id")?.value;
-  if (rawId && /^\d+$/.test(rawId)) {
-    return Number(rawId);
-  }
-  return null;
+  return parseVerifiedGuestHostUserId(
+    cookieStore.get(GUEST_USER_COOKIE_NAME)?.value
+  );
 }

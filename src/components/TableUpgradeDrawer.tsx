@@ -270,6 +270,18 @@ export function TableUpgradeDrawer({
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    return () => {
+      if (previewAudioRef.current) {
+        previewAudioRef.current.pause();
+        previewAudioRef.current.onended = null;
+        previewAudioRef.current.onerror = null;
+        previewAudioRef.current.src = "";
+        previewAudioRef.current = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (open) {
       setRoastLocale(initialRoastLocale ?? uiLocale);
       setExplicitMode(initialExplicitMode);
