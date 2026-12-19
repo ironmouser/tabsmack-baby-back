@@ -1,4 +1,4 @@
-@import "tailwindcss";
+t @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -286,8 +286,8 @@ body {
 
 .scan-slot {
   position: relative;
-  width: 20px;
-  height: 20px;
+  width: calc(var(--spacing) * 6);
+  height: calc(var(--spacing) * 6);
   display: inline-flex;
   align-items: center;
   justify-content: center;

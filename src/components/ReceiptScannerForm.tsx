@@ -739,8 +739,8 @@ export function ReceiptScannerForm({
                       ) : (
                         <>
                           <span className="scan-slot" aria-hidden="true">
-                            <Camera className="scan-cam-base h-4 w-4" />
-                            <Camera className="scan-cam-snap h-4 w-4 fill-white/35" strokeWidth={2.4} />
+                            <Camera className="scan-cam-base h-6 w-6" />
+                            <Camera className="scan-cam-snap h-6 w-6 fill-white/35" strokeWidth={2.4} />
                             <svg
                               className="scan-pointer"
                               viewBox="0 0 24 24"
