@@ -661,7 +661,7 @@ export function ReceiptScannerForm({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="flex flex-col gap-3"
+            className="flex flex-col gap-3.5"
           >
             <h2 className="section-title px-0.5">{t.scanner.startNewSplitTitle}</h2>
             <section className="relative overflow-hidden rounded-[24px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-5 pt-3 pb-7 text-center shadow-[0_2px_12px_rgba(24,24,27,0.04)] dark:shadow-none">
@@ -795,7 +795,7 @@ export function ReceiptScannerForm({
             )}
 
             {/* Scanned Receipt Summary Card (Uber-style Section Title + Tier 3 Hero Receipt) */}
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <h2 className="section-title">{t.scanner.verifyReceiptTitle}</h2>
                 <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
@@ -990,7 +990,7 @@ export function ReceiptScannerForm({
             <div aria-hidden="true" className="section-band" />
 
             {/* Tip Selector (Uber-style Title + Tier 1 Grounded Control Group) */}
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <h2 className="section-title">{t.scanner.defaultTipTitle}</h2>
                 <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
@@ -1055,7 +1055,7 @@ export function ReceiptScannerForm({
             className="flex flex-col gap-5"
           >
             {/* Grouped Card 1: THE CREW (Uber-style Section Title + Tier 2 Raised Card) */}
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <h2 className="section-title">{t.scanner.whosAtTableTitle}</h2>
                 <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
@@ -1249,7 +1249,7 @@ export function ReceiptScannerForm({
             <div aria-hidden="true" className="section-band" />
 
             {/* Grouped Card 2: SPLIT & ROAST SETTINGS (Uber-style Section Title + Tier 2 Raised Card) */}
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3.5">
               <div className="px-0.5">
                 <h2 className="section-title">{t.scanner.splitRoastTitle}</h2>
               </div>
@@ -1390,7 +1390,7 @@ export function ReceiptScannerForm({
             transition={{ duration: 0.18 }}
             className="flex flex-col gap-5"
           >
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-3.5">
               <div className="px-0.5">
                 <h2 className="section-title">{t.scanner.roastSettingsTitle}</h2>
               </div>

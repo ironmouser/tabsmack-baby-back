@@ -98,7 +98,7 @@ export function HomeWorkspace({
       />
 
       {scannerStep === "capture" && receipts.length > 0 && (
-        <section className="flex flex-col gap-2.5">
+        <section className="flex flex-col gap-3.5">
           <div className="flex items-center justify-between gap-2 px-0.5">
             <h2 className="section-title">{t.home.recentTabsTitle}</h2>
             <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#71717A] dark:text-[#E4DFDB]/70">

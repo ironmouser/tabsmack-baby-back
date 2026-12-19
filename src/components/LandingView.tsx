@@ -92,7 +92,7 @@ export function LandingView({ isDev }: LandingViewProps) {
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-2">
         {/* Step Cards (How TabSmack works) */}
-        <section className="flex flex-col gap-2.5">
+        <section className="flex flex-col gap-3.5">
           <h2 className="section-title px-1">{t.landing.howItWorksTitle}</h2>
           <div className="flex flex-col gap-2">
             {[
