@@ -59,7 +59,9 @@ export default async function ReceiptPage({
     callerUserId === state.receipt.ownerId;
 
   const initialTab =
-    resolvedSearch.tab === "settle" || resolvedSearch.tab === "summary"
+    resolvedSearch.tab === "settle" ||
+    resolvedSearch.tab === "roast" ||
+    resolvedSearch.tab === "summary"
       ? resolvedSearch.tab
       : resolvedSearch.tab === "claim"
         ? "claim"

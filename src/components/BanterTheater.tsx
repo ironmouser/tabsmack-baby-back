@@ -97,6 +97,8 @@ export interface BanterTheaterProps {
   onRefreshState: () => Promise<void>;
   chatOpen?: boolean;
   onChatOpenChange?: (open: boolean) => void;
+  /** When true, renders expanded without the collapsible accordion wrapper. */
+  standalone?: boolean;
 }
 
 export function BanterTheater({
@@ -124,6 +126,7 @@ export function BanterTheater({
   onRefreshState,
   chatOpen,
   onChatOpenChange,
+  standalone = false,
 }: BanterTheaterProps) {
   const { t } = useLocale();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -647,70 +650,8 @@ export function BanterTheater({
     return aiRoasts.length > 0 ? aiRoasts.length : chronological.length;
   }, [chronological]);
 
-  return (
-    <>
-      <section
-        id="table-chat-section"
-        className="flex flex-col gap-3 pt-[12px]"
-      >
-        {/* Collapsible Table Banter Card (Collapsed by Default) */}
-        <div className="px-4">
-          <button
-            type="button"
-            aria-expanded={isExpanded}
-            aria-controls={banterBodyId}
-            onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#37201c] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
-          >
-            <span className="flex min-w-0 items-center gap-3">
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white shadow-sm"
-              >
-                <Play className="ml-0.5 h-4 w-4 fill-current" />
-              </span>
-              <AudioLines
-                className="h-4 w-4 shrink-0 text-[#F04E23] dark:text-white"
-                aria-hidden="true"
-              />
-              <span className="min-w-0">
-                <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-white">
-                  {t.banter.tableBanterTitle}
-                </span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-white/75 dark:text-white">
-                  <span>{t.settings.liveAudioRoast}</span>
-                  {roastCount > 0 && (
-                    <span>
-                      · 🔥 {unreadCount > 0 ? unreadCount : roastCount}
-                    </span>
-                  )}
-                </span>
-              </span>
-            </span>
-
-            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-white/85 dark:text-white">
-              <span>
-                {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
-              </span>
-              <ChevronDown
-                className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
-                  isExpanded ? "rotate-180" : ""
-                }`}
-                aria-hidden="true"
-              />
-            </span>
-          </button>
-        </div>
-
-        {/* Smooth CSS Grid-Rows Collapsible Body (Full Width) */}
-        <div
-          id={banterBodyId}
-          className={`grid transition-[grid-template-rows] duration-300 ease-out ${
-            isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-          }`}
-        >
-          <div className="overflow-hidden">
-            <div className="flex flex-col gap-3.5 pt-0.5">
+  const contentBody = (
+    <div className={standalone ? "flex flex-col gap-3" : "flex flex-col gap-3.5 pt-0.5"}>
               {/* 1. Audio Player Section (Transparent Child) */}
               {tier === "audio_upgrade" && (
                 <div
@@ -972,7 +913,7 @@ export function BanterTheater({
                     </button>
                   )}
 
-                  {onOpenAmmo && (
+                  {onOpenAmmo && !standalone && (
                     <button
                       type="button"
                       onClick={onOpenAmmo}
@@ -984,9 +925,79 @@ export function BanterTheater({
                   )}
                 </div>
               </div>
+    </div>
+  );
+
+  return (
+    <>
+      <section
+        id="table-chat-section"
+        className={standalone ? "flex flex-col gap-3" : "flex flex-col gap-3 pt-[12px]"}
+      >
+        {standalone ? (
+          contentBody
+        ) : (
+          <>
+            {/* Collapsible Table Banter Card (Collapsed by Default) */}
+            <div className="px-4">
+              <button
+                type="button"
+                aria-expanded={isExpanded}
+                aria-controls={banterBodyId}
+                onClick={() => setIsExpanded((v) => !v)}
+                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#37201c] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white shadow-sm"
+                  >
+                    <Play className="ml-0.5 h-4 w-4 fill-current" />
+                  </span>
+                  <AudioLines
+                    className="h-4 w-4 shrink-0 text-[#F04E23] dark:text-white"
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-white">
+                      {t.banter.tableBanterTitle}
+                    </span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-white/75 dark:text-white">
+                      <span>{t.settings.liveAudioRoast}</span>
+                      {roastCount > 0 && (
+                        <span>
+                          · 🔥 {unreadCount > 0 ? unreadCount : roastCount}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </span>
+
+                <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-white/85 dark:text-white">
+                  <span>
+                    {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${
+                      isExpanded ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </span>
+              </button>
             </div>
-          </div>
-        </div>
+
+            {/* Smooth CSS Grid-Rows Collapsible Body (Full Width) */}
+            <div
+              id={banterBodyId}
+              className={`grid transition-[grid-template-rows] duration-300 ease-out ${
+                isExpanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+              }`}
+            >
+              <div className="overflow-hidden">{contentBody}</div>
+            </div>
+          </>
+        )}
       </section>
 
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>

@@ -65,7 +65,7 @@ import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
 
-type TableTab = "claim" | "settle" | "summary";
+type TableTab = "claim" | "settle" | "roast" | "summary";
 
 const CURRENCY_FORMAT = { style: "currency", currency: "USD" } as const;
 
@@ -109,6 +109,23 @@ export function TableSplitView({
   const [handles, setHandles] = useState<PaymentHandlesValue>(initialHandles);
 
   const [activeTab, setActiveTab] = useState<TableTab>(initialTab);
+  const [lastSeenBanterId, setLastSeenBanterId] = useState<number>(() => {
+    if (initialTab !== "roast") return 0;
+    return initialState.banter.reduce((max, b) => (b.id > max ? b.id : max), 0);
+  });
+  const latestBanterId = state.banter.reduce(
+    (max, b) => (b.id > max ? b.id : max),
+    0
+  );
+  const unreadBanterCount =
+    activeTab === "roast"
+      ? 0
+      : state.banter.filter((b) => b.id > lastSeenBanterId).length;
+  useEffect(() => {
+    if (activeTab === "roast" && latestBanterId > lastSeenBanterId) {
+      setLastSeenBanterId(latestBanterId);
+    }
+  }, [activeTab, latestBanterId, lastSeenBanterId]);
   const [activeDinerId, setActiveDinerId] = useState<number>(
     initialState.diners[0]?.id ?? 0
   );
@@ -270,7 +287,10 @@ export function TableSplitView({
   const roastPopup = useRoastPopUpQueue({
     chatOpen,
     suppressed: popUpSuppressed,
-    onOpenChat: () => setChatOpen(true),
+    onOpenChat: () => {
+      setActiveTab("roast");
+      setChatOpen(true);
+    },
   });
   const enqueueRoastsRef = useRef(roastPopup.enqueueRoasts);
   useEffect(() => {
@@ -824,9 +844,11 @@ export function TableSplitView({
           subtitle={
             activeTab === "settle"
               ? t.table.breadcrumbSettle
-              : activeTab === "summary"
-                ? t.table.breadcrumbSummary
-                : state.receipt.restaurantName
+              : activeTab === "roast"
+                ? t.table.breadcrumbRoast
+                : activeTab === "summary"
+                  ? t.table.breadcrumbSummary
+                  : state.receipt.restaurantName
           }
           userName={currentUser?.name}
           showGuestQr
@@ -848,26 +870,29 @@ export function TableSplitView({
       />
 
       <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pt-3">
-        {/* Segmented Pill 3-Tab Phase Switcher */}
+        {/* Segmented Pill 4-Tab Phase Switcher */}
         <div className="px-4">
           <nav
             aria-label="Table phases"
-            className="grid grid-cols-3 rounded-full bg-[#EFECE6] dark:bg-[#18181F] p-1 border border-[#EBE8E2] dark:border-white/[0.08]"
+            className="grid grid-cols-4 rounded-full bg-[#EFECE6] dark:bg-[#18181F] p-1 border border-[#EBE8E2] dark:border-white/[0.08]"
           >
             {(
               [
                 { id: "claim", label: t.table.tabClaim },
                 { id: "settle", label: t.table.tabSettle },
+                { id: "roast", label: t.table.tabRoast },
                 { id: "summary", label: t.table.tabSummary },
               ] as const
             ).map((tab) => {
               const isActive = activeTab === tab.id;
+              const isRoast = tab.id === "roast";
+              const hasBanter = state.banter.length > 0;
               return (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className="relative z-10 flex min-h-[38px] items-center justify-center rounded-full px-2 text-[13px] font-semibold transition-colors duration-150 active:scale-[0.98]"
+                  className="relative z-10 flex min-h-[38px] min-w-0 items-center justify-center rounded-full px-1 text-[12px] sm:text-[13px] font-semibold whitespace-nowrap transition-colors duration-150 active:scale-[0.98]"
                 >
                   {isActive && (
                     <motion.span
@@ -881,13 +906,27 @@ export function TableSplitView({
                     />
                   )}
                   <span
-                    className={
+                    className={`inline-flex items-center gap-0.5 sm:gap-1 ${
                       isActive
                         ? "text-[#000000]"
                         : "text-[#71717A] dark:text-[#A1A1AA]"
-                    }
+                    }`}
                   >
-                    {tab.label}
+                    <span>{tab.label}</span>
+                    {isRoast && hasBanter && (
+                      <span
+                        className={`inline-flex items-center gap-0.5 text-[11px] sm:text-[12px] tabular-nums ${
+                          unreadBanterCount > 0
+                            ? "opacity-100"
+                            : "opacity-75"
+                        }`}
+                      >
+                        <span aria-hidden="true">🔥</span>
+                        {unreadBanterCount > 0 && (
+                          <span>{unreadBanterCount}</span>
+                        )}
+                      </span>
+                    )}
                   </span>
                 </button>
               );
@@ -945,68 +984,11 @@ export function TableSplitView({
         </section>
       )}
 
-      {/* ==================== TAB 1: CLAIM & ROAST ==================== */}
+      {/* ==================== TAB 1: CLAIM ==================== */}
       {activeTab === "claim" && (
         <>
-          {/* Secondary Ammo Pill + Pre-Roast Anticipation Badge above Roast Trigger */}
-          <div className="flex items-center justify-between gap-2 px-4">
-            <button
-              type="button"
-              onClick={() => {
-                setAmmoTargetDinerId(null);
-                setAmmoOpen(true);
-              }}
-              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white/80 dark:bg-white/[0.06] px-3 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] backdrop-blur-md transition-transform active:scale-[0.97]"
-            >
-              <span>{t.ammo.wholeTableAmmoPill}</span>
-            </button>
-            {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
-              <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11.5px] font-bold text-[#F04E23] tabular-nums">
-                {t.ammo.loadedBadge(ammoCountOverride ?? state.receipt.ammoCount)}
-              </span>
-            )}
-          </div>
-
-          {/* Section 1: Collapsible Table Banter */}
-          <BanterTheater
-            slug={slug}
-            tier={state.receipt.tier}
-            roastLocale={state.receipt.locale}
-            selectedPersona={state.receipt.selectedPersona}
-            upgradedByName={state.receipt.upgradedByName}
-            explicitMode={state.receipt.explicitMode}
-            roastAudioUrl={state.receipt.roastAudioUrl}
-            superlatives={state.receipt.superlatives}
-            banter={state.banter}
-            activeDiner={activeDiner}
-            isHostView={isHostView}
-            isPlayingRoast={isPlayingRoast}
-            sharingAudio={sharingAudio}
-            generatingRoast={generatingRoast}
-            onToggleRoastAudio={handleToggleRoastAudio}
-            onShareAudio={handleShareAudio}
-            onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
-            onOpenUpgrade={() => openUpgradeDrawer(null)}
-            onOpenAmmo={() => {
-              setAmmoTargetDinerId(null);
-              setAmmoOpen(true);
-            }}
-            onOpenReelBuilder={() => {
-              setReelInitialMode("smackshot");
-              setReelInitialStep("camera");
-              setReelSkipPhotoPrompt(false);
-              setReelOpen(true);
-            }}
-            onPromptSelectDiner={() => setWhoAreYouOpen(true)}
-            chatOpen={chatOpen}
-            onChatOpenChange={setChatOpen}
-            onRefreshState={async () => {
-              await refreshState();
-            }}
-          />
-
-          {/* Section 2: Claim Your Items & Receipt Cards */}
-          <section className="flex flex-col gap-3.5 px-4 pt-1">
+          {/* Claim Your Items & Receipt Cards */}
+          <section className="flex flex-col gap-3.5 px-4 pt-1 pb-4">
             <div className="flex items-baseline justify-between gap-2 px-0.5">
               <h2 className="section-title">
                 {state.receipt.splitMode === "even"
@@ -1966,7 +1948,7 @@ export function TableSplitView({
 
           {/* Section 3: Post-Settlement Contextual Affiliate Card */}
           {state.receipt.tier === "free" && (
-              <section className="flex flex-col gap-3.5 px-4">
+              <section className="flex flex-col gap-3.5 px-4 pb-4">
                 <div className="flex items-baseline justify-between gap-2 px-0.5">
                   <h2 className="section-title">{t.table.tonightsPerkTitle}</h2>
                   <span className="text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/55">
@@ -1979,6 +1961,106 @@ export function TableSplitView({
                 />
               </section>
           )}
+
+          {/* Sticky Bottom CTA routing to Roast tab */}
+          <div className="sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => setActiveTab("roast")}
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
+            >
+              <span>{t.table.proceedRoastBtn}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </>
+      )}
+
+      {/* ==================== TAB 3: ROAST ==================== */}
+      {activeTab === "roast" && (
+        <>
+          {/* Top Action Row: Whole Table pill (left) + compact orange + Add Ammo (right) */}
+          <div className="flex items-center justify-between gap-2 px-4 pt-0.5">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setAmmoTargetDinerId(null);
+                  setAmmoOpen(true);
+                }}
+                className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white/80 dark:bg-white/[0.06] px-3.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] backdrop-blur-md transition-transform active:scale-[0.97]"
+              >
+                <span>{t.ammo.wholeTableAmmoPill}</span>
+              </button>
+              {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
+                <span className="inline-flex min-h-[28px] shrink-0 items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11px] font-bold text-[#F04E23] tabular-nums">
+                  {t.ammo.loadedBadge(ammoCountOverride ?? state.receipt.ammoCount)}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAmmoTargetDinerId(null);
+                setAmmoOpen(true);
+              }}
+              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.97]"
+            >
+              <span>{t.ammo.addAmmoCompact}</span>
+            </button>
+          </div>
+
+          <div className="pb-4">
+            <BanterTheater
+              standalone
+              slug={slug}
+              tier={state.receipt.tier}
+              roastLocale={state.receipt.locale}
+              selectedPersona={state.receipt.selectedPersona}
+              upgradedByName={state.receipt.upgradedByName}
+              explicitMode={state.receipt.explicitMode}
+              roastAudioUrl={state.receipt.roastAudioUrl}
+              superlatives={state.receipt.superlatives}
+              banter={state.banter}
+              activeDiner={activeDiner}
+              isHostView={isHostView}
+              isPlayingRoast={isPlayingRoast}
+              sharingAudio={sharingAudio}
+              generatingRoast={generatingRoast}
+              onToggleRoastAudio={handleToggleRoastAudio}
+              onShareAudio={handleShareAudio}
+              onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
+              onOpenUpgrade={() => openUpgradeDrawer(null)}
+              onOpenAmmo={() => {
+                setAmmoTargetDinerId(null);
+                setAmmoOpen(true);
+              }}
+              onOpenReelBuilder={() => {
+                setReelInitialMode("smackshot");
+                setReelInitialStep("camera");
+                setReelSkipPhotoPrompt(false);
+                setReelOpen(true);
+              }}
+              onPromptSelectDiner={() => setWhoAreYouOpen(true)}
+              chatOpen={chatOpen}
+              onChatOpenChange={setChatOpen}
+              onRefreshState={async () => {
+                await refreshState();
+              }}
+            />
+          </div>
+
+          {/* Sticky Bottom CTA routing to Summary tab */}
+          <div className="sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => setActiveTab("summary")}
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
+            >
+              <span>{t.table.proceedSummaryBtn}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </>
       )}
 
