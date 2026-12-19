@@ -7,7 +7,7 @@ export function parseThemeMode(value: unknown): ThemeMode {
   if (value === "light" || value === "dark" || value === "auto") {
     return value;
   }
-  return "auto";
+  return "dark";
 }
 
 export function resolveTheme(
@@ -20,11 +20,11 @@ export function resolveTheme(
 }
 
 export function getStoredThemeMode(): ThemeMode {
-  if (typeof window === "undefined") return "auto";
+  if (typeof window === "undefined") return "dark";
   try {
     return parseThemeMode(window.localStorage.getItem(THEME_MODE_STORAGE_KEY));
   } catch {
-    return "auto";
+    return "dark";
   }
 }
 

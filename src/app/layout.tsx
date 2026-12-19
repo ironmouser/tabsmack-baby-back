@@ -9,7 +9,7 @@ import "./globals.css";
 
 const themeInitScript = `(function(){try{var m=localStorage.getItem(${JSON.stringify(
   THEME_MODE_STORAGE_KEY
-)});var r=(m==="light"||m==="dark")?m:(new Date().getHours()>=6&&new Date().getHours()<18?"light":"dark");var root=document.documentElement;root.classList.toggle("dark",r==="dark");var c=r==="dark"?"#110c0b":"#f0ece9";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
+)});var r=m==="light"?"light":(m==="auto"?(new Date().getHours()>=6&&new Date().getHours()<18?"light":"dark"):"dark");var root=document.documentElement;root.classList.toggle("dark",r==="dark");var c=r==="dark"?"#110c0b":"#f0ece9";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
 
 const inter = Inter({
   subsets: ["latin"],

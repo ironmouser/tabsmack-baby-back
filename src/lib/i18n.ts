@@ -488,8 +488,8 @@ export const UI_COPY = {
     },
     ammo: {
       waitingCardTitle:
-        "While they're still figuring out what they ate... drop some ammo on the table.",
-      waitingCardCta: "Add Ammo 🎯",
+        "Share something about the group or a specific person so I can really roast them.",
+      waitingCardCta: "Add Ammo",
       addAmmoPill: "Add Ammo 🎯",
       wholeTableAmmoPill: "Whole Table 🎯",
       loadedBadge: (count: number) => `🎯 ${count} ammo loaded`,
@@ -1152,8 +1152,8 @@ export const UI_COPY = {
     },
     ammo: {
       waitingCardTitle:
-        "Mientras deciden qué comieron... suelta munición para la mesa.",
-      waitingCardCta: "Munición 🎯",
+        "Comparte algo sobre el grupo o alguien en específico para rostizarlos con todo.",
+      waitingCardCta: "Munición",
       addAmmoPill: "Munición 🎯",
       wholeTableAmmoPill: "Toda la mesa 🎯",
       loadedBadge: (count: number) =>

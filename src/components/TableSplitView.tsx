@@ -20,6 +20,7 @@ import {
   ChevronRight,
   ChevronUp,
   Lock,
+  Target,
 } from "lucide-react";
 import {
   Drawer,
@@ -1014,9 +1015,10 @@ export function TableSplitView({
                       setAmmoTargetDinerId(null);
                       setAmmoOpen(true);
                     }}
-                    className="min-h-[34px] shrink-0 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.97]"
+                    className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.97]"
                   >
-                    {t.ammo.waitingCardCta}
+                    <span>{t.ammo.waitingCardCta}</span>
+                    <Target className="h-3.5 w-3.5 shrink-0 text-white" aria-hidden="true" />
                   </button>
                 </div>
               )}

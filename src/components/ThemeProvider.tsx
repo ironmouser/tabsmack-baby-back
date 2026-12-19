@@ -28,7 +28,7 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  mode: "auto",
+  mode: "dark",
   setMode: () => {},
   theme: "dark",
   setTheme: () => {},
@@ -59,7 +59,7 @@ function applyResolvedTheme(next: AppTheme) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>("auto");
+  const [mode, setModeState] = useState<ThemeMode>("dark");
   const [theme, setThemeState] = useState<AppTheme>("dark");
 
   const syncFromMode = useCallback((targetMode: ThemeMode) => {
