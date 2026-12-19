@@ -1,6 +1,6 @@
 import "server-only";
 
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users,
@@ -10,6 +10,7 @@ import {
   receiptDiners,
   banterEvents,
   banterReactions,
+  roastAmmo,
   type TableSuperlative,
 } from "@/db/schema";
 import {
@@ -101,6 +102,7 @@ export interface HydratedReceiptState {
     upgradedByName: string | null;
     upgradedByDinerId: number | null;
     explicitMode: boolean;
+    ammoCount: number;
     createdAt: string;
   };
   items: HydratedLineItem[];
@@ -125,7 +127,7 @@ export async function getReceiptStateBySlug(
     return null;
   }
 
-  const [items, diners, banter, ownerRows] = await Promise.all([
+  const [items, diners, banter, ownerRows, ammoCountRows] = await Promise.all([
     db
       .select()
       .from(lineItems)
@@ -150,6 +152,10 @@ export async function getReceiptStateBySlug(
       .from(users)
       .where(eq(users.id, receipt.ownerId))
       .limit(1),
+    db
+      .select({ value: count() })
+      .from(roastAmmo)
+      .where(eq(roastAmmo.sessionId, receipt.id)),
   ]);
   const ownerHandles = ownerRows[0];
 
@@ -275,6 +281,7 @@ export async function getReceiptStateBySlug(
       upgradedByName: receipt.upgradedByName,
       upgradedByDinerId: receipt.upgradedByDinerId ?? null,
       explicitMode: receipt.tier !== "free" && receipt.explicitMode,
+      ammoCount: Number(ammoCountRows[0]?.value ?? 0),
       createdAt: receipt.createdAt.toISOString(),
     },
     items: hydratedItems,

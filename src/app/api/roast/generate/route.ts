@@ -8,6 +8,7 @@ import {
   lineItems,
   receiptDiners,
   receipts,
+  roastAmmo,
 } from "@/db/schema";
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
 import { synthesizeElevenLabsWithTimestamps } from "@/lib/elevenlabs";
@@ -27,6 +28,7 @@ import {
   buildRoastUserPrompt,
   computeReceiptFacts,
   containsBannedCliche,
+  formatUserAmmoLines,
   parseRoastJsonResponse,
   pickRandomTargetFocus,
   ROAST_GENERATION_SAMPLING,
@@ -89,7 +91,7 @@ export async function POST(req: NextRequest) {
     let superlatives = receipt.superlativesJson ?? [];
 
     if (!script) {
-      const [items, diners] = await Promise.all([
+      const [items, diners, ammoRows] = await Promise.all([
         db
           .select()
           .from(lineItems)
@@ -100,6 +102,15 @@ export async function POST(req: NextRequest) {
           .from(receiptDiners)
           .where(eq(receiptDiners.receiptId, receipt.id))
           .orderBy(asc(receiptDiners.id)),
+        db
+          .select({
+            scope: roastAmmo.scope,
+            targetDinerId: roastAmmo.targetDinerId,
+            text: roastAmmo.text,
+          })
+          .from(roastAmmo)
+          .where(eq(roastAmmo.sessionId, receipt.id))
+          .orderBy(asc(roastAmmo.createdAt)),
       ]);
 
       const itemIds = items.map((i) => i.id);
@@ -213,6 +224,13 @@ export async function POST(req: NextRequest) {
       });
       const recentAngles = await getRecentRoastAngles(roastLocale);
 
+      const dinerNameById = new Map(diners.map((d) => [d.id, d.firstName]));
+      const userAmmoLines = formatUserAmmoLines({
+        ammoRows,
+        dinerNameById,
+        locale: roastLocale,
+      });
+
       const requestRoast = async (
         avoidAngles: string[],
         temperatureOverride?: number
@@ -222,6 +240,7 @@ export async function POST(req: NextRequest) {
           targetFocus,
           recentAngles: avoidAngles,
           receiptData: billSummary,
+          userAmmoLines,
         });
         const completion = await callOpenRouter({
           model: getRoastModel(),

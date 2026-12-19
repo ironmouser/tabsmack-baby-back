@@ -7,6 +7,8 @@ import {
   CLICHE_BAN_LIST_ES,
   HARD_GROUNDING_RULE_EN,
   HARD_GROUNDING_RULE_ES,
+  USER_AMMO_GUARDRAIL_EN,
+  USER_AMMO_GUARDRAIL_ES,
 } from "./roast-variety";
 
 export interface ElevenLabsVoiceSettings {
@@ -56,6 +58,8 @@ ${HARD_GROUNDING_RULE_EN}
 
 ${CLICHE_BAN_LIST_EN}
 
+${USER_AMMO_GUARDRAIL_EN}
+
 STRICT OUTPUT RULES:
 1. Language: Write ENTIRELY in natural, punchy American English.
 2. Length: 100 to 130 words MAX for final_roast (about 35 to 45 seconds when spoken aloud).
@@ -80,6 +84,8 @@ const BASE_ROAST_RULES_ES = `
 ${HARD_GROUNDING_RULE_ES}
 
 ${CLICHE_BAN_LIST_ES}
+
+${USER_AMMO_GUARDRAIL_ES}
 
 REGLAS ESTRICTAS DE SALIDA:
 1. Idioma: Escribe TOTALMENTE en español natural, usando modismos, jerga y cadencia regional auténtica de stand-up (NUNCA uses frases traducidas literalmente del inglés).

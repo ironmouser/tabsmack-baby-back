@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
 import { AppHeader } from "@/components/AppHeader";
+import { AmmoComposerSheet } from "@/components/AmmoComposerSheet";
 import { BanterTheater } from "@/components/BanterTheater";
 import { useLocale } from "@/components/LocaleProvider";
 import { MissingHandlesToast } from "@/components/MissingHandlesToast";
@@ -140,6 +141,9 @@ export function TableSplitView({
     "venmo" | "cashapp" | "zelle" | null
   >(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [ammoOpen, setAmmoOpen] = useState(false);
+  const [ammoTargetDinerId, setAmmoTargetDinerId] = useState<number | null>(null);
+  const [ammoCountOverride, setAmmoCountOverride] = useState<number | null>(null);
   const roastAudioRef = useRef<HTMLAudioElement | null>(null);
 
   // Phase 5 Join Group state
@@ -324,12 +328,18 @@ export function TableSplitView({
         if (newest) {
           toast(t.table.toasts.dinerJoined(newest.firstName));
         }
+      } else if (
+        sseType === "ammo_added" &&
+        next.receipt.ammoCount > prev.receipt.ammoCount
+      ) {
+        toast(t.ammo.ammoUpdatedToast);
       }
 
+      setAmmoCountOverride(null);
       prevStateRef.current = next;
       setState(next);
     },
-    [slug, isHostView, t.table, t.reels]
+    [slug, isHostView, t.table, t.reels, t.ammo]
   );
 
   useEffect(() => {
@@ -919,6 +929,25 @@ export function TableSplitView({
       {/* ==================== TAB 1: CLAIM & ROAST ==================== */}
       {activeTab === "claim" && (
         <>
+          {/* Secondary Ammo Pill + Pre-Roast Anticipation Badge above Roast Trigger */}
+          <div className="flex items-center justify-between gap-2 px-4">
+            <button
+              type="button"
+              onClick={() => {
+                setAmmoTargetDinerId(null);
+                setAmmoOpen(true);
+              }}
+              className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white/80 dark:bg-white/[0.06] px-3 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] backdrop-blur-md transition-transform active:scale-[0.97]"
+            >
+              <span>{t.ammo.wholeTableAmmoPill}</span>
+            </button>
+            {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
+              <span className="inline-flex min-h-[28px] items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11.5px] font-bold text-[#F04E23] tabular-nums">
+                {t.ammo.loadedBadge(ammoCountOverride ?? state.receipt.ammoCount)}
+              </span>
+            )}
+          </div>
+
           {/* Section 1: Collapsible Table Banter */}
           <BanterTheater
             slug={slug}
@@ -966,42 +995,80 @@ export function TableSplitView({
               </span>
             </div>
 
+            {/* Waiting Room Card (Primary Ammo Discovery while others are claiming) */}
+            {state.receipt.status === "open" &&
+              (state.split.unclaimedItemIds.length > 0 ||
+                state.diners.some(
+                  (d) =>
+                    !state.items.some((i) =>
+                      i.claimedByDinerIds.includes(d.id)
+                    )
+                )) && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#EBE8E2] dark:border-white/12 bg-white/80 dark:bg-white/[0.05] px-3.5 py-2.5 shadow-[0_1px_12px_rgba(240,78,35,0.08)] backdrop-blur-md">
+                  <p className="text-[12.5px] font-medium leading-snug text-[#18181B] dark:text-[#E4DFDB]">
+                    {t.ammo.waitingCardTitle}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAmmoTargetDinerId(null);
+                      setAmmoOpen(true);
+                    }}
+                    className="min-h-[34px] shrink-0 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.97]"
+                  >
+                    {t.ammo.waitingCardCta}
+                  </button>
+                </div>
+              )}
+
             {/* Horizontal Diner Selector Pills */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
               {state.diners.map((diner) => {
                 const isSelected = diner.id === activeDinerId;
                 return (
-                  <button
-                    key={diner.id}
-                    type="button"
-                    onClick={() => selectActiveDiner(diner.id)}
-                    className={`flex min-h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
-                      isSelected
-                        ? "bg-white dark:bg-[#110c0b] text-[#18181B] dark:text-[#E4DFDB] border border-[#F04E23]"
-                        : "bg-white dark:bg-[#110c0b] text-[#71717A] dark:text-[#E4DFDB]/75 border border-[#EBE8E2] dark:border-white/[0.1]"
-                    }`}
-                  >
-                    <span>{diner.firstName}</span>
-                    <span
-                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[10.5px] font-bold ${
+                  <div key={diner.id} className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => selectActiveDiner(diner.id)}
+                      className={`flex min-h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                         isSelected
-                          ? "bg-[#18181B] text-white dark:bg-white/[0.14] dark:text-[#E4DFDB]"
-                          : "bg-black/[0.06] text-[#18181B] dark:bg-white/[0.1] dark:text-[#E4DFDB]/80"
+                          ? "bg-white dark:bg-[#110c0b] text-[#18181B] dark:text-[#E4DFDB] border border-[#F04E23]"
+                          : "bg-white dark:bg-[#110c0b] text-[#71717A] dark:text-[#E4DFDB]/75 border border-[#EBE8E2] dark:border-white/[0.1]"
                       }`}
                     >
-                      {getInitial(diner.firstName)}
-                    </span>
-                    {(isSelected || diner.paymentStatus === "paid") && (
+                      <span>{diner.firstName}</span>
                       <span
-                        aria-hidden="true"
-                        className={`h-2 w-2 rounded-full ${
-                          diner.paymentStatus === "paid"
-                            ? "bg-[#16A34A]"
-                            : "bg-[#F04E23]"
+                        className={`flex h-5 w-5 items-center justify-center rounded-full text-[10.5px] font-bold ${
+                          isSelected
+                            ? "bg-[#18181B] text-white dark:bg-white/[0.14] dark:text-[#E4DFDB]"
+                            : "bg-black/[0.06] text-[#18181B] dark:bg-white/[0.1] dark:text-[#E4DFDB]/80"
                         }`}
-                      />
-                    )}
-                  </button>
+                      >
+                        {getInitial(diner.firstName)}
+                      </span>
+                      {(isSelected || diner.paymentStatus === "paid") && (
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 rounded-full ${
+                            diner.paymentStatus === "paid"
+                              ? "bg-[#16A34A]"
+                              : "bg-[#F04E23]"
+                          }`}
+                        />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAmmoTargetDinerId(diner.id);
+                        setAmmoOpen(true);
+                      }}
+                      title={`${t.ammo.addAmmoPill} (${diner.firstName})`}
+                      className="flex min-h-[32px] shrink-0 items-center rounded-full border border-[#EBE8E2] dark:border-white/10 bg-[#FAF9F6] dark:bg-white/[0.05] px-2.5 text-[11px] font-semibold text-[#71717A] dark:text-[#E4DFDB]/80 hover:border-[#F04E23]/60 hover:text-[#F04E23] active:scale-[0.97] transition-all"
+                    >
+                      {t.ammo.addAmmoPill}
+                    </button>
+                  </div>
                 );
               })}
 
@@ -2537,6 +2604,18 @@ export function TableSplitView({
           onSaved={setHandles}
         />
       )}
+
+      <AmmoComposerSheet
+        open={ammoOpen}
+        onOpenChange={setAmmoOpen}
+        sessionId={state.receipt.id}
+        diners={state.diners}
+        activeDinerId={activeDinerId}
+        initialTargetDinerId={ammoTargetDinerId}
+        onAmmoAdded={(newCount) => {
+          setAmmoCountOverride(newCount);
+        }}
+      />
     </main>
   );
 }

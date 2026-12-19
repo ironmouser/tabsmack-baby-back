@@ -8,9 +8,12 @@ import {
   banterEvents,
   itemClaims,
   lineItems,
+  roastAmmo,
 } from "@/db/schema";
 import { getPersonaServerById } from "@/lib/personas-server";
+import { moderateRoastSubmission } from "@/lib/moderation";
 import { generateClapBackMicDrop } from "@/lib/receipt-ocr";
+import { formatUserAmmoLines } from "@/lib/roast-variety";
 import { normalizeLocale } from "@/lib/i18n";
 import { publishTableEvent } from "@/lib/sse-bus";
 
@@ -67,12 +70,31 @@ export async function POST(
   }
 
   const locale = normalizeLocale(receipt.locale);
+
+  // Instant moderation check on the 140-char Clap Back defense before generating Mic Drop.
+  const moderation = await moderateRoastSubmission({
+    sessionId: receipt.id,
+    actorKey: `diner-${diner.id}`,
+    text: parsed.data.content,
+    maxLength: 140,
+    language: locale,
+  });
+
+  if (!moderation.allowed) {
+    return NextResponse.json({
+      allowed: false,
+      tier: moderation.tier,
+      memeUrl: moderation.memeUrl,
+      message: moderation.message,
+    });
+  }
+
   const isUpgraded = receipt.tier !== "free";
   const persona = isUpgraded
     ? getPersonaServerById(receipt.selectedPersona, locale)
     : null;
 
-  const [claimedRows, recentMicDropRows] = await Promise.all([
+  const [claimedRows, recentMicDropRows, ammoRows, allDiners] = await Promise.all([
     db
       .select({
         name: lineItems.name,
@@ -87,7 +109,29 @@ export async function POST(
       .where(eq(banterEvents.type, "mic_drop"))
       .orderBy(desc(banterEvents.createdAt), desc(banterEvents.id))
       .limit(12),
+    db
+      .select({
+        scope: roastAmmo.scope,
+        targetDinerId: roastAmmo.targetDinerId,
+        text: roastAmmo.text,
+      })
+      .from(roastAmmo)
+      .where(eq(roastAmmo.sessionId, receipt.id)),
+    db
+      .select({ id: receiptDiners.id, firstName: receiptDiners.firstName })
+      .from(receiptDiners)
+      .where(eq(receiptDiners.receiptId, receipt.id)),
   ]);
+
+  const dinerNameById = new Map(allDiners.map((d) => [d.id, d.firstName]));
+  const relevantAmmo = ammoRows.filter(
+    (a) => a.scope === "table" || a.targetDinerId === diner.id
+  );
+  const userAmmoLines = formatUserAmmoLines({
+    ammoRows: relevantAmmo,
+    dinerNameById,
+    locale,
+  });
 
   const claimedItems = claimedRows.map(
     (item) => `${item.name} ($${(item.priceCents / 100).toFixed(2)})`
@@ -106,6 +150,7 @@ export async function POST(
     paymentStatus: diner.paymentStatus,
     tableRoastSnippet: receipt.roastScript ?? null,
     recentMicDrops: recentMicDropRows.map((r) => r.content),
+    userAmmoLines,
   });
 
   await db.transaction(async (tx) => {

@@ -12,7 +12,8 @@ export type TableEventType =
   | "table_upgraded"
   | "roast_ready"
   | "reel_ready"
-  | "settings_updated";
+  | "settings_updated"
+  | "ammo_added";
 
 export interface TableSseEvent {
   type: TableEventType;

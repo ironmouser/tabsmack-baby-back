@@ -486,6 +486,39 @@ export const UI_COPY = {
       upgradeDiffCta: (price: string) =>
         `Upgrade to Full Table + RoastReel (${price})`,
     },
+    ammo: {
+      waitingCardTitle:
+        "While they're still figuring out what they ate... drop some ammo on the table.",
+      waitingCardCta: "Add Ammo 🎯",
+      addAmmoPill: "Add Ammo 🎯",
+      wholeTableAmmoPill: "Whole Table 🎯",
+      loadedBadge: (count: number) => `🎯 ${count} ammo loaded`,
+      composerTitle: "Drop Roast Ammo",
+      composerSubtitle:
+        "Optional inside jokes or context woven straight into the roast.",
+      targetLabel: "TARGET",
+      wholeTablePill: "Whole Table",
+      secretSnitchLabel: "Secret Snitch (hide who dropped this)",
+      quickChips: [
+        'On a "diet"',
+        "Always late",
+        'Said "just one drink"',
+        "Forgot their wallet",
+        "Birthday",
+        "Flexing",
+      ],
+      placeholders: [
+        "e.g., Mike took 20 mins to order and got chicken tenders",
+        "e.g., Celebrating Dave's promotion",
+      ],
+      dropAmmoBtn: "Drop Ammo",
+      droppedToast: "🎯 Ammo loaded for the roast!",
+      tryAgainBtn: "Try Again",
+      plainBlocked:
+        "That ammo can't be used. Keep it friendly and try something else.",
+      submitError: "Could not drop ammo right now.",
+      ammoUpdatedToast: "🎯 New roast ammo loaded",
+    },
     explicitMode: {
       toggleLabel: "After Dark Mode (18+)",
       toggleSublabel: "Uncensored roasts with strong profanity.",
@@ -1113,6 +1146,40 @@ export const UI_COPY = {
       roastReelIncludedBullet: "RoastReel 9:16 MP4 + Compartir",
       upgradeDiffCta: (price: string) =>
         `Subir a Mesa Completa + RoastReel (${price})`,
+    },
+    ammo: {
+      waitingCardTitle:
+        "Mientras deciden qué comieron... suelta munición para la mesa.",
+      waitingCardCta: "Munición 🎯",
+      addAmmoPill: "Munición 🎯",
+      wholeTableAmmoPill: "Toda la mesa 🎯",
+      loadedBadge: (count: number) =>
+        `🎯 ${count} ${count === 1 ? "munición lista" : "municiones listas"}`,
+      composerTitle: "Soltar Munición",
+      composerSubtitle:
+        "Chistes internos opcionales para meterle más sabor al roast.",
+      targetLabel: "OBJETIVO",
+      wholeTablePill: "Toda la mesa",
+      secretSnitchLabel: "Modo Secreto (ocultar quién lo mandó)",
+      quickChips: [
+        'A "dieta"',
+        "Siempre llega tarde",
+        'Dijo "solo un trago"',
+        "Olvidó la cartera",
+        "Cumpleaños",
+        "Presumiendo",
+      ],
+      placeholders: [
+        "ej. Carlos tardó 20 min en pedir y pidió nuggets",
+        "ej. Celebrando el ascenso de Ana",
+      ],
+      dropAmmoBtn: "Soltar Munición",
+      droppedToast: "🎯 ¡Munición cargada para el roast!",
+      tryAgainBtn: "Intentar de nuevo",
+      plainBlocked:
+        "Esa munición no se puede usar. Mantenlo amigable e intenta otra cosa.",
+      submitError: "No se pudo guardar la munición.",
+      ammoUpdatedToast: "🎯 Nueva munición cargada",
     },
     explicitMode: {
       toggleLabel: "Modo Sin Filtro (18+)",

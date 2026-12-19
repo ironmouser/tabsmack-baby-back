@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
+import { ModerationMemeModal } from "@/components/ModerationMemeModal";
 import { InChatLockedAudioBar } from "@/components/UpgradePlacements";
 import {
   Drawer,
@@ -143,6 +144,12 @@ export function BanterTheater({
   >({});
   const [clapBackText, setClapBackText] = useState("");
   const [submittingClapBack, setSubmittingClapBack] = useState(false);
+  const [clapBackError, setClapBackError] = useState<string | null>(null);
+  const [memeRejection, setMemeRejection] = useState<{
+    open: boolean;
+    memeUrl: string | null;
+    message: string;
+  }>({ open: false, memeUrl: null, message: "" });
   const [nowMs, setNowMs] = useState<number | null>(null);
 
   const banterBodyId = useId();
@@ -309,6 +316,7 @@ export function BanterTheater({
     if (!trimmed || submittingClapBack) return;
 
     setSubmittingClapBack(true);
+    setClapBackError(null);
     try {
       const res = await fetch(`/api/receipts/${slug}/clapback`, {
         method: "POST",
@@ -321,6 +329,18 @@ export function BanterTheater({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(data.error || "Could not send Clap Back");
+      }
+      if (data.allowed === false) {
+        if (data.tier === "meme" && data.memeUrl) {
+          setMemeRejection({
+            open: true,
+            memeUrl: data.memeUrl,
+            message: data.message,
+          });
+        } else {
+          setClapBackError(data.message || t.ammo.plainBlocked);
+        }
+        return;
       }
       setClapBackText("");
       await onRefreshState();
@@ -1072,7 +1092,10 @@ export function BanterTheater({
                       activeDiner.firstName
                     )}
                     value={clapBackText}
-                    onChange={(e) => setClapBackText(e.target.value)}
+                    onChange={(e) => {
+                      setClapBackText(e.target.value);
+                      if (clapBackError) setClapBackError(null);
+                    }}
                     onCompositionEnd={(e) => {
                       lastCompositionEndRef.current = e.timeStamp;
                     }}
@@ -1096,11 +1119,34 @@ export function BanterTheater({
                   </span>
                   <span className="tabular-nums">{clapBackText.length}/140</span>
                 </div>
+                {clapBackError && (
+                  <p className="px-2 text-[12px] font-medium text-[#D92D20]">
+                    {clapBackError}
+                  </p>
+                )}
               </form>
             )}
           </div>
         </DrawerContent>
       </Drawer>
+
+      <ModerationMemeModal
+        open={memeRejection.open}
+        memeUrl={memeRejection.memeUrl}
+        message={memeRejection.message}
+        tryAgainLabel={t.ammo.tryAgainBtn}
+        onTryAgain={() => {
+          setMemeRejection({ open: false, memeUrl: null, message: "" });
+          setClapBackText("");
+          setClapBackError(null);
+          setTimeout(() => {
+            composerRef.current?.focus();
+          }, 60);
+        }}
+        onClose={() =>
+          setMemeRejection({ open: false, memeUrl: null, message: "" })
+        }
+      />
     </>
   );
 }

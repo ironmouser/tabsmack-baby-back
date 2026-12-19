@@ -22,6 +22,8 @@ import {
   pickRandomClapBackAngle,
   pickRandomTargetFocus,
   ROAST_GENERATION_SAMPLING,
+  USER_AMMO_GUARDRAIL_EN,
+  USER_AMMO_GUARDRAIL_ES,
 } from "./roast-variety";
 import {
   expandLineItems,
@@ -613,6 +615,7 @@ Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER thre
 }
 
 const CLAPBACK_JSON_RULES_EN = `${CLAPBACK_CLICHE_BAN_EN}
+${USER_AMMO_GUARDRAIL_EN}
 STRICT CLAP BACK RULES:
 1. Reference at least ONE specific detail from the diner's excuse, claimed items, or payment status.
 2. Length: STRICTLY under 15 words in "final_roast". Land the laugh and end the round. No em-dashes.
@@ -627,6 +630,7 @@ STRICT CLAP BACK RULES:
 }`;
 
 const CLAPBACK_JSON_RULES_ES = `${CLAPBACK_CLICHE_BAN_ES}
+${USER_AMMO_GUARDRAIL_ES}
 REGLAS ESTRICTAS DE REMATE:
 1. Menciona al menos UN detalle específico de su excusa, de los platillos que pidió o de su estado de pago.
 2. Longitud: ESTRICTAMENTE menos de 15 palabras en "final_roast". Cierra con broche de oro, en español natural (sin guiones largos).
@@ -653,6 +657,7 @@ export async function generateClapBackMicDrop(params: {
   paymentStatus?: string;
   tableRoastSnippet?: string | null;
   recentMicDrops?: string[];
+  userAmmoLines?: string[];
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const voiceBlock = params.personaId
@@ -688,6 +693,7 @@ export async function generateClapBackMicDrop(params: {
       targetFocus,
       recentAngles: avoidList,
       receiptData: receiptContext,
+      userAmmoLines: params.userAmmoLines,
     });
     const completion = await callOpenRouter({
       model: getRoastModel(),

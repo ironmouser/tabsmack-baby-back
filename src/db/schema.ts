@@ -9,6 +9,8 @@ import {
   index,
   pgEnum,
   jsonb,
+  varchar,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 export interface TableSuperlative {
@@ -291,6 +293,34 @@ export const recentRoastAngles = pgTable(
   (table) => [
     index("recent_roast_angles_language_created_at_idx").on(
       table.language,
+      table.createdAt
+    ),
+  ]
+);
+
+export const roastAmmo = pgTable(
+  "roast_ammo",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => receipts.id, { onDelete: "cascade" }),
+    submittedByDinerId: integer("submitted_by_diner_id").references(
+      () => receiptDiners.id,
+      { onDelete: "set null" }
+    ),
+    targetDinerId: integer("target_diner_id").references(
+      () => receiptDiners.id,
+      { onDelete: "cascade" }
+    ),
+    scope: text("scope").notNull().default("table"),
+    text: varchar("text", { length: 80 }).notNull(),
+    isAnonymous: boolean("is_anonymous").default(true).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("roast_ammo_session_created_at_idx").on(
+      table.sessionId,
       table.createdAt
     ),
   ]
