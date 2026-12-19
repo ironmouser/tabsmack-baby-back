@@ -67,7 +67,7 @@ export async function sendMagicLinkEmail({
   const port = Number(process.env.EMAIL_SERVER_PORT || "587");
   const user = process.env.EMAIL_SERVER_USER;
   const pass = process.env.EMAIL_SERVER_PASSWORD;
-  const from = process.env.EMAIL_FROM || "TabSmack <noreply@tabsmack.app>";
+  const from = process.env.EMAIL_FROM || "TabSmack <noreply@help.tabsmack.com>";
 
   if (!host) {
     if (process.env.NODE_ENV === "development") {

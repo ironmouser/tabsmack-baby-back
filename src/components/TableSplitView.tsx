@@ -1087,97 +1087,99 @@ export function TableSplitView({
               </div>
             )}
 
-            {/* Individual Receipt Item Cards */}
+            {/* Receipt Item List Card (Matching Recent Tabs Style) */}
             {(state.receipt.splitMode !== "even" || evenItemsExpanded) && (
-              <div className="flex flex-col gap-2.5">
-                {state.items.map((item) => {
-                  const claimers = item.claimedByDinerIds
-                    .map((id) => state.diners.find((d) => d.id === id))
-                    .filter((d): d is NonNullable<typeof d> => Boolean(d));
+              <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
+                <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                  {state.items.map((item) => {
+                    const claimers = item.claimedByDinerIds
+                      .map((id) => state.diners.find((d) => d.id === id))
+                      .filter((d): d is NonNullable<typeof d> => Boolean(d));
 
-                  return (
-                    <div
-                      key={item.id}
-                      className={`rounded-2xl px-4 py-3.5 border transition-colors duration-200 ${
-                        item.isSharedEvenly
-                          ? "bg-[#FEF2F2]/60 dark:bg-[#1B110F] border-[#F04E23]/25"
-                          : "bg-white dark:bg-[#110c0b] border-[#EBE8E2] dark:border-white/[0.08]"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <button
-                          type="button"
-                          disabled={state.receipt.splitMode === "even"}
-                          onClick={() => handleToggleClaim(item.id)}
-                          className="flex min-h-[24px] flex-1 flex-col items-start text-left active:scale-[0.99] transition-transform duration-150"
-                        >
-                          <span className="text-[15px] font-semibold leading-[1.35] text-[#18181B] dark:text-[#E4DFDB]">
-                            {item.name}
-                          </span>
-                        </button>
-                        <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
-                          <NumberFlow
-                            value={item.priceCents / 100}
-                            format={CURRENCY_FORMAT}
-                          />
-                        </span>
-                      </div>
-
-                      {/* Bottom Action Pills: + Claim & Table Split */}
-                      <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={state.receipt.splitMode === "even"}
-                          onClick={() => handleToggleClaim(item.id)}
-                          className="flex min-h-[30px] flex-wrap items-center gap-1.5 text-left active:scale-[0.98] transition-transform"
-                        >
-                          {claimers.length === 0 && !item.isSharedEvenly ? (
-                            <span className="inline-flex min-h-[30px] items-center rounded-full bg-[#F04E23]/12 border border-[#F04E23]/25 px-3 text-[12px] font-semibold text-[#F04E23]">
-                              + {t.table.tapToClaim}
+                    return (
+                      <div
+                        key={item.id}
+                        className={`py-3.5 transition-colors duration-200 ${
+                          item.isSharedEvenly
+                            ? "bg-[#FEF2F2]/60 dark:bg-[#1B110F] -mx-4 px-4"
+                            : ""
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <button
+                            type="button"
+                            disabled={state.receipt.splitMode === "even"}
+                            onClick={() => handleToggleClaim(item.id)}
+                            className="flex min-h-[24px] flex-1 flex-col items-start text-left active:scale-[0.99] transition-transform duration-150"
+                          >
+                            <span className="text-[15px] font-semibold leading-[1.35] text-[#18181B] dark:text-[#E4DFDB]">
+                              {item.name}
                             </span>
-                          ) : (
-                            <AnimatePresence initial={false}>
-                              {claimers.map((diner) => (
-                                <motion.span
-                                  key={diner.id}
-                                  initial={{ scale: 0.5, opacity: 0 }}
-                                  animate={{ scale: 1, opacity: 1 }}
-                                  exit={{ scale: 0.5, opacity: 0 }}
-                                  transition={{
-                                    type: "spring",
-                                    stiffness: 520,
-                                    damping: 24,
-                                  }}
-                                  title={diner.firstName}
-                                  className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
-                                    diner.id === activeDinerId
-                                      ? "bg-[#111111] text-white dark:bg-[#E4DFDB] dark:text-[#000000]"
-                                      : "bg-black/[0.08] text-[#18181B] dark:bg-white/[0.12] dark:text-[#E4DFDB]"
-                                  }`}
-                                >
-                                  {getInitial(diner.firstName)}
-                                </motion.span>
-                              ))}
-                            </AnimatePresence>
-                          )}
-                        </button>
+                          </button>
+                          <span className="shrink-0 text-[15px] font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+                            <NumberFlow
+                              value={item.priceCents / 100}
+                              format={CURRENCY_FORMAT}
+                            />
+                          </span>
+                        </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleToggleShared(item.id)}
-                          className={`inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold border transition-colors active:scale-[0.98] ${
-                            item.isSharedEvenly
-                              ? "bg-[#F04E23]/15 text-[#F04E23] border-[#F04E23]/30"
-                              : "bg-black/[0.04] dark:bg-white/[0.06] text-[#71717A] dark:text-[#E4DFDB]/80 border-[#EBE8E2] dark:border-white/[0.1]"
-                          }`}
-                        >
-                          <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
-                          <span>{t.table.tableSplitPill}</span>
-                        </button>
+                        {/* Bottom Action Pills: + Claim & Table Split */}
+                        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={state.receipt.splitMode === "even"}
+                            onClick={() => handleToggleClaim(item.id)}
+                            className="flex min-h-[30px] flex-wrap items-center gap-1.5 text-left active:scale-[0.98] transition-transform"
+                          >
+                            {claimers.length === 0 && !item.isSharedEvenly ? (
+                              <span className="inline-flex min-h-[30px] items-center rounded-full bg-[#F04E23]/12 border border-[#F04E23]/25 px-3 text-[12px] font-semibold text-[#F04E23]">
+                                + {t.table.tapToClaim}
+                              </span>
+                            ) : (
+                              <AnimatePresence initial={false}>
+                                {claimers.map((diner) => (
+                                  <motion.span
+                                    key={diner.id}
+                                    initial={{ scale: 0.5, opacity: 0 }}
+                                    animate={{ scale: 1, opacity: 1 }}
+                                    exit={{ scale: 0.5, opacity: 0 }}
+                                    transition={{
+                                      type: "spring",
+                                      stiffness: 520,
+                                      damping: 24,
+                                    }}
+                                    title={diner.firstName}
+                                    className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${
+                                      diner.id === activeDinerId
+                                        ? "bg-[#111111] text-white dark:bg-[#E4DFDB] dark:text-[#000000]"
+                                        : "bg-black/[0.08] text-[#18181B] dark:bg-white/[0.12] dark:text-[#E4DFDB]"
+                                    }`}
+                                  >
+                                    {getInitial(diner.firstName)}
+                                  </motion.span>
+                                ))}
+                              </AnimatePresence>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleShared(item.id)}
+                            className={`inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold border transition-colors active:scale-[0.98] ${
+                              item.isSharedEvenly
+                                ? "bg-[#F04E23]/15 text-[#F04E23] border-[#F04E23]/30"
+                                : "bg-black/[0.04] dark:bg-white/[0.06] text-[#71717A] dark:text-[#E4DFDB]/80 border-[#EBE8E2] dark:border-white/[0.1]"
+                            }`}
+                          >
+                            <ArrowLeftRight className="h-3 w-3" aria-hidden="true" />
+                            <span>{t.table.tableSplitPill}</span>
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
             )}
 
