@@ -78,9 +78,9 @@ export function LandingView({ isDev }: LandingViewProps) {
         />
 
         <div className="relative z-10 mx-auto -mt-24 max-w-md px-5 pb-3">
-          <h1 className="text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em] text-[#18181B] dark:text-white">
+          <h1 className="text-[32px] font-extrabold leading-[1.08] tracking-[-0.03em] text-black [text-shadow:#ffffff_0px_0px_7px,#ffffff_0px_0px_20px] dark:text-white dark:[text-shadow:none]">
             <span className="block">{t.landing.heroHeadlinePrefix}</span>
-            <span className="block text-[#F04E23]">
+            <span className="block">
               {t.landing.heroHeadlineAccent}
             </span>
           </h1>
@@ -116,7 +116,7 @@ export function LandingView({ isDev }: LandingViewProps) {
               return (
                 <div
                   key={step.title}
-                  className="elev-1 flex items-center gap-3 rounded-2xl px-3.5 py-3"
+                  className="elev-1 flex items-center gap-3 rounded-2xl px-1.5 py-1"
                 >
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F04E23]/12 text-[#F04E23]">
                     <Icon className="h-4 w-4" aria-hidden="true" />
