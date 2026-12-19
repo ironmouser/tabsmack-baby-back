@@ -5,6 +5,7 @@ import Image from "next/image";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowUp,
+  AudioLines,
   Camera,
   ChevronDown,
   CornerDownRight,
@@ -625,22 +626,26 @@ export function BanterTheater({
         id="table-chat-section"
         className="flex flex-col gap-3 pt-[12px]"
       >
-        {/* Collapsible Table Banter Card (Collapsed by Default, 10px side inset) */}
-        <div className="px-[10px]">
+        {/* Collapsible Table Banter Card (Collapsed by Default) */}
+        <div className="px-4">
           <button
             type="button"
             aria-expanded={isExpanded}
             aria-controls={banterBodyId}
             onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#FFF4F0] to-[#FDE6DE] dark:bg-none dark:bg-[#812e17] px-4 py-3.5 text-left border border-[#F04E23]/25 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#FFF4F0] to-[#FDE6DE] dark:bg-none dark:bg-[#110c0b] px-4 py-3.5 text-left border border-[#F04E23]/25 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span
                 aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white shadow-sm"
               >
                 <Play className="ml-0.5 h-4 w-4 fill-current" />
               </span>
+              <AudioLines
+                className="h-4 w-4 shrink-0 text-[#F04E23] dark:text-[#E4DFDB]/80"
+                aria-hidden="true"
+              />
               <span className="min-w-0">
                 <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-[#18181B] dark:text-[#E4DFDB]">
                   {t.banter.tableBanterTitle}

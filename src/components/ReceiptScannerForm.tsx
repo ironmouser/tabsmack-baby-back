@@ -11,7 +11,6 @@ import {
   Loader2,
   Pencil,
   Plus,
-  Receipt,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -579,6 +578,7 @@ export function ReceiptScannerForm({
   return (
     <>
       {/* Editorial Wordmark & Wizard Step Indicator on Warm Cream Canvas */}
+      {step !== "capture" && (
       <div className="pt-1 text-center">
         <div className="flex justify-center">
           <Image
@@ -599,15 +599,13 @@ export function ReceiptScannerForm({
           />
         </div>
         <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
-          {step === "capture"
-            ? t.scanner.stepCapture
-            : step === "review"
-              ? t.scanner.stepReview
-              : step === "setup"
-                ? t.scanner.stepSetup
-                : step === "roast"
-                  ? t.scanner.stepRoastSettings
-                  : t.scanner.stepTipSplit}
+          {step === "review"
+            ? t.scanner.stepReview
+            : step === "setup"
+              ? t.scanner.stepSetup
+              : step === "roast"
+                ? t.scanner.stepRoastSettings
+                : t.scanner.stepTipSplit}
         </p>
 
         {/* Step Micro Indicator */}
@@ -653,6 +651,7 @@ export function ReceiptScannerForm({
           ))}
         </div>
       </div>
+      )}
 
       <AnimatePresence mode="wait">
         {step === "capture" && (
@@ -662,92 +661,105 @@ export function ReceiptScannerForm({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            className="flex flex-col gap-2.5"
+            className="flex flex-col gap-3"
           >
             <h2 className="section-title px-0.5">{t.scanner.startNewSplitTitle}</h2>
-            <section className="elev-3 rounded-2xl p-6 text-center">
-              <div className="surface-recessed mx-auto flex h-14 w-14 items-center justify-center rounded-2xl text-[#F04E23]">
-                <Receipt className="h-7 w-7" aria-hidden="true" />
-              </div>
+            <section className="relative overflow-hidden rounded-[24px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-5 py-7 text-center shadow-[0_2px_12px_rgba(24,24,27,0.04)] dark:shadow-none">
+              {/* Ambient Coral Radial Glow (Light & Dark Mode) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_50%_24%,rgba(240,78,35,0.16)_0%,rgba(240,78,35,0.05)_48%,transparent_76%)] dark:bg-[radial-gradient(ellipse_75%_55%_at_50%_24%,rgba(240,78,35,0.26)_0%,rgba(240,78,35,0.08)_46%,transparent_75%)]"
+              />
 
-              {captureFailure ? (
-                <>
-                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#18181B] dark:text-[#E4DFDB]">
-                    {t.scanner.unableToCaptureTitle}
-                  </h3>
-                  <p
-                    role="alert"
-                    className="mt-2 rounded-xl bg-[#F04E23]/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-[#F04E23]/25"
-                  >
-                    {error || t.scanner.unableToCaptureMessage}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCaptureFailure(false);
-                      setError(null);
-                      if (fileInputRef.current) {
-                        fileInputRef.current.value = "";
-                      }
-                    }}
-                    className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F04E23] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98]"
-                  >
-                    <Camera className="h-4 w-4" aria-hidden="true" />
-                    <span>{t.scanner.tryAgainBtn}</span>
-                  </button>
-                </>
-              ) : (
-                <>
-                  <h3 className="mt-4 text-lg font-extrabold tracking-tight text-[#18181B] dark:text-[#E4DFDB]">
-                    {t.scanner.snapHeading}
-                  </h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
-                    {t.scanner.snapSub}
-                  </p>
+              <div className="relative z-10 flex flex-col items-center">
+                <Image
+                  src="/images/receipt-image.png"
+                  alt="Receipt"
+                  width={180}
+                  height={220}
+                  priority
+                  className="mx-auto h-28 w-auto object-contain drop-shadow-[0_10px_24px_rgba(0,0,0,0.22)] dark:drop-shadow-[0_12px_28px_rgba(0,0,0,0.55)]"
+                />
 
-                  {error && (
+                {captureFailure ? (
+                  <>
+                    <h3 className="mt-5 text-[21px] font-extrabold tracking-[-0.02em] text-[#18181B] dark:text-[#E4DFDB]">
+                      {t.scanner.unableToCaptureTitle}
+                    </h3>
                     <p
                       role="alert"
-                      className="mt-4 rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[#F04E23]/25"
+                      className="mt-2 rounded-xl bg-[#F04E23]/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-[#F04E23]/25"
                     >
-                      {error}
+                      {error || t.scanner.unableToCaptureMessage}
                     </p>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCaptureFailure(false);
+                        setError(null);
+                        if (fileInputRef.current) {
+                          fileInputRef.current.value = "";
+                        }
+                      }}
+                      className="mt-5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#F04E23] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_24px_-4px_rgba(240,78,35,0.45)] transition-transform duration-150 active:scale-[0.98]"
+                    >
+                      <Camera className="h-4 w-4" aria-hidden="true" />
+                      <span>{t.scanner.tryAgainBtn}</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="mt-5 text-[22px] font-extrabold tracking-[-0.02em] text-[#18181B] dark:text-white">
+                      {t.scanner.snapHeading}
+                    </h3>
+                    <p className="mx-auto mt-1.5 max-w-[260px] text-[13.5px] leading-relaxed text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+                      {t.scanner.snapSub}
+                    </p>
 
-                  <label
-                    htmlFor="receipt-upload"
-                    className={`mt-5 flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#F04E23] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_6px_20px_rgba(255,77,46,0.28)] transition-transform duration-150 active:scale-[0.98] ${
-                      isScanning ? "pointer-events-none opacity-80" : ""
-                    }`}
-                  >
-                    {isScanning ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        <span>{t.scanner.scanningBtn}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Camera className="h-4 w-4" aria-hidden="true" />
-                        <span>{t.scanner.snapBtn}</span>
-                      </>
+                    {error && (
+                      <p
+                        role="alert"
+                        className="mt-4 rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[#F04E23]/25"
+                      >
+                        {error}
+                      </p>
                     )}
-                    <input
-                      ref={fileInputRef}
-                      id="receipt-upload"
-                      type="file"
-                      accept="image/*"
-                      capture="environment"
-                      disabled={isScanning}
-                      onChange={handleFileChange}
-                      className="sr-only"
-                    />
-                  </label>
 
-                  <p className="mt-3 text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
-                    {t.scanner.noLoginHint}
-                  </p>
-                </>
-              )}
+                    <label
+                      htmlFor="receipt-upload"
+                      className={`mt-5 flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#F04E23] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_24px_-4px_rgba(240,78,35,0.45)] transition-transform duration-150 active:scale-[0.98] ${
+                        isScanning ? "pointer-events-none opacity-80" : ""
+                      }`}
+                    >
+                      {isScanning ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                          <span>{t.scanner.scanningBtn}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Camera className="h-4 w-4" aria-hidden="true" />
+                          <span>{t.scanner.snapBtn}</span>
+                        </>
+                      )}
+                      <input
+                        ref={fileInputRef}
+                        id="receipt-upload"
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        disabled={isScanning}
+                        onChange={handleFileChange}
+                        className="sr-only"
+                      />
+                    </label>
+
+                    <p className="mt-3.5 text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+                      {t.scanner.noLoginHint}
+                    </p>
+                  </>
+                )}
+              </div>
             </section>
           </motion.div>
         )}

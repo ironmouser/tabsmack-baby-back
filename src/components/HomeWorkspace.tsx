@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, animate, motion, useMotionValue, type PanInfo } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { ChevronRight, Trash2 } from "lucide-react";
+import { CheckSquare, ChevronRight, Receipt, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AppHeader } from "@/components/AppHeader";
 import { useLocale } from "@/components/LocaleProvider";
@@ -81,45 +81,45 @@ export function HomeWorkspace({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <AppHeader
         title="TabSmack"
         userName={user.name}
         onMenuClick={() => setSettingsOpen(true)}
       />
 
-      <div className="mx-auto flex w-full max-w-md flex-col gap-3">
-      <div className="bg-white dark:bg-[#110c0b] px-4 py-4">
-        <ReceiptScannerForm
-          currentUser={{ id: user.id, name: user.name }}
-          initialGroups={initialGroups}
-          initialHandles={handles}
-          onHandlesUpdated={setHandles}
-          onStepChange={setScannerStep}
-        />
-      </div>
+      <div className="mx-auto flex w-full max-w-md flex-col gap-5 px-4 pt-1">
+      <ReceiptScannerForm
+        currentUser={{ id: user.id, name: user.name }}
+        initialGroups={initialGroups}
+        initialHandles={handles}
+        onHandlesUpdated={setHandles}
+        onStepChange={setScannerStep}
+      />
 
       {scannerStep === "capture" && receipts.length > 0 && (
-        <section className="flex flex-col bg-white dark:bg-[#110c0b] px-4 py-4">
-          <div className="flex items-baseline justify-between gap-2 pb-2">
+        <section className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2 px-0.5">
             <h2 className="section-title">{t.home.recentTabsTitle}</h2>
-            <span className="text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+            <span className="rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-2.5 py-0.5 text-[11.5px] font-semibold text-[#71717A] dark:text-[#E4DFDB]/70">
               {t.home.recentCount(receipts.length)}
             </span>
           </div>
-          <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-            <AnimatePresence initial={false}>
-              {receipts.map((tab) => (
-                <SwipeableTabRow
-                  key={tab.id}
-                  tab={tab}
-                  isSwiped={swipedSlug === tab.slug}
-                  isDeleting={deletingSlug === tab.slug}
-                  onSwipeChange={setSwipedSlug}
-                  onDelete={handleDeleteReceipt}
-                />
-              ))}
-            </AnimatePresence>
+          <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
+            <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              <AnimatePresence initial={false}>
+                {receipts.map((tab) => (
+                  <SwipeableTabRow
+                    key={tab.id}
+                    tab={tab}
+                    isSwiped={swipedSlug === tab.slug}
+                    isDeleting={deletingSlug === tab.slug}
+                    onSwipeChange={setSwipedSlug}
+                    onDelete={handleDeleteReceipt}
+                  />
+                ))}
+              </AnimatePresence>
+            </div>
           </div>
         </section>
       )}
@@ -308,12 +308,18 @@ function SwipeableTabRow({
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className={`h-2 w-2 shrink-0 rounded-full ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
                 allSettled
-                  ? "bg-[#16A34A]"
-                  : "bg-black/15 dark:bg-white/20"
+                  ? "bg-[#16A34A]/12 border-[#16A34A]/25 text-[#16A34A]"
+                  : "bg-black/[0.04] dark:bg-white/[0.05] border-black/[0.08] dark:border-white/[0.08] text-[#71717A] dark:text-[#E4DFDB]/65"
               }`}
-            />
+            >
+              {allSettled ? (
+                <CheckSquare className="h-4 w-4" />
+              ) : (
+                <Receipt className="h-4 w-4" />
+              )}
+            </span>
             <div className="min-w-0">
               <p className="truncate text-[14.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
                 {tab.restaurantName}
