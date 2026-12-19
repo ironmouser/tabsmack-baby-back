@@ -993,7 +993,7 @@ export function TableSplitView({
               <h2 className="section-title">
                 {state.receipt.splitMode === "even"
                   ? t.table.billBreakdownTitle
-                  : t.table.claimItemsTitle}
+                  : t.table.whosHereTitle}
               </h2>
               <span className="truncate text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
                 {t.table.receiptSuffix(state.receipt.restaurantName)}
@@ -1106,6 +1106,13 @@ export function TableSplitView({
                 </button>
               )}
             </div>
+
+            {/* Claim your items Section Header */}
+            {state.receipt.splitMode !== "even" && (
+              <div className="flex items-baseline justify-between gap-2 px-0.5 pt-1">
+                <h2 className="section-title">{t.table.claimItemsTitle}</h2>
+              </div>
+            )}
 
             {/* Unclaimed Alert Banner */}
             {state.receipt.splitMode === "itemized" &&

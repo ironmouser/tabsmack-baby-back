@@ -229,6 +229,7 @@ export const UI_COPY = {
       tableChatSub: "Roasts & clap backs",
       billBreakdownTitle: "Bill breakdown",
       claimItemsTitle: "Claim your items",
+      whosHereTitle: "Who's here?",
       dinersAtTableLabel: "Diners at the Table",
       claimingAsLabel: (name: string | null) =>
         `Claiming as: ${name ?? "Select your name"}`,
@@ -897,6 +898,7 @@ export const UI_COPY = {
       tableChatSub: "Roasts y respuestas",
       billBreakdownTitle: "Desglose de cuenta",
       claimItemsTitle: "Elige tus platillos",
+      whosHereTitle: "¿Quién está aquí?",
       dinersAtTableLabel: "Personas en la Mesa",
       claimingAsLabel: (name: string | null) =>
         `Eligiendo como: ${name ?? "Elige tu nombre"}`,
