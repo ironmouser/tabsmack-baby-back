@@ -45,10 +45,115 @@ export const CLICHE_BAN_LIST_EN =
 export const CLICHE_BAN_LIST_ES =
   "LISTA DE CLICHÉS PROHIBIDOS: NUNCA uses ni parafrasees estos conceptos o palabras gastadas: robo, atraco, hipoteca, riñón, bancarrota, departamento, condo (ni sus equivalentes en inglés: heist, robbery, condo, mortgage, rent, kidney, bankrupt, firstborn, extortion, daylight robbery).";
 
-export function pickRandomTargetFocus(locale: AppLocale = "en"): string {
-  const list = locale === "es" ? TARGET_FOCUSES_ES : TARGET_FOCUSES;
-  const index = Math.floor(Math.random() * list.length);
-  return list[index] ?? list[0];
+export interface ReceiptFocusSignals {
+  hasAlcohol?: boolean;
+  maxItemQty?: number;
+  itemCount?: number;
+  hasSurcharges?: boolean;
+  hasMultipleDiners?: boolean;
+}
+
+/**
+ * Picks a random target focus filtered to angles supported by the receipt's actual contents.
+ * Falls back to the full list if fewer than 2 candidates remain.
+ */
+export function pickRandomTargetFocus(
+  locale: AppLocale = "en",
+  signals?: ReceiptFocusSignals
+): string {
+  const fullList = locale === "es" ? TARGET_FOCUSES_ES : TARGET_FOCUSES;
+  if (!signals) {
+    return fullList[Math.floor(Math.random() * fullList.length)] ?? fullList[0];
+  }
+
+  // Indices match both TARGET_FOCUSES and TARGET_FOCUSES_ES:
+  // 0: drink-to-food ratio
+  // 1: absurdly priced or weirdest side/modifier
+  // 2: cheapest vs most expensive diner/item
+  // 3: timestamp/time of day + items
+  // 4: sheer quantity of one item/round
+  // 5: healthy vs indulgent contrast
+  // 6: tax, tip, or fees vs specific item
+  // 7: server/kitchen conspiracy
+  const eligible = fullList.filter((_, idx) => {
+    if (idx === 0 && signals.hasAlcohol === false) return false;
+    if (idx === 1 && (signals.itemCount ?? 0) < 3) return false;
+    if (idx === 2 && signals.hasMultipleDiners === false && (signals.itemCount ?? 0) < 2) {
+      return false;
+    }
+    if (idx === 4 && (signals.maxItemQty ?? 1) < 2) return false;
+    if (idx === 5 && (signals.itemCount ?? 0) < 2) return false;
+    return true;
+  });
+
+  const pool = eligible.length >= 2 ? eligible : fullList;
+  return pool[Math.floor(Math.random() * pool.length)] ?? pool[0];
+}
+
+export interface ComputedReceiptFacts {
+  mostExpensiveItem: string | null;
+  cheapestItem: string | null;
+  highestQuantityItem: string | null;
+  biggestSpender: string | null;
+  lowestSpender: string | null;
+  totalFeesAndTaxDollars: number;
+}
+
+export function computeReceiptFacts(params: {
+  items: Array<{ name: string; quantity: number; unitPriceDollars: number }>;
+  diners?: Array<{ name: string; claimedSubtotalDollars: number }>;
+  taxDollars?: number;
+  surchargeDollars?: number;
+}): ComputedReceiptFacts {
+  const sortedByPrice = [...params.items].sort(
+    (a, b) => b.unitPriceDollars - a.unitPriceDollars
+  );
+  const top = sortedByPrice[0];
+  const bottom = sortedByPrice[sortedByPrice.length - 1];
+
+  const sortedByQty = [...params.items].sort((a, b) => b.quantity - a.quantity);
+  const topQty = sortedByQty[0];
+
+  const dinersWithSpend = (params.diners ?? []).filter(
+    (d) => d.claimedSubtotalDollars > 0
+  );
+  const sortedDiners = [...dinersWithSpend].sort(
+    (a, b) => b.claimedSubtotalDollars - a.claimedSubtotalDollars
+  );
+  const biggest = sortedDiners[0];
+  const lowest =
+    sortedDiners.length > 1 ? sortedDiners[sortedDiners.length - 1] : undefined;
+
+  return {
+    mostExpensiveItem: top
+      ? `${top.name} ($${top.unitPriceDollars.toFixed(2)})`
+      : null,
+    cheapestItem:
+      bottom && bottom !== top
+        ? `${bottom.name} ($${bottom.unitPriceDollars.toFixed(2)})`
+        : null,
+    highestQuantityItem:
+      topQty && topQty.quantity > 1
+        ? `${topQty.quantity}x ${topQty.name} ($${topQty.unitPriceDollars.toFixed(2)} each)`
+        : null,
+    biggestSpender: biggest
+      ? `${biggest.name} ($${biggest.claimedSubtotalDollars.toFixed(2)})`
+      : null,
+    lowestSpender:
+      lowest && lowest !== biggest
+        ? `${lowest.name} ($${lowest.claimedSubtotalDollars.toFixed(2)})`
+        : null,
+    totalFeesAndTaxDollars: Number(
+      ((params.taxDollars ?? 0) + (params.surchargeDollars ?? 0)).toFixed(2)
+    ),
+  };
+}
+
+const BANNED_CLICHE_REGEX =
+  /\b(heist|robbery|daylight\s+robbery|condo|condos|mortgage|mortgages|rent|kidney|kidneys|bankrupt|bankruptcy|firstborn|first-born|extortion|robo|robos|atraco|atracos|hipoteca|hipotecas|ri[ñn][oó]n|ri[ñn]ones|bancarrota|departamento|departamentos)\b/i;
+
+export function containsBannedCliche(text: string): boolean {
+  return BANNED_CLICHE_REGEX.test(text);
 }
 
 export function sanitizeNoEmDashes(text: string): string {

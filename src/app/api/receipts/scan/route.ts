@@ -117,6 +117,11 @@ export async function POST(req: NextRequest) {
         splitMode,
         smackLevel,
         locale,
+        printedTime: scanned.printedTime,
+        serverName: scanned.serverName,
+        hasAlcohol: scanned.hasAlcohol,
+        taxCents: scanned.taxCents,
+        surchargeCents: scanned.surchargeCents,
       });
     } catch {
       tableRoast =
@@ -178,6 +183,8 @@ export async function POST(req: NextRequest) {
           cuisine: scanned.cuisine,
           hasAlcohol: scanned.hasAlcohol,
           ticketSize: scanned.ticketSize,
+          printedTime: scanned.printedTime,
+          serverName: scanned.serverName,
         })
         .returning();
 

@@ -90,7 +90,7 @@ export function PaymentHandlesDrawer({
           className="min-h-0 flex-1 flex flex-col gap-3 overflow-y-auto overscroll-contain px-4 pb-6"
         >
           {showMissingHandlesCallout && (
-            <div className="rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-[#18181B] dark:text-white ring-1 ring-[#F04E23]/25">
+            <div className="rounded-xl bg-[#bc8b6b20] px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-[#18181B] dark:text-white ring-1 ring-[oklab(0.53_0.07_0.04/0.29)]">
               {t.handles.missingHandlesCallout}
             </div>
           )}

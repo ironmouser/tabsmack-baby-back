@@ -688,7 +688,7 @@ export function ReceiptScannerForm({
                     </h3>
                     <p
                       role="alert"
-                      className="mt-2 rounded-xl bg-[#F04E23]/10 px-3.5 py-3 text-[13px] leading-relaxed font-medium text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-[#F04E23]/25"
+                      className="mt-2 rounded-xl bg-[#bc8b6b20] px-3.5 py-3 text-[13px] leading-relaxed font-medium text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-[oklab(0.53_0.07_0.04/0.29)]"
                     >
                       {error || t.scanner.unableToCaptureMessage}
                     </p>
@@ -719,7 +719,7 @@ export function ReceiptScannerForm({
                     {error && (
                       <p
                         role="alert"
-                        className="mt-4 rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[#F04E23]/25"
+                        className="mt-4 rounded-xl bg-[#bc8b6b20] px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[oklab(0.53_0.07_0.04/0.29)]"
                       >
                         {error}
                       </p>
@@ -788,7 +788,7 @@ export function ReceiptScannerForm({
           >
             {/* Auto-Gratuity Alert */}
             {scanned.receipt.hasAutoGratuity && (
-              <div className="flex items-start gap-2.5 rounded-2xl bg-[#F04E23]/10 p-3.5 text-[13px] font-semibold text-[#F04E23] ring-1 ring-[#F04E23]/25">
+              <div className="flex items-start gap-2.5 rounded-2xl bg-[#bc8b6b20] p-3.5 text-[13px] font-semibold text-[#F04E23] ring-1 ring-[oklab(0.53_0.07_0.04/0.29)]">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t.scanner.autoGratToast}</span>
               </div>
@@ -1527,7 +1527,7 @@ export function ReceiptScannerForm({
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[#F04E23]/25"
+                className="rounded-xl bg-[#bc8b6b20] px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[oklab(0.53_0.07_0.04/0.29)]"
               >
                 {error}
               </p>
@@ -1570,7 +1570,7 @@ export function ReceiptScannerForm({
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[#F04E23]/25"
+                className="rounded-xl bg-[#bc8b6b20] px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[oklab(0.53_0.07_0.04/0.29)]"
               >
                 {error}
               </p>
@@ -1644,7 +1644,7 @@ export function ReceiptScannerForm({
             {error && (
               <p
                 role="alert"
-                className="rounded-xl bg-[#F04E23]/10 px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[#F04E23]/25"
+                className="rounded-xl bg-[#bc8b6b20] px-3.5 py-2.5 text-[13px] font-medium text-[#F04E23] ring-1 ring-[oklab(0.53_0.07_0.04/0.29)]"
               >
                 {error}
               </p>

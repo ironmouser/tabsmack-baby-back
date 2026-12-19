@@ -166,6 +166,8 @@ export const receipts = pgTable("receipts", {
   cuisine: text("cuisine"),
   hasAlcohol: boolean("has_alcohol").default(false).notNull(),
   ticketSize: text("ticket_size"),
+  printedTime: text("printed_time"),
+  serverName: text("server_name"),
   // Two-tier Table Roast Upgrade ($1.99 Text / $3.99 Audio)
   tier: tableTierEnum("tier").default("free").notNull(),
   selectedPersona: text("selected_persona").default("east_coast").notNull(),

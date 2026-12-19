@@ -396,12 +396,12 @@ export function BanterTheater({
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
-              className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-left text-[14px] leading-[1.4] text-white dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90"
+              className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[oklab(0.53_0.07_0.04/0.29)] px-3.5 py-2 text-left text-[14px] leading-[1.4] text-white dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90"
             >
               {event.content}
             </button>
           ) : (
-            <div className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[#F04E23]/25 px-3.5 py-2 text-[14px] leading-[1.4] text-white dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
+            <div className="max-w-[85%] rounded-2xl bg-[#18181B] dark:bg-[oklab(0.53_0.07_0.04/0.29)] px-3.5 py-2 text-[14px] leading-[1.4] text-white dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
               {event.content}
             </div>
           )}
@@ -479,6 +479,9 @@ export function BanterTheater({
         ? t.banter.youPronoun
         : replyToAuthor ?? "";
 
+    const displayAuthorName =
+      event.authorName === "TabSmack AI" ? "TabSmack" : event.authorName;
+
     return (
       <motion.div
         key={event.id}
@@ -524,14 +527,14 @@ export function BanterTheater({
               className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-left text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
             >
               <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
-                {event.authorName}
+                {displayAuthorName}
               </span>
               <span className="mt-0.5 block">{event.content}</span>
             </button>
           ) : (
             <div className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
               <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
-                {event.authorName}
+                {displayAuthorName}
               </span>
               <span className="mt-0.5 block">{event.content}</span>
             </div>
@@ -607,7 +610,7 @@ export function BanterTheater({
   const personaName =
     tier !== "free"
       ? getPersonaMetaById(selectedPersona, roastLocale).name
-      : "TabSmack AI";
+      : "TabSmack";
 
   const primaryReactions = primaryRoastEvent
     ? getReactionsForEvent(primaryRoastEvent)
@@ -633,7 +636,7 @@ export function BanterTheater({
             aria-expanded={isExpanded}
             aria-controls={banterBodyId}
             onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#eed5cd] to-[#eed5cd]/85 dark:bg-none dark:bg-[#110c0b] px-4 py-3.5 text-left border border-[#F04E23]/25 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#eed5cd] to-[#eed5cd]/85 dark:bg-none dark:bg-[#110c0b] px-4 py-3.5 text-left border border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span

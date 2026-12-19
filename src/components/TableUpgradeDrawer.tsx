@@ -195,7 +195,7 @@ function StripeCheckoutForm({
       <PaymentElement />
 
       {errorMsg && (
-        <p className="rounded-xl bg-[#F04E23]/10 px-3 py-2 text-[12px] font-medium text-[#F04E23]">
+        <p className="rounded-xl bg-[#bc8b6b20] px-3 py-2 text-[12px] font-medium text-[#F04E23]">
           {errorMsg}
         </p>
       )}

@@ -78,6 +78,13 @@
       "when": 1797659115306,
       "tag": "0010_freezing_pretty_boy",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797659823121,
+      "tag": "0011_striped_black_crow",
+      "breakpoints": true
     }
   ]
 }

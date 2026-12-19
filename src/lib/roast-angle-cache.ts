@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, gte, lt, notInArray, or } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { recentRoastAngles } from "@/db/schema";
 import type { AppLocale } from "./i18n";
@@ -44,8 +44,8 @@ export async function getRecentRoastAngles(
 
 /**
  * Inserts the chosen roast angle (angles[2]) into PostgreSQL and prunes rows
- * older than 24 hours or beyond the newest 20 entries for that language.
- * Fails open so roast generation never breaks.
+ * older than 24 hours or beyond the newest 20 entries for that language in a
+ * single SQL statement. Fails open so roast generation never breaks.
  */
 export async function recordRecentRoastAngle(
   locale: AppLocale,
@@ -55,38 +55,38 @@ export async function recordRecentRoastAngle(
   if (!cleaned) return;
 
   try {
-    await db.insert(recentRoastAngles).values({
-      language: locale,
-      angle: cleaned,
-    });
-
-    // Keep only the newest 20 entries from the last 24 hours for this language.
     const cutoff = new Date(Date.now() - TTL_MS);
-    const keepRows = await db
-      .select({ id: recentRoastAngles.id })
-      .from(recentRoastAngles)
-      .where(eq(recentRoastAngles.language, locale))
-      .orderBy(desc(recentRoastAngles.createdAt), desc(recentRoastAngles.id))
-      .limit(MAX_STORED_ANGLES);
-
-    const keepIds = keepRows.map((r) => r.id);
-    if (keepIds.length > 0) {
-      await db
-        .delete(recentRoastAngles)
-        .where(
-          and(
-            eq(recentRoastAngles.language, locale),
-            or(
-              lt(recentRoastAngles.createdAt, cutoff),
-              notInArray(recentRoastAngles.id, keepIds)
-            )
-          )
-        );
-    }
+    await db.execute(sql`
+      WITH inserted AS (
+        INSERT INTO recent_roast_angles (language, angle)
+        VALUES (${locale}, ${cleaned})
+        RETURNING id
+      ),
+      keep_ids AS (
+        SELECT id FROM recent_roast_angles
+        WHERE language = ${locale} AND created_at >= ${cutoff}
+        ORDER BY created_at DESC, id DESC
+        LIMIT ${MAX_STORED_ANGLES}
+      )
+      DELETE FROM recent_roast_angles
+      WHERE language = ${locale}
+        AND id NOT IN (SELECT id FROM keep_ids)
+    `);
   } catch (error) {
     console.warn(
       "[roast-angle-cache] Failed to record roast angle in PostgreSQL; continuing:",
       error
     );
   }
+}
+
+/**
+ * Fire-and-forget wrapper so recording/pruning never adds latency to the
+ * critical path before ElevenLabs TTS or HTTP response.
+ */
+export function recordRecentRoastAngleInBackground(
+  locale: AppLocale,
+  angle: string | null | undefined
+): void {
+  void recordRecentRoastAngle(locale, angle);
 }

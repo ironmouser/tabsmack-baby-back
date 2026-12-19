@@ -21,10 +21,12 @@ import {
 } from "@/lib/receipt-ocr";
 import {
   getRecentRoastAngles,
-  recordRecentRoastAngle,
+  recordRecentRoastAngleInBackground,
 } from "@/lib/roast-angle-cache";
 import {
   buildRoastUserPrompt,
+  computeReceiptFacts,
+  containsBannedCliche,
   parseRoastJsonResponse,
   pickRandomTargetFocus,
   ROAST_GENERATION_SAMPLING,
@@ -166,9 +168,16 @@ export async function POST(req: NextRequest) {
         totalPriceDollars: Number((g.totalPriceCents / 100).toFixed(2)),
       }));
 
-      const receiptTimestamp = receipt.createdAt.toISOString();
+      const maxItemQty = lineItemsSummary.reduce(
+        (max, item) => Math.max(max, item.quantity),
+        1
+      );
+
+      const receiptTimestamp = receipt.printedTime ?? receipt.createdAt.toISOString();
       const billSummary = {
         restaurantName: receipt.restaurantName,
+        printedTime: receipt.printedTime ?? null,
+        serverName: receipt.serverName ?? null,
         timestamp: receiptTimestamp,
         subtotalDollars: Number((receipt.subtotalCents / 100).toFixed(2)),
         taxDollars: Number((receipt.taxCents / 100).toFixed(2)),
@@ -177,6 +186,12 @@ export async function POST(req: NextRequest) {
         tipPercentage: receipt.tipPercent,
         hasAutoGratuity: receipt.hasAutoGratuity,
         splitMode: receipt.splitMode,
+        computedFacts: computeReceiptFacts({
+          items: lineItemsSummary,
+          diners: dinerSummaries,
+          taxDollars: receipt.taxCents / 100,
+          surchargeDollars: receipt.surchargeCents / 100,
+        }),
         lineItems: lineItemsSummary,
         unclaimedItems,
         diners: dinerSummaries,
@@ -189,32 +204,54 @@ export async function POST(req: NextRequest) {
       // Keep system prompt 100% static per (persona, locale, mode) for prefix caching.
       const systemPrompt = `${persona.systemPrompt}\n\n${getGlobalAntiTameRule(roastLocale)}\n\n${modeBlock}`;
 
-      const targetFocus = pickRandomTargetFocus(roastLocale);
+      const targetFocus = pickRandomTargetFocus(roastLocale, {
+        hasAlcohol: receipt.hasAlcohol,
+        maxItemQty,
+        itemCount: lineItemsSummary.length,
+        hasSurcharges: receipt.surchargeCents > 0,
+        hasMultipleDiners: diners.length > 1,
+      });
       const recentAngles = await getRecentRoastAngles(roastLocale);
-      const userPrompt = buildRoastUserPrompt({
-        locale: roastLocale,
-        targetFocus,
-        recentAngles,
-        receiptData: billSummary,
-      });
 
-      const completion = await callOpenRouter({
-        model: getRoastModel(),
-        response_format: { type: "json_object" },
-        ...ROAST_GENERATION_SAMPLING,
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
-      });
+      const requestRoast = async (
+        avoidAngles: string[],
+        temperatureOverride?: number
+      ) => {
+        const userPrompt = buildRoastUserPrompt({
+          locale: roastLocale,
+          targetFocus,
+          recentAngles: avoidAngles,
+          receiptData: billSummary,
+        });
+        const completion = await callOpenRouter({
+          model: getRoastModel(),
+          response_format: { type: "json_object" },
+          ...ROAST_GENERATION_SAMPLING,
+          ...(temperatureOverride ? { temperature: temperatureOverride } : {}),
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        });
+        const rawText = completion.choices[0]?.message?.content ?? "";
+        return rawText ? parseRoastJsonResponse(rawText) : null;
+      };
 
-      const rawText = completion.choices[0]?.message?.content ?? "";
-      const parsedRoast = rawText ? parseRoastJsonResponse(rawText) : null;
+      let parsedRoast = await requestRoast(recentAngles);
+      if (parsedRoast && containsBannedCliche(parsedRoast.finalRoast)) {
+        const retryAvoid = parsedRoast.chosenAngle
+          ? [parsedRoast.chosenAngle, ...recentAngles].slice(0, 12)
+          : recentAngles;
+        const retried = await requestRoast(retryAvoid, 1.1);
+        if (retried && !containsBannedCliche(retried.finalRoast)) {
+          parsedRoast = retried;
+        }
+      }
 
       if (parsedRoast) {
         script = parsedRoast.finalRoast;
         superlatives = parsedRoast.superlatives;
-        await recordRecentRoastAngle(roastLocale, parsedRoast.chosenAngle);
+        recordRecentRoastAngleInBackground(roastLocale, parsedRoast.chosenAngle);
       } else {
         console.error(
           "[POST /api/roast/generate] Falling back after invalid LLM roast payload"

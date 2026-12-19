@@ -1645,7 +1645,7 @@ export function TableReelSheet({
                         style={{ width: `${w}%` }}
                         className="h-2 rounded-full bg-white/10"
                       />
-                      <span className="h-2 w-10 rounded-full bg-[#F04E23]/25" />
+                      <span className="h-2 w-10 rounded-full bg-[oklab(0.53_0.07_0.04/0.29)]" />
                     </div>
                   ))}
                 </div>

@@ -156,7 +156,7 @@ export function LoginCard({ isDev, embedded = false }: LoginCardProps) {
         {bannerMessage && (
           <div
             role="alert"
-            className="mb-5 rounded-xl border border-[#F04E23]/25 bg-[#F04E23]/[0.08] p-3.5 text-sm text-[#18181B] dark:text-white"
+            className="mb-5 rounded-xl border border-[oklab(0.53_0.07_0.04/0.29)] bg-[#F04E23]/[0.08] p-3.5 text-sm text-[#18181B] dark:text-white"
           >
             <div className="flex items-start gap-2.5">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#F04E23]" />

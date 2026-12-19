@@ -42,11 +42,11 @@ export function AppHeader({
         />
       </span>
       <div className="flex min-w-0 flex-col">
-        <span className="truncate text-[16px] font-bold tracking-[-0.02em] leading-tight text-[#E4DFDB]">
+        <span className="truncate text-[16px] font-bold tracking-[-0.02em] leading-tight text-black dark:text-[#E4DFDB]">
           {title}
         </span>
         {subtitle && (
-          <span className="truncate text-[12px] font-medium leading-tight text-[#E4DFDB]/60">
+          <span className="truncate text-[12px] font-medium leading-tight text-black dark:text-[#E4DFDB]/60">
             {subtitle}
           </span>
         )}
@@ -77,7 +77,7 @@ export function AppHeader({
               type="button"
               onClick={onGuestQrClick}
               aria-label={t.table.guestQrBtn}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.12] text-[#E4DFDB]/85 hover:bg-white/[0.06] active:scale-[0.96] transition-all"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/15 dark:border-white/[0.12] text-black dark:text-[#E4DFDB]/85 hover:bg-black/[0.05] dark:hover:bg-white/[0.06] active:scale-[0.96] transition-all"
             >
               <QrCode className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -87,10 +87,10 @@ export function AppHeader({
             type="button"
             onClick={onMenuClick}
             aria-label={t.settings.menuAria}
-            className="flex min-h-[36px] shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-0.5 py-0.5 text-[#E4DFDB] active:scale-[0.96] transition-transform"
+            className="flex min-h-[36px] shrink-0 items-center gap-2.5 rounded-full pl-1.5 pr-0.5 py-0.5 text-black dark:text-[#E4DFDB] active:scale-[0.96] transition-transform"
           >
-            <Menu className="h-5 w-5 text-[#E4DFDB]/80" aria-hidden="true" />
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#E4DFDB] text-[12px] font-bold text-[#110c0b]">
+            <Menu className="h-5 w-5 text-black dark:text-[#E4DFDB]/80" aria-hidden="true" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-black dark:bg-[#E4DFDB] text-[12px] font-bold text-white dark:text-[#110c0b]">
               {initial ?? "TS"}
             </span>
           </button>

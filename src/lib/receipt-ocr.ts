@@ -4,12 +4,14 @@ import { z } from "zod";
 import { callOpenRouter, getOcrModel, getRoastModel } from "./ai";
 import {
   getRecentRoastAngles,
-  recordRecentRoastAngle,
+  recordRecentRoastAngleInBackground,
 } from "./roast-angle-cache";
 import {
   buildRoastUserPrompt,
   CLICHE_BAN_LIST_EN,
   CLICHE_BAN_LIST_ES,
+  computeReceiptFacts,
+  containsBannedCliche,
   HARD_GROUNDING_RULE_EN,
   HARD_GROUNDING_RULE_ES,
   parseRoastJsonResponse,
@@ -40,6 +42,8 @@ export interface ScannedReceiptData {
   cuisine: string;
   hasAlcohol: boolean;
   ticketSize: "small" | "medium" | "large";
+  printedTime: string | null;
+  serverName: string | null;
 }
 
 const ReceiptOcrItemSchema = z.object({
@@ -58,6 +62,8 @@ const ReceiptOcrSchema = z.object({
   cuisine: z.string().min(1).default("Dining"),
   has_alcohol: z.boolean().default(false),
   ticket_size: z.enum(["small", "medium", "large"]).optional(),
+  printed_time: z.string().trim().min(1).nullable().optional(),
+  server_name: z.string().trim().min(1).nullable().optional(),
 });
 
 export async function scanReceiptImage(
@@ -96,7 +102,9 @@ export async function scanReceiptImage(
   "has_auto_gratuity": boolean,
   "cuisine": string,
   "has_alcohol": boolean,
-  "ticket_size": "small" | "medium" | "large"
+  "ticket_size": "small" | "medium" | "large",
+  "printed_time": string | null,
+  "server_name": string | null
 }
 
 Rules:
@@ -106,7 +114,9 @@ Rules:
 4. Put any negative discount, promo, or happy hour credit as a positive integer in "discount_cents".
 5. Set "cuisine" to a short 1-2 word category (e.g. "Mexican", "Steakhouse", "Sushi", "Italian", "American", "Bar").
 6. Set "has_alcohol" to true if any beer, wine, cocktail, or spirits appear.
-7. Set "ticket_size" to "small" (<$50), "medium" ($50-$150), or "large" (>$150).`,
+7. Set "ticket_size" to "small" (<$50), "medium" ($50-$150), or "large" (>$150).
+8. Set "printed_time" to the time printed on the receipt (e.g. "11:42 PM") or null if not visible.
+9. Set "server_name" to the server/cashier first name printed on the receipt or null if not visible.`,
           },
         ],
       },
@@ -169,6 +179,8 @@ Rules:
     cuisine: parsed.cuisine.trim(),
     hasAlcohol: parsed.has_alcohol,
     ticketSize,
+    printedTime: parsed.printed_time?.trim() || null,
+    serverName: parsed.server_name?.trim() || null,
   };
 }
 
@@ -381,6 +393,11 @@ export async function generateTableRoast(params: {
   locale?: "en" | "es";
   explicitMode?: boolean;
   timestamp?: string;
+  printedTime?: string | null;
+  serverName?: string | null;
+  hasAlcohol?: boolean;
+  taxCents?: number;
+  surchargeCents?: number;
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const sortedItems = [...params.items].sort(
@@ -407,17 +424,31 @@ export async function generateTableRoast(params: {
     }
   }
 
+  const normalizedItems = Array.from(grouped.values()).map((g) => ({
+    name: g.name,
+    quantity: g.quantity,
+    unitPriceDollars: g.unitPriceDollars,
+    totalPriceDollars: Number((g.totalCents / 100).toFixed(2)),
+  }));
+
+  const maxItemQty = normalizedItems.reduce(
+    (max, item) => Math.max(max, item.quantity),
+    1
+  );
+
   const receiptData = {
     restaurantName: params.restaurantName,
-    timestamp: params.timestamp ?? new Date().toISOString(),
+    printedTime: params.printedTime ?? null,
+    serverName: params.serverName ?? null,
+    timestamp: params.printedTime ?? params.timestamp ?? new Date().toISOString(),
     subtotalDollars: Number((params.subtotalCents / 100).toFixed(2)),
     splitMode: params.splitMode,
-    items: Array.from(grouped.values()).map((g) => ({
-      name: g.name,
-      quantity: g.quantity,
-      unitPriceDollars: g.unitPriceDollars,
-      totalPriceDollars: Number((g.totalCents / 100).toFixed(2)),
-    })),
+    computedFacts: computeReceiptFacts({
+      items: normalizedItems,
+      taxDollars: (params.taxCents ?? 0) / 100,
+      surchargeDollars: (params.surchargeCents ?? 0) / 100,
+    }),
+    items: normalizedItems,
   };
 
   // Static prefix per (locale, smackLevel, explicitMode) for DeepSeek prefix caching.
@@ -427,7 +458,13 @@ export async function generateTableRoast(params: {
     locale === "es" ? TABLE_ROAST_JSON_RULES_ES : TABLE_ROAST_JSON_RULES_EN,
   ].join("\n\n");
 
-  const targetFocus = pickRandomTargetFocus(locale);
+  const targetFocus = pickRandomTargetFocus(locale, {
+    hasAlcohol: params.hasAlcohol,
+    maxItemQty,
+    itemCount: normalizedItems.length,
+    hasSurcharges: (params.surchargeCents ?? 0) > 0,
+    hasMultipleDiners: false,
+  });
   const recentAngles = await getRecentRoastAngles(locale);
   const extraInstruction =
     params.splitMode === "even"
@@ -436,29 +473,42 @@ export async function generateTableRoast(params: {
         : "Include a jab about the table subsidizing the highest-ticket items with an even split."
       : undefined;
 
-  const userPrompt = buildRoastUserPrompt({
-    locale,
-    targetFocus,
-    recentAngles,
-    receiptData,
-    extraInstruction,
-  });
+  const requestRoast = async (avoidAngles: string[], temperatureOverride?: number) => {
+    const userPrompt = buildRoastUserPrompt({
+      locale,
+      targetFocus,
+      recentAngles: avoidAngles,
+      receiptData,
+      extraInstruction,
+    });
+    const completion = await callOpenRouter({
+      model: getRoastModel(),
+      response_format: { type: "json_object" },
+      ...ROAST_GENERATION_SAMPLING,
+      ...(temperatureOverride ? { temperature: temperatureOverride } : {}),
+      max_tokens: 280,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ],
+    });
+    const rawText = (completion.choices[0]?.message?.content ?? "").trim();
+    return rawText ? parseRoastJsonResponse(rawText) : null;
+  };
 
-  const completion = await callOpenRouter({
-    model: getRoastModel(),
-    response_format: { type: "json_object" },
-    ...ROAST_GENERATION_SAMPLING,
-    max_tokens: 280,
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-  });
+  let parsed = await requestRoast(recentAngles);
+  if (parsed && containsBannedCliche(parsed.finalRoast)) {
+    const retryAvoid = parsed.chosenAngle
+      ? [parsed.chosenAngle, ...recentAngles].slice(0, 12)
+      : recentAngles;
+    const retried = await requestRoast(retryAvoid, 1.1);
+    if (retried && !containsBannedCliche(retried.finalRoast)) {
+      parsed = retried;
+    }
+  }
 
-  const rawText = (completion.choices[0]?.message?.content ?? "").trim();
-  const parsed = rawText ? parseRoastJsonResponse(rawText) : null;
   if (parsed) {
-    await recordRecentRoastAngle(locale, parsed.chosenAngle);
+    recordRecentRoastAngleInBackground(locale, parsed.chosenAngle);
     return parsed.finalRoast;
   }
 
