@@ -195,7 +195,7 @@ function StripeCheckoutForm({
       <PaymentElement />
 
       {errorMsg && (
-        <p className="rounded-xl bg-[#bc8b6b20] px-3 py-2 text-[12px] font-medium text-[#F04E23]">
+        <p className="rounded-xl bg-[#f0ece920] px-3 py-2 text-[12px] font-medium text-[#F04E23]">
           {errorMsg}
         </p>
       )}
@@ -514,10 +514,10 @@ export function TableUpgradeDrawer({
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
             {t.upgrade.eyebrow}
           </span>
-          <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#18181B]">
+          <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#18181B] dark:text-[#FAF9F6]">
             {t.upgrade.title}
           </DrawerTitle>
-          <DrawerDescription className="text-[13px] text-[#71717A]">
+          <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#E4DFDB]/70">
             {t.upgrade.desc}
           </DrawerDescription>
         </DrawerHeader>
@@ -564,8 +564,8 @@ export function TableUpgradeDrawer({
                   onClick={() => setSelectedTier("text_upgrade")}
                   className={`flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] disabled:opacity-50 ${
                     selectedTier === "text_upgrade"
-                      ? "bg-[#18181B] text-white ring-2 ring-[#18181B]"
-                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08]"
+                      ? "bg-[#18181B] text-white ring-2 ring-[#F04E23] dark:bg-[#231917]"
+                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08] dark:bg-white/[0.05] dark:text-[#E4DFDB] dark:ring-white/[0.1]"
                   }`}
                 >
                   <div>
@@ -593,8 +593,8 @@ export function TableUpgradeDrawer({
                   onClick={() => setSelectedTier("audio_upgrade")}
                   className={`relative flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] ${
                     selectedTier === "audio_upgrade"
-                      ? "bg-[#18181B] text-white ring-2 ring-[#F04E23]"
-                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08]"
+                      ? "bg-[#18181B] text-white ring-2 ring-[#F04E23] dark:bg-[#231917]"
+                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08] dark:bg-white/[0.05] dark:text-[#E4DFDB] dark:ring-white/[0.1]"
                   }`}
                 >
                   <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#F04E23] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
@@ -633,14 +633,14 @@ export function TableUpgradeDrawer({
 
               {/* Roast & Voice Language Override (EN | ES) */}
               <div className="surface-recessed flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5">
-                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#71717A]">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/65">
                   <Globe className="h-3.5 w-3.5 text-[#F04E23]" aria-hidden="true" />
                   <span>{t.upgrade.roastLanguageLabel}</span>
                 </div>
                 <div
                   role="group"
                   aria-label={t.upgrade.roastLanguageLabel}
-                  className="inline-flex items-center rounded-full bg-white p-0.5 ring-1 ring-black/[0.08]"
+                  className="inline-flex items-center rounded-full bg-white dark:bg-[#18181B] p-0.5 ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
                 >
                   {(
                     [
@@ -657,8 +657,8 @@ export function TableUpgradeDrawer({
                         onClick={() => handleChangeRoastLocale(opt.code)}
                         className={`min-h-[30px] rounded-full px-3 text-[12px] font-bold transition-colors active:scale-95 ${
                           active
-                            ? "bg-[#18181B] text-white"
-                            : "text-[#71717A] hover:text-[#18181B]"
+                            ? "bg-[#18181B] text-white dark:bg-[#F04E23] dark:text-white"
+                            : "text-[#71717A] dark:text-[#E4DFDB]/65 hover:text-[#18181B] dark:hover:text-white"
                         }`}
                       >
                         {opt.label}
@@ -670,7 +670,7 @@ export function TableUpgradeDrawer({
 
               {/* 5 Personas Selector with Free Voice Previews */}
               <div>
-                <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/65">
                   {t.upgrade.choosePersonaLabel}
                 </span>
                 <div className="mt-2 flex flex-col gap-2">
@@ -682,21 +682,33 @@ export function TableUpgradeDrawer({
                         key={persona.id}
                         className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 transition-all ${
                           isSelected
-                            ? "bg-white ring-2 ring-[#F04E23]"
-                            : "bg-[#FAF9F6] ring-1 ring-black/[0.06]"
+                            ? "bg-[#F04E23]/[0.08] dark:bg-[#F04E23]/[0.16] ring-2 ring-[#F04E23]"
+                            : "bg-[#FAF9F6] dark:bg-white/[0.04] ring-1 ring-black/[0.06] dark:ring-white/[0.08]"
                         }`}
                       >
                         <button
                           type="button"
                           onClick={() => setSelectedPersona(persona.id)}
-                          className="min-w-0 flex-1 text-left"
+                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
                         >
-                          <p className="text-[13px] font-bold text-[#18181B]">
-                            {persona.name}
-                          </p>
-                          <p className="truncate text-[12px] text-[#71717A]">
-                            {persona.tagline}
-                          </p>
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                              isSelected
+                                ? "bg-[#F04E23] text-white"
+                                : "border border-black/15 dark:border-white/20 bg-transparent"
+                            }`}
+                          >
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <p className="text-[13px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
+                              {persona.name}
+                            </p>
+                            <p className="truncate text-[12px] text-[#71717A] dark:text-[#E4DFDB]/65">
+                              {persona.tagline}
+                            </p>
+                          </span>
                         </button>
                         <button
                           type="button"
@@ -714,7 +726,7 @@ export function TableUpgradeDrawer({
                           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
                             isPlaying
                               ? "bg-[#F04E23] text-white"
-                              : "bg-white text-[#18181B] ring-1 ring-black/[0.1]"
+                              : "bg-white text-[#18181B] ring-1 ring-black/[0.1] dark:bg-white/[0.1] dark:text-[#FAF9F6] dark:ring-white/[0.15]"
                           }`}
                         >
                           {isPlaying ? (

@@ -657,7 +657,7 @@ export function BanterTheater({
             aria-expanded={isExpanded}
             aria-controls={banterBodyId}
             onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#eed5cd] to-[#eed5cd]/85 dark:bg-none dark:bg-[#110c0b] px-4 py-3.5 text-left border border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#110c0b] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span
@@ -671,10 +671,10 @@ export function BanterTheater({
                 aria-hidden="true"
               />
               <span className="min-w-0">
-                <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-[#18181B] dark:text-[#E4DFDB]">
+                <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-white dark:text-[#E4DFDB]">
                   {t.banter.tableBanterTitle}
                 </span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#18181B]/75 dark:text-[#E4DFDB]/60">
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-white/75 dark:text-[#E4DFDB]/60">
                   <span>{t.settings.liveAudioRoast}</span>
                   {roastCount > 0 && (
                     <span>
@@ -685,7 +685,7 @@ export function BanterTheater({
               </span>
             </span>
 
-            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-[#18181B]/75 dark:text-[#E4DFDB]/60">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-white/85 dark:text-[#E4DFDB]/60">
               <span>
                 {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
               </span>

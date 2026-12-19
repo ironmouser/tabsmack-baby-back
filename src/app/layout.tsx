@@ -9,7 +9,7 @@ import "./globals.css";
 
 const themeInitScript = `(function(){try{var m=localStorage.getItem(${JSON.stringify(
   THEME_MODE_STORAGE_KEY
-)});var r=(m==="light"||m==="dark")?m:(new Date().getHours()>=6&&new Date().getHours()<18?"light":"dark");var root=document.documentElement;root.classList.toggle("dark",r==="dark");var c=r==="dark"?"#110c0b":"#BC8B6B";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
+)});var r=(m==="light"||m==="dark")?m:(new Date().getHours()>=6&&new Date().getHours()<18?"light":"dark");var root=document.documentElement;root.classList.toggle("dark",r==="dark");var c=r==="dark"?"#110c0b":"#f0ece9";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
 
 const inter = Inter({
   subsets: ["latin"],
@@ -49,7 +49,7 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#110c0b" },
-    { media: "(prefers-color-scheme: light)", color: "#BC8B6B" },
+    { media: "(prefers-color-scheme: light)", color: "#f0ece9" },
   ],
 };
 
@@ -63,7 +63,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} dark bg-[#BC8B6B] dark:bg-[#110c0b]`}
+      className={`${inter.variable} dark bg-[#f0ece9] dark:bg-[#110c0b]`}
       suppressHydrationWarning
     >
       <head>
