@@ -633,7 +633,7 @@ export function BanterTheater({
             aria-expanded={isExpanded}
             aria-controls={banterBodyId}
             onClick={() => setIsExpanded((v) => !v)}
-            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#FFF4F0] to-[#FDE6DE] dark:bg-none dark:bg-[#110c0b] px-4 py-3.5 text-left border border-[#F04E23]/25 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
+            className="flex w-full items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#eed5cd] to-[#eed5cd]/85 dark:bg-none dark:bg-[#110c0b] px-4 py-3.5 text-left border border-[#F04E23]/25 shadow-[0_4px_16px_-4px_rgba(240,78,35,0.22),0_1px_4px_rgba(240,78,35,0.1)] active:scale-[0.99] transition-all duration-150"
           >
             <span className="flex min-w-0 items-center gap-3">
               <span
@@ -650,7 +650,7 @@ export function BanterTheater({
                 <span className="block truncate text-[15px] font-bold tracking-[-0.015em] text-[#18181B] dark:text-[#E4DFDB]">
                   {t.banter.tableBanterTitle}
                 </span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-[#18181B]/75 dark:text-[#E4DFDB]/60">
                   <span>{t.settings.liveAudioRoast}</span>
                   {roastCount > 0 && (
                     <span>
@@ -661,7 +661,7 @@ export function BanterTheater({
               </span>
             </span>
 
-            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+            <span className="inline-flex shrink-0 items-center gap-1 text-[12.5px] font-medium text-[#18181B]/75 dark:text-[#E4DFDB]/60">
               <span>
                 {isExpanded ? t.settings.collapseLabel : t.settings.expandLabel}
               </span>
@@ -694,7 +694,7 @@ export function BanterTheater({
                     <div className="flex flex-col gap-3">
                       {explicitMode && (
                         <div className="flex items-center">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white/90 border border-white/10">
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10">
                             <ShieldAlert
                               className="h-3.5 w-3.5 text-[#F04E23]"
                               aria-hidden="true"
@@ -727,7 +727,7 @@ export function BanterTheater({
                         </button>
 
                         <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span className="shrink-0 text-[14px] font-semibold text-white">
+                          <span className="shrink-0 text-[14px] font-semibold text-[#18181B] dark:text-white">
                             {isPlayingRoast
                               ? t.banter.pauseAudio
                               : isHostView
@@ -748,14 +748,14 @@ export function BanterTheater({
                                   isPlayingRoast
                                     ? idx % 2 === 0
                                       ? "bg-[#F04E23] animate-pulse"
-                                      : "bg-white/80"
-                                    : "bg-white/35"
+                                      : "bg-[#18181B]/75 dark:bg-white/80"
+                                    : "bg-[#18181B]/20 dark:bg-white/35"
                                 }`}
                               />
                             ))}
                           </div>
 
-                          <span className="shrink-0 text-[12px] font-medium tabular-nums text-white/65">
+                          <span className="shrink-0 text-[12px] font-medium tabular-nums text-[#18181B]/70 dark:text-white/65">
                             1:24
                           </span>
                         </div>
@@ -770,7 +770,7 @@ export function BanterTheater({
                               onClick={() =>
                                 void handleToggleReaction(primaryRoastEvent, "🔥")
                               }
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
                             >
                               <span>🔥</span>
                               <span className="tabular-nums">
@@ -782,7 +782,7 @@ export function BanterTheater({
                               onClick={() =>
                                 void handleToggleReaction(primaryRoastEvent, "💀")
                               }
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
                             >
                               <span>💀</span>
                               <span className="tabular-nums">
@@ -799,10 +799,10 @@ export function BanterTheater({
                               setSuperlativesOpen(true);
                               openChatDrawer(false);
                             }}
-                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
+                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
                           >
                             <Trophy
-                              className="h-3.5 w-3.5 text-amber-400"
+                              className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400"
                               aria-hidden="true"
                             />
                             <span>
@@ -815,7 +815,7 @@ export function BanterTheater({
                           <button
                             type="button"
                             onClick={onOpenReelBuilder}
-                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
+                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
                           >
                             <Camera
                               className="h-3.5 w-3.5 text-[#F04E23]"
@@ -830,7 +830,7 @@ export function BanterTheater({
                           disabled={sharingAudio}
                           aria-label={t.banter.shareBtn}
                           onClick={onShareAudio}
-                          className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
+                          className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
                         >
                           <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>

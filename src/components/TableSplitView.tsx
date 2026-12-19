@@ -1049,7 +1049,7 @@ export function TableSplitView({
             {/* Unclaimed Alert Banner */}
             {state.receipt.splitMode === "itemized" &&
               state.split.unclaimedItemIds.length > 0 && (
-                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FEF2F2] dark:bg-[#23120F] border border-[#F04E23]/25 px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#eed5cd6b] dark:bg-[#23120F] border border-[#F04E23]/25 px-3.5 py-2.5">
                   <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[#D92D20] dark:text-[#E4DFDB]">
                     {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} ·{" "}
                     <NumberFlow
@@ -1102,7 +1102,7 @@ export function TableSplitView({
                         key={item.id}
                         className={`py-3.5 transition-colors duration-200 ${
                           item.isSharedEvenly
-                            ? "bg-[#FEF2F2]/60 dark:bg-[#1B110F] -mx-4 px-4"
+                            ? "bg-[#eed5cd6b] dark:bg-[#1B110F] -mx-4 px-4"
                             : ""
                         }`}
                       >

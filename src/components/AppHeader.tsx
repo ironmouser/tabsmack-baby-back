@@ -46,7 +46,7 @@ export function AppHeader({
           {title}
         </span>
         {subtitle && (
-          <span className="truncate text-[12px] font-medium leading-tight text-[#71717A] dark:text-[#E4DFDB]/60">
+          <span className="truncate text-[12px] font-medium leading-tight text-[#18181B]/75 dark:text-[#E4DFDB]/60">
             {subtitle}
           </span>
         )}
@@ -59,7 +59,7 @@ export function AppHeader({
       className={`sticky top-0 z-30 w-full transition-colors ${
         transparent
           ? "bg-transparent"
-          : "bg-[#FFF4F0] dark:bg-[#110c0b] border-b border-black/[0.05] dark:border-white/[0.06]"
+          : "bg-[#cf998a] dark:bg-[#110c0b] border-b border-black/[0.08] dark:border-white/[0.06]"
       }`}
     >
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)]">
