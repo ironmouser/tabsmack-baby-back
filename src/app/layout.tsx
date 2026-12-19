@@ -4,7 +4,12 @@ import { LocaleProvider } from "@/components/LocaleProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
 import { resolveServerLocale } from "@/lib/i18n-server";
+import { THEME_MODE_STORAGE_KEY } from "@/lib/theme";
 import "./globals.css";
+
+const themeInitScript = `(function(){try{var m=localStorage.getItem(${JSON.stringify(
+  THEME_MODE_STORAGE_KEY
+)});var r=(m==="light"||m==="dark")?m:(new Date().getHours()>=6&&new Date().getHours()<18?"light":"dark");var root=document.documentElement;root.classList.toggle("dark",r==="dark");var c=r==="dark"?"#110c0b":"#FFF4F0";var metas=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<metas.length;i++){metas[i].setAttribute("content",c);}}catch(e){}})();`;
 
 const inter = Inter({
   subsets: ["latin"],
@@ -62,6 +67,7 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <meta
           name="impact-site-verification"
           content="dfb8d387-ddb1-4b71-973c-50198a409e9a"

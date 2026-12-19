@@ -283,3 +283,77 @@ body {
     text-wrap: balance;
   }
 }
+
+.scan-slot {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scan-cam-base,
+.scan-cam-snap,
+.scan-pointer {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+/* Total cycle: 1.4s action + 2.0s rest = 3.4s */
+.scan-cam-base {
+  animation: camBaseCycle 3.4s ease-in-out infinite;
+}
+
+.scan-cam-snap {
+  opacity: 0;
+  animation: camSnapCycle 3.4s ease-in-out infinite;
+}
+
+.scan-pointer {
+  width: 14px;
+  height: 14px;
+  opacity: 0;
+  transform: translate(10px, 10px);
+  animation: pointerTapCycle 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes pointerTapCycle {
+  0%, 36%   { opacity: 0; transform: translate(10px, 10px) scale(1); }
+  8%        { opacity: 1; transform: translate(4px, 4px) scale(1); }
+  18%       { opacity: 1; transform: translate(2px, 2px) scale(0.86); } /* press */
+  26%       { opacity: 1; transform: translate(4px, 4px) scale(1); }    /* release */
+  34%       { opacity: 0; transform: translate(8px, 8px) scale(0.95); }
+  100%      { opacity: 0; transform: translate(10px, 10px) scale(1); }
+}
+
+@keyframes camBaseCycle {
+  0%, 16%   { opacity: 1; transform: scale(1); }
+  19%, 31%  { opacity: 0; transform: scale(0.92); }
+  35%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes camSnapCycle {
+  0%, 16%   { opacity: 0; transform: scale(0.92); }
+  19%, 30%  { opacity: 1; transform: scale(1.08); } /* shutter/flash state */
+  34%, 100% { opacity: 0; transform: scale(0.96); }
+}
+
+.snap-btn:hover .scan-pointer,
+.snap-btn:focus-visible .scan-pointer,
+.snap-btn:active .scan-pointer {
+  animation: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-cam-base,
+  .scan-cam-snap,
+  .scan-pointer {
+    animation: none;
+  }
+  .scan-cam-base { opacity: 1; }
+  .scan-cam-snap,
+  .scan-pointer { opacity: 0; }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Globe, LogOut, Moon, Sun, Wallet } from "lucide-react";
+import { ChevronRight, Clock, Globe, LogOut, Moon, Sun, Wallet } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import type { PaymentHandlesValue } from "@/components/PaymentHandlesDrawer";
@@ -51,7 +51,7 @@ export function SettingsMenuDrawer({
   onOpenHandles,
   isAuthenticated = false,
 }: SettingsMenuDrawerProps) {
-  const { theme, setTheme } = useTheme();
+  const { mode, setMode } = useTheme();
   const { locale, setLocale, t } = useLocale();
 
   const activeHandleLabel = getActiveHandleLabel(
@@ -75,7 +75,7 @@ export function SettingsMenuDrawer({
           data-vaul-no-drag=""
           className="flex flex-col gap-4 overflow-y-auto px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
-          {/* 1. Appearance: Segmented Control [ Dark | Light ] */}
+          {/* 1. Appearance: Segmented Control [ Light | Dark | Auto ] */}
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#A1A1AA]">
               {t.settings.appearanceLabel}
@@ -83,34 +83,33 @@ export function SettingsMenuDrawer({
             <div
               role="group"
               aria-label={t.settings.appearanceLabel}
-              className="grid grid-cols-2 gap-1 rounded-2xl bg-[#EFECE6] p-1 dark:bg-[#18181F] border border-[#EBE8E2] dark:border-white/[0.08]"
+              className="grid grid-cols-3 gap-1 rounded-2xl bg-[#EFECE6] p-1 dark:bg-[#18181F] border border-[#EBE8E2] dark:border-white/[0.08]"
             >
-              <button
-                type="button"
-                onClick={() => setTheme("dark")}
-                aria-pressed={theme === "dark"}
-                className={`flex min-h-[40px] items-center justify-center gap-2 rounded-xl text-[13px] font-bold transition-all active:scale-[0.98] ${
-                  theme === "dark"
-                    ? "bg-[#111111] text-white dark:bg-white dark:text-black shadow-xs"
-                    : "text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-white"
-                }`}
-              >
-                <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.settings.darkOption}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTheme("light")}
-                aria-pressed={theme === "light"}
-                className={`flex min-h-[40px] items-center justify-center gap-2 rounded-xl text-[13px] font-bold transition-all active:scale-[0.98] ${
-                  theme === "light"
-                    ? "bg-[#111111] text-white dark:bg-white dark:text-black shadow-xs"
-                    : "text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-white"
-                }`}
-              >
-                <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{t.settings.lightOption}</span>
-              </button>
+              {(
+                [
+                  { value: "light", label: t.settings.lightOption, Icon: Sun },
+                  { value: "dark", label: t.settings.darkOption, Icon: Moon },
+                  { value: "auto", label: t.settings.autoOption, Icon: Clock },
+                ] as const
+              ).map(({ value, label, Icon }) => {
+                const active = mode === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setMode(value)}
+                    aria-pressed={active}
+                    className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl text-[13px] font-bold transition-all active:scale-[0.98] ${
+                      active
+                        ? "bg-[#111111] text-white dark:bg-white dark:text-black shadow-xs"
+                        : "text-[#71717A] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-white"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

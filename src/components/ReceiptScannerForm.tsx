@@ -664,7 +664,7 @@ export function ReceiptScannerForm({
             className="flex flex-col gap-3"
           >
             <h2 className="section-title px-0.5">{t.scanner.startNewSplitTitle}</h2>
-            <section className="relative overflow-hidden rounded-[24px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-5 py-7 text-center shadow-[0_2px_12px_rgba(24,24,27,0.04)] dark:shadow-none">
+            <section className="relative overflow-hidden rounded-[24px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-5 pt-3 pb-7 text-center shadow-[0_2px_12px_rgba(24,24,27,0.04)] dark:shadow-none">
               {/* Ambient Coral Radial Glow (Light & Dark Mode) */}
               <div
                 aria-hidden="true"
@@ -709,7 +709,7 @@ export function ReceiptScannerForm({
                   </>
                 ) : (
                   <>
-                    <h3 className="mt-5 text-[22px] font-extrabold tracking-[-0.02em] text-[#18181B] dark:text-white">
+                    <h3 className="mt-5 text-[26px] font-light tracking-[-0.02em] text-[#18181B] dark:text-white">
                       {t.scanner.snapHeading}
                     </h3>
                     <p className="mx-auto mt-1.5 max-w-[260px] text-[13.5px] leading-relaxed text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
@@ -727,7 +727,7 @@ export function ReceiptScannerForm({
 
                     <label
                       htmlFor="receipt-upload"
-                      className={`mt-5 flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#F04E23] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_24px_-4px_rgba(240,78,35,0.45)] transition-transform duration-150 active:scale-[0.98] ${
+                      className={`snap-btn mt-5 flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#F04E23] px-5 py-3 text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[0_8px_24px_-4px_rgba(240,78,35,0.45)] transition-transform duration-150 active:scale-[0.98] ${
                         isScanning ? "pointer-events-none opacity-80" : ""
                       }`}
                     >
@@ -738,7 +738,20 @@ export function ReceiptScannerForm({
                         </>
                       ) : (
                         <>
-                          <Camera className="h-4 w-4" aria-hidden="true" />
+                          <span className="scan-slot" aria-hidden="true">
+                            <Camera className="scan-cam-base h-4 w-4" />
+                            <Camera className="scan-cam-snap h-4 w-4 fill-white/35" strokeWidth={2.4} />
+                            <svg
+                              className="scan-pointer"
+                              viewBox="0 0 24 24"
+                              fill="currentColor"
+                              stroke="#F04E23"
+                              strokeWidth="1.75"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M5 3l14 9-6.5 1.5L9.5 20z" />
+                            </svg>
+                          </span>
                           <span>{t.scanner.snapBtn}</span>
                         </>
                       )}

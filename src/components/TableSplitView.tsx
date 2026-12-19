@@ -17,6 +17,7 @@ import {
   Gavel,
   UserPlus,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Lock,
 } from "lucide-react";
@@ -1520,6 +1521,7 @@ export function TableSplitView({
                   </div>
                 )}
 
+                <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
                 <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                 {(
                   [
@@ -1603,22 +1605,22 @@ export function TableSplitView({
                         type="button"
                         disabled={isDisabled}
                         onClick={() => handleSelectPayment(option.id)}
-                        className={`flex min-h-[54px] w-full items-center justify-between py-3 text-left ${
+                        className={`flex min-h-[52px] w-full items-center justify-between gap-3 py-3 text-left transition-colors ${
                           option.missingHandle
                             ? "cursor-not-allowed"
-                            : "active:scale-[0.99] transition-transform duration-150"
+                            : "hover:bg-[#FAF9F6]/60 dark:hover:bg-white/[0.03] active:scale-[0.99]"
                         }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
                           <span
-                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[13px] font-extrabold ${option.badgeClass} ${
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[14px] font-extrabold ${option.badgeClass} ${
                               option.missingHandle ? "grayscale" : ""
                             }`}
                           >
                             {option.badge}
                           </span>
-                          <div>
-                            <p className="text-[14.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
+                          <div className="min-w-0">
+                            <p className="truncate text-[14.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
                               {option.label}
                               {option.showAmountInTitle && (
                                 <span className="ml-1 font-medium tabular-nums text-[#71717A] dark:text-[#E4DFDB]/60">
@@ -1632,7 +1634,7 @@ export function TableSplitView({
                               )}
                             </p>
                             {option.sub && (
-                              <p className="text-[12px] text-[#71717A] dark:text-[#E4DFDB]/55">
+                              <p className="truncate text-[12px] text-[#71717A] dark:text-[#E4DFDB]/60">
                                 {option.sub}
                               </p>
                             )}
@@ -1645,12 +1647,16 @@ export function TableSplitView({
                             {t.table.selectedBadge}
                           </Badge>
                         ) : (
-                          <span className="text-[13.5px] font-semibold tabular-nums text-[#71717A] dark:text-[#E4DFDB]/65">
+                          <div className="flex shrink-0 items-center gap-1.5 text-[14.5px] font-semibold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
                             <NumberFlow
                               value={option.amountCents / 100}
                               format={CURRENCY_FORMAT}
                             />
-                          </span>
+                            <ChevronRight
+                              className="h-4 w-4 text-[#71717A] dark:text-[#E4DFDB]/45"
+                              aria-hidden="true"
+                            />
+                          </div>
                         )}
                       </button>
 
@@ -1872,6 +1878,7 @@ export function TableSplitView({
                   );
                 })}
               </div>
+              </div>
             </div>
           )}
           </section>
@@ -1930,80 +1937,90 @@ export function TableSplitView({
                     <Gavel className="h-5 w-5 shrink-0 text-[#F04E23]" aria-hidden="true" />
                   </div>
 
-                <div className="mt-3 flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-                  {unpaidDiners.length === 0 ? (
-                    <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/12 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
-                      <Check className="h-4 w-4 stroke-[3]" />
-                      <span>{t.table.everyoneSettled}</span>
-                    </div>
-                  ) : (
-                    unpaidDiners.map((diner) => (
-                      <div
-                        key={diner.dinerId}
-                        className="flex items-center justify-between gap-3 py-3"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="text-[14.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
-                              {diner.firstName}
-                            </p>
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#71717A] dark:text-[#E4DFDB]/55">
-                              · {t.table.paymentStatuses[diner.paymentStatus]}
+                {unpaidDiners.length === 0 ? (
+                  <div className="mt-3 flex items-center gap-2 rounded-xl bg-[#16A34A]/12 px-3.5 py-3 text-[13px] font-semibold text-[#16A34A]">
+                    <Check className="h-4 w-4 stroke-[3]" />
+                    <span>{t.table.everyoneSettled}</span>
+                  </div>
+                ) : (
+                  <div className="mt-3 overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
+                    <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                      {unpaidDiners.map((diner) => (
+                        <div
+                          key={diner.dinerId}
+                          className="flex min-h-[52px] items-center justify-between gap-3 py-3"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span
+                              aria-hidden="true"
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-black/[0.04] dark:bg-white/[0.05] text-[13px] font-bold text-[#71717A] dark:text-[#E4DFDB]/75"
+                            >
+                              {diner.firstName.charAt(0).toUpperCase()}
                             </span>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <p className="truncate text-[14.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
+                                  {diner.firstName}
+                                </p>
+                                <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-[#71717A] dark:text-[#E4DFDB]/55">
+                                  · {t.table.paymentStatuses[diner.paymentStatus]}
+                                </span>
+                              </div>
+                              <p className="text-[12px] tabular-nums text-[#71717A] dark:text-[#E4DFDB]/60">
+                                {t.table.owesPrefix}{" "}
+                                <NumberFlow
+                                  value={diner.totalWithTipCents / 100}
+                                  format={CURRENCY_FORMAT}
+                                />
+                              </p>
+                            </div>
                           </div>
-                          <p className="mt-0.5 text-[13px] tabular-nums text-[#71717A] dark:text-[#E4DFDB]/60">
-                            {t.table.owesPrefix}{" "}
-                            <NumberFlow
-                              value={diner.totalWithTipCents / 100}
-                              format={CURRENCY_FORMAT}
-                            />
-                          </p>
-                        </div>
 
-                        <div className="flex shrink-0 items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={busyAction === `mark-paid-${diner.dinerId}`}
-                            onClick={() =>
-                              handleMarkPaid(
-                                diner.dinerId,
-                                diner.firstName,
-                                diner.paymentMethod
-                              )
-                            }
-                            className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#16A34A] px-3 text-[12px] font-bold text-white active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
-                          >
-                            <Check className="h-3.5 w-3.5 stroke-[3]" />
-                            <span>
-                              {busyAction === `mark-paid-${diner.dinerId}`
-                                ? t.common.saving
-                                : t.table.paidBtn}
-                            </span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyAction === `collections-${diner.dinerId}`}
-                            onClick={() =>
-                              setNudgeTarget({
-                                dinerId: diner.dinerId,
-                                firstName: diner.firstName,
-                                owedCents: diner.totalWithTipCents,
-                              })
-                            }
-                            className="inline-flex min-h-[36px] items-center gap-1 text-[12.5px] font-bold text-[#F04E23] hover:opacity-80 active:scale-[0.98] transition-all disabled:opacity-60"
-                          >
-                            <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>
-                              {busyAction === `collections-${diner.dinerId}`
-                                ? t.table.openingBtn
-                                : t.table.remindBtn}
-                            </span>
-                          </button>
+                          <div className="flex shrink-0 items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={busyAction === `mark-paid-${diner.dinerId}`}
+                              onClick={() =>
+                                handleMarkPaid(
+                                  diner.dinerId,
+                                  diner.firstName,
+                                  diner.paymentMethod
+                                )
+                              }
+                              className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#16A34A] px-3 text-[12px] font-bold text-white active:scale-[0.98] transition-transform duration-150 disabled:opacity-60"
+                            >
+                              <Check className="h-3.5 w-3.5 stroke-[3]" />
+                              <span>
+                                {busyAction === `mark-paid-${diner.dinerId}`
+                                  ? t.common.saving
+                                  : t.table.paidBtn}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyAction === `collections-${diner.dinerId}`}
+                              onClick={() =>
+                                setNudgeTarget({
+                                  dinerId: diner.dinerId,
+                                  firstName: diner.firstName,
+                                  owedCents: diner.totalWithTipCents,
+                                })
+                              }
+                              className="inline-flex min-h-[36px] items-center gap-1 text-[12.5px] font-bold text-[#F04E23] hover:opacity-80 active:scale-[0.98] transition-all disabled:opacity-60"
+                            >
+                              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {busyAction === `collections-${diner.dinerId}`
+                                  ? t.table.openingBtn
+                                  : t.table.remindBtn}
+                              </span>
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 </div>
               </div>
             ) : (
@@ -2082,36 +2099,46 @@ export function TableSplitView({
                     <p className="mt-0.5 text-[12px] text-[#71717A] dark:text-[#E4DFDB]/60">
                       {t.table.waitingOnOthers.sub}
                     </p>
-                    <div className="mt-2 flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
-                      {otherUnpaidDiners.length === 0 ? (
-                        <div className="flex items-center gap-2 rounded-xl bg-[#16A34A]/12 px-3 py-2.5 text-[12.5px] font-semibold text-[#16A34A]">
-                          <Check className="h-4 w-4 stroke-[3]" />
-                          <span>{t.table.waitingOnOthers.allPaid}</span>
-                        </div>
-                      ) : (
-                        otherUnpaidDiners.map((diner) => (
-                          <div
-                            key={diner.dinerId}
-                            className="flex items-center justify-between gap-2 py-2.5"
-                          >
-                            <div className="flex min-w-0 items-center gap-2">
-                              <span className="truncate text-[13.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
-                                {diner.firstName}
-                              </span>
-                              <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#71717A] dark:text-[#E4DFDB]/55">
-                                · {t.table.paymentStatuses[diner.paymentStatus]}
+                    {otherUnpaidDiners.length === 0 ? (
+                      <div className="mt-2.5 flex items-center gap-2 rounded-xl bg-[#16A34A]/12 px-3 py-2.5 text-[12.5px] font-semibold text-[#16A34A]">
+                        <Check className="h-4 w-4 stroke-[3]" />
+                        <span>{t.table.waitingOnOthers.allPaid}</span>
+                      </div>
+                    ) : (
+                      <div className="mt-2.5 overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
+                        <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+                          {otherUnpaidDiners.map((diner) => (
+                            <div
+                              key={diner.dinerId}
+                              className="flex min-h-[52px] items-center justify-between gap-3 py-3"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                <span
+                                  aria-hidden="true"
+                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] dark:border-white/[0.08] bg-black/[0.04] dark:bg-white/[0.05] text-[13px] font-bold text-[#71717A] dark:text-[#E4DFDB]/75"
+                                >
+                                  {diner.firstName.charAt(0).toUpperCase()}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate text-[14.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
+                                    {diner.firstName}
+                                  </p>
+                                  <p className="text-[12px] text-[#71717A] dark:text-[#E4DFDB]/60">
+                                    {t.table.paymentStatuses[diner.paymentStatus]}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="shrink-0 text-[14.5px] font-semibold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+                                <NumberFlow
+                                  value={diner.totalWithTipCents / 100}
+                                  format={CURRENCY_FORMAT}
+                                />
                               </span>
                             </div>
-                            <span className="shrink-0 text-[13px] font-bold tabular-nums text-[#71717A] dark:text-[#E4DFDB]/70">
-                              <NumberFlow
-                                value={diner.totalWithTipCents / 100}
-                                format={CURRENCY_FORMAT}
-                              />
-                            </span>
-                          </div>
-                        ))
-                      )}
-                    </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
