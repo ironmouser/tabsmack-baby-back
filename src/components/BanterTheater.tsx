@@ -16,6 +16,7 @@ import {
   Share2,
   ShieldAlert,
   SmilePlus,
+  Target,
   Trophy,
   Volume2,
 } from "lucide-react";
@@ -90,6 +91,7 @@ export interface BanterTheaterProps {
   onShareAudio: () => void;
   onGenerateUpgradedRoast: () => void;
   onOpenUpgrade: () => void;
+  onOpenAmmo?: () => void;
   onOpenReelBuilder?: () => void;
   onPromptSelectDiner: () => void;
   onRefreshState: () => Promise<void>;
@@ -116,6 +118,7 @@ export function BanterTheater({
   onShareAudio,
   onGenerateUpgradedRoast,
   onOpenUpgrade,
+  onOpenAmmo,
   onOpenReelBuilder,
   onPromptSelectDiner,
   onRefreshState,
@@ -947,8 +950,8 @@ export function BanterTheater({
                   {previewItems.map((item) => renderThreadsRow(item, "preview"))}
                 </AnimatePresence>
 
-                {/* 3. Full-Width Clap Back CTA */}
-                <div className="pt-1">
+                {/* 3. Full-Width Clap Back CTA + Add Ammo */}
+                <div className="flex flex-col gap-2 pt-1">
                   {activeDiner && !activeDiner.clapBackUsed ? (
                     <button
                       type="button"
@@ -966,6 +969,17 @@ export function BanterTheater({
                     >
                       <SmilePlus className="h-4 w-4 text-[#71717A] dark:text-[#E4DFDB]/65" aria-hidden="true" />
                       <span>{t.banter.reactBtn}</span>
+                    </button>
+                  )}
+
+                  {onOpenAmmo && (
+                    <button
+                      type="button"
+                      onClick={onOpenAmmo}
+                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] dark:bg-white/[0.08] px-4 text-[13px] font-semibold text-white dark:text-[#E4DFDB] border border-black/10 dark:border-white/[0.12] hover:opacity-90 active:scale-[0.98] transition-all"
+                    >
+                      <Target className="h-4 w-4 text-current" aria-hidden="true" />
+                      <span>{t.ammo.waitingCardCta}</span>
                     </button>
                   )}
                 </div>

@@ -969,6 +969,10 @@ export function TableSplitView({
             onShareAudio={handleShareAudio}
             onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
             onOpenUpgrade={() => openUpgradeDrawer(null)}
+            onOpenAmmo={() => {
+              setAmmoTargetDinerId(null);
+              setAmmoOpen(true);
+            }}
             onOpenReelBuilder={() => {
               setReelInitialMode("smackshot");
               setReelInitialStep("camera");
@@ -1028,49 +1032,37 @@ export function TableSplitView({
               {state.diners.map((diner) => {
                 const isSelected = diner.id === activeDinerId;
                 return (
-                  <div key={diner.id} className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => selectActiveDiner(diner.id)}
-                      className={`flex min-h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+                  <button
+                    key={diner.id}
+                    type="button"
+                    onClick={() => selectActiveDiner(diner.id)}
+                    className={`flex min-h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
+                      isSelected
+                        ? "bg-white dark:bg-[#110c0b] text-[#18181B] dark:text-[#E4DFDB] border border-[#F04E23]"
+                        : "bg-white dark:bg-[#110c0b] text-[#71717A] dark:text-[#E4DFDB]/75 border border-[#EBE8E2] dark:border-white/[0.1]"
+                    }`}
+                  >
+                    <span>{diner.firstName}</span>
+                    <span
+                      className={`flex h-5 w-5 items-center justify-center rounded-full text-[10.5px] font-bold ${
                         isSelected
-                          ? "bg-white dark:bg-[#110c0b] text-[#18181B] dark:text-[#E4DFDB] border border-[#F04E23]"
-                          : "bg-white dark:bg-[#110c0b] text-[#71717A] dark:text-[#E4DFDB]/75 border border-[#EBE8E2] dark:border-white/[0.1]"
+                          ? "bg-[#18181B] text-white dark:bg-white/[0.14] dark:text-[#E4DFDB]"
+                          : "bg-black/[0.06] text-[#18181B] dark:bg-white/[0.1] dark:text-[#E4DFDB]/80"
                       }`}
                     >
-                      <span>{diner.firstName}</span>
+                      {getInitial(diner.firstName)}
+                    </span>
+                    {(isSelected || diner.paymentStatus === "paid") && (
                       <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-full text-[10.5px] font-bold ${
-                          isSelected
-                            ? "bg-[#18181B] text-white dark:bg-white/[0.14] dark:text-[#E4DFDB]"
-                            : "bg-black/[0.06] text-[#18181B] dark:bg-white/[0.1] dark:text-[#E4DFDB]/80"
+                        aria-hidden="true"
+                        className={`h-2 w-2 rounded-full ${
+                          diner.paymentStatus === "paid"
+                            ? "bg-[#16A34A]"
+                            : "bg-[#F04E23]"
                         }`}
-                      >
-                        {getInitial(diner.firstName)}
-                      </span>
-                      {(isSelected || diner.paymentStatus === "paid") && (
-                        <span
-                          aria-hidden="true"
-                          className={`h-2 w-2 rounded-full ${
-                            diner.paymentStatus === "paid"
-                              ? "bg-[#16A34A]"
-                              : "bg-[#F04E23]"
-                          }`}
-                        />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAmmoTargetDinerId(diner.id);
-                        setAmmoOpen(true);
-                      }}
-                      title={`${t.ammo.addAmmoPill} (${diner.firstName})`}
-                      className="flex min-h-[32px] shrink-0 items-center rounded-full border border-[#EBE8E2] dark:border-white/10 bg-[#FAF9F6] dark:bg-white/[0.05] px-2.5 text-[11px] font-semibold text-[#71717A] dark:text-[#E4DFDB]/80 hover:border-[#F04E23]/60 hover:text-[#F04E23] active:scale-[0.97] transition-all"
-                    >
-                      {t.ammo.addAmmoPill}
-                    </button>
-                  </div>
+                      />
+                    )}
+                  </button>
                 );
               })}
 
