@@ -15,6 +15,7 @@ import {
   Copy,
   Maximize2,
   ArrowRight,
+  Gavel,
   UserPlus,
   ChevronDown,
   ChevronRight,
@@ -1159,29 +1160,13 @@ export function TableSplitView({
             {state.receipt.splitMode === "itemized" &&
               state.split.unclaimedItemIds.length > 0 && (
                 <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#f0ece920] dark:bg-[#23120F] border border-[oklab(0.53_0.07_0.04/0.29)] px-3.5 py-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <Image
-                      src="/images/tabsmack-ui-icons/light/interrogate-magnifier-light.png"
-                      alt=""
-                      width={64}
-                      height={64}
-                      className="h-7 w-7 shrink-0 object-contain dark:hidden"
+                  <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[#D92D20] dark:text-[#E4DFDB]">
+                    {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} ·{" "}
+                    <NumberFlow
+                      value={state.split.unclaimedFoodCents / 100}
+                      format={CURRENCY_FORMAT}
                     />
-                    <Image
-                      src="/images/tabsmack-ui-icons/dark/interrogate-magnifier-dark.png"
-                      alt=""
-                      width={64}
-                      height={64}
-                      className="hidden h-7 w-7 shrink-0 object-contain dark:block"
-                    />
-                    <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[#D92D20] dark:text-[#E4DFDB]">
-                      {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} ·{" "}
-                      <NumberFlow
-                        value={state.split.unclaimedFoodCents / 100}
-                        format={CURRENCY_FORMAT}
-                      />
-                    </span>
-                  </div>
+                  </span>
                   <button
                     type="button"
                     disabled={busyAction === "interrogate"}
@@ -2143,8 +2128,8 @@ export function TableSplitView({
                   />
                 )}
                 <div className="border-t border-black/[0.06] dark:border-white/[0.06] pt-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="min-w-0 flex-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
                       <h3 className="text-[15.5px] font-bold text-[#18181B] dark:text-[#E4DFDB]">
                         {t.table.unpaidDinersHeading}
                       </h3>
@@ -2152,20 +2137,7 @@ export function TableSplitView({
                         {t.table.unpaidDinersSub}
                       </p>
                     </div>
-                    <Image
-                      src="/images/tabsmack-ui-icons/light/petty-gavel-light.png"
-                      alt=""
-                      width={64}
-                      height={64}
-                      className="h-12 w-auto shrink-0 object-contain dark:hidden"
-                    />
-                    <Image
-                      src="/images/tabsmack-ui-icons/dark/petty-gavel-dark.png"
-                      alt=""
-                      width={64}
-                      height={64}
-                      className="hidden h-12 w-auto shrink-0 object-contain dark:block"
-                    />
+                    <Gavel className="h-5 w-5 shrink-0 text-[#F04E23]" aria-hidden="true" />
                   </div>
 
                 {unpaidDiners.length === 0 ? (
