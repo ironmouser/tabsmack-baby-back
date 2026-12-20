@@ -15,7 +15,6 @@ import {
   Pause,
   Play,
   Share2,
-  ShieldAlert,
   SmilePlus,
   Target,
   Trophy,
@@ -677,16 +676,26 @@ export function BanterTheater({
                 <div className="px-4">
                   <div
                     id="table-roast-audio-section"
-                    className="rounded-2xl bg-[#111111] dark:bg-[#1c2f37] px-4 py-3.5 text-white border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)]"
+                    className="rounded-2xl bg-[#111111] dark:bg-[#1a2b33] px-4 py-3.5 text-white border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)]"
                   >
                     {roastAudioUrl ? (
                       <div className="flex flex-col gap-3">
                         {explicitMode && (
                           <div className="flex items-center">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white/90 border border-white/10">
-                              <ShieldAlert
-                                className="h-[calc(var(--spacing)*10)] w-10 shrink-0 text-[#F04E23]"
-                                aria-hidden="true"
+                            <span className="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-3 py-1.5 text-[11.5px] font-semibold tracking-wide text-white/90 border border-white/10">
+                              <Image
+                                src="/images/tabsmack-ui-icons/light/warning-shield-light.png"
+                                alt=""
+                                width={64}
+                                height={64}
+                                className="h-8 w-8 shrink-0 object-contain dark:hidden"
+                              />
+                              <Image
+                                src="/images/tabsmack-ui-icons/dark/warning-shield-dark.png"
+                                alt=""
+                                width={64}
+                                height={64}
+                                className="hidden h-8 w-8 shrink-0 object-contain dark:block"
                               />
                               <span>
                                 {t.explicitMode.audioWarningBadge} ·{" "}
@@ -931,7 +940,7 @@ export function BanterTheater({
                 aria-expanded={isExpanded}
                 aria-controls={banterBodyId}
                 onClick={() => setIsExpanded((v) => !v)}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#1c2f37] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#1a2b33] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
               >
                 <span className="flex min-w-0 items-center gap-3">
                   <span
