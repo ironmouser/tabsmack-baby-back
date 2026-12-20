@@ -665,12 +665,6 @@ export function BanterTheater({
       ? getPersonaMetaById(selectedPersona, roastLocale).name
       : "TabSmack";
 
-  const primaryReactions = primaryRoastEvent
-    ? getReactionsForEvent(primaryRoastEvent)
-    : [];
-  const fireReaction = primaryReactions.find((r) => r.emoji === "🔥");
-  const skullReaction = primaryReactions.find((r) => r.emoji === "💀");
-
   const roastCount = useMemo(() => {
     const aiRoasts = chronological.filter((ev) => ev.type !== "clap_back");
     return aiRoasts.length > 0 ? aiRoasts.length : chronological.length;
@@ -757,54 +751,6 @@ export function BanterTheater({
 
                       {/* Bottom Utility Strip */}
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {primaryRoastEvent && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleToggleReaction(primaryRoastEvent, "🔥")
-                              }
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
-                            >
-                              <span>🔥</span>
-                              <span className="tabular-nums">
-                                {fireReaction?.count ?? 0}
-                              </span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                void handleToggleReaction(primaryRoastEvent, "💀")
-                              }
-                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
-                            >
-                              <span>💀</span>
-                              <span className="tabular-nums">
-                                {skullReaction?.count ?? 0}
-                              </span>
-                            </button>
-                          </>
-                        )}
-
-                        {superlatives.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSuperlativesOpen(true);
-                              openChatDrawer(false);
-                            }}
-                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
-                          >
-                            <Trophy
-                              className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {t.banter.awardsCount(superlatives.length)}
-                            </span>
-                          </button>
-                        )}
-
                         {onOpenReelBuilder && chronological.length > 0 && (
                           <button
                             type="button"

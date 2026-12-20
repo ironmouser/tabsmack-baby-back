@@ -103,7 +103,7 @@ export function TableSplitView({
   initialHandles?: PaymentHandlesValue;
 }) {
   const { locale: uiLocale, t } = useLocale();
-  const { viewportHeight } = useVisualViewportHeight();
+  const { viewportHeight, viewportTop } = useVisualViewportHeight(true);
   const [state, setState] = useState<HydratedReceiptState>(initialState);
   const prevStateRef = useRef<HydratedReceiptState>(initialState);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -846,7 +846,11 @@ export function TableSplitView({
 
   return (
     <main
-      style={viewportHeight ? { height: `${viewportHeight}px` } : undefined}
+      style={
+        viewportHeight
+          ? { top: `${viewportTop}px`, height: `${viewportHeight}px` }
+          : undefined
+      }
       className="fixed inset-x-0 top-0 flex h-[100dvh] flex-col overflow-hidden"
     >
       <div ref={headerRef} className="shrink-0">
@@ -2001,16 +2005,9 @@ export function TableSplitView({
       {/* ==================== TAB 3: ROAST ==================== */}
       {activeTab === "roast" && (
         <>
-          {/* Top Action Row: Whole Table pill (left) + compact orange + Add Ammo (right) */}
+          {/* Top Action Row: optional loaded ammo badge (left) + compact orange + Add Ammo (right) */}
           <div className="flex items-center justify-between gap-2 px-4 pt-0.5">
             <div className="flex min-w-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => openAmmoOverlay(null)}
-                className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white/80 dark:bg-white/[0.06] px-3.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] backdrop-blur-md transition-transform active:scale-[0.97]"
-              >
-                <span>{t.ammo.wholeTableAmmoPill}</span>
-              </button>
               {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
                 <span className="inline-flex min-h-[28px] shrink-0 items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11px] font-bold text-[#F04E23] tabular-nums">
                   {t.ammo.loadedBadge(ammoCountOverride ?? state.receipt.ammoCount)}
