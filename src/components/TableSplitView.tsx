@@ -162,6 +162,12 @@ export function TableSplitView({
   const [ammoOpen, setAmmoOpen] = useState(false);
   const [ammoTargetDinerId, setAmmoTargetDinerId] = useState<number | null>(null);
   const [ammoCountOverride, setAmmoCountOverride] = useState<number | null>(null);
+  const ammoInputRef = useRef<HTMLInputElement | null>(null);
+  const openAmmoOverlay = useCallback((targetDinerId: number | null = null) => {
+    setAmmoTargetDinerId(targetDinerId);
+    ammoInputRef.current?.focus();
+    setAmmoOpen(true);
+  }, []);
   const roastAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -1015,10 +1021,7 @@ export function TableSplitView({
                   </p>
                   <button
                     type="button"
-                    onClick={() => {
-                      setAmmoTargetDinerId(null);
-                      setAmmoOpen(true);
-                    }}
+                    onClick={() => openAmmoOverlay(null)}
                     className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.97]"
                   >
                     <span>{t.ammo.waitingCardCta}</span>
@@ -1997,10 +2000,7 @@ export function TableSplitView({
             <div className="flex min-w-0 items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => {
-                  setAmmoTargetDinerId(null);
-                  setAmmoOpen(true);
-                }}
+                onClick={() => openAmmoOverlay(null)}
                 className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white/80 dark:bg-white/[0.06] px-3.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] backdrop-blur-md transition-transform active:scale-[0.97]"
               >
                 <span>{t.ammo.wholeTableAmmoPill}</span>
@@ -2013,10 +2013,7 @@ export function TableSplitView({
             </div>
             <button
               type="button"
-              onClick={() => {
-                setAmmoTargetDinerId(null);
-                setAmmoOpen(true);
-              }}
+              onClick={() => openAmmoOverlay(null)}
               className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.97]"
             >
               <span>{t.ammo.addAmmoCompact}</span>
@@ -2044,10 +2041,7 @@ export function TableSplitView({
               onShareAudio={handleShareAudio}
               onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
               onOpenUpgrade={() => openUpgradeDrawer(null)}
-              onOpenAmmo={() => {
-                setAmmoTargetDinerId(null);
-                setAmmoOpen(true);
-              }}
+              onOpenAmmo={() => openAmmoOverlay(null)}
               onOpenReelBuilder={() => {
                 setReelInitialMode("smackshot");
                 setReelInitialStep("camera");
@@ -2715,6 +2709,7 @@ export function TableSplitView({
       <AmmoComposerSheet
         open={ammoOpen}
         onOpenChange={setAmmoOpen}
+        inputRef={ammoInputRef}
         sessionId={state.receipt.id}
         diners={state.diners}
         activeDinerId={activeDinerId}

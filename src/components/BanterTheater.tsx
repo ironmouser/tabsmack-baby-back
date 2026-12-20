@@ -19,6 +19,7 @@ import {
   Target,
   Trophy,
   Volume2,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
@@ -34,6 +35,7 @@ import {
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonaMetaById } from "@/lib/personas";
 import { handlePlainTextPaste } from "@/lib/paste-guard";
+import { useKeyboardOffset } from "@/lib/use-keyboard-offset";
 import type {
   BanterReactionSummary,
   HydratedBanterEvent,
@@ -152,6 +154,9 @@ export function BanterTheater({
   const [clapBackText, setClapBackText] = useState("");
   const [submittingClapBack, setSubmittingClapBack] = useState(false);
   const [clapBackError, setClapBackError] = useState<string | null>(null);
+  const [clapBackOverlayOpen, setClapBackOverlayOpen] = useState(false);
+  const [quickReactOpen, setQuickReactOpen] = useState(false);
+  const keyboardOffset = useKeyboardOffset(clapBackOverlayOpen);
   const [memeRejection, setMemeRejection] = useState<{
     open: boolean;
     memeUrl: string | null;
@@ -163,6 +168,8 @@ export function BanterTheater({
   const composerId = useId();
   const formRef = useRef<HTMLFormElement | null>(null);
   const composerRef = useRef<HTMLTextAreaElement | null>(null);
+  const overlayFormRef = useRef<HTMLFormElement | null>(null);
+  const overlayComposerRef = useRef<HTMLTextAreaElement | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const shouldFocusComposerRef = useRef(false);
   const lastCompositionEndRef = useRef<number | null>(null);
@@ -243,6 +250,30 @@ export function BanterTheater({
     setLastSeenId(latestId);
     setDrawerOpen(true);
   }
+
+  function openClapBackOverlay() {
+    setQuickReactOpen(false);
+    setClapBackError(null);
+    overlayComposerRef.current?.focus();
+    setClapBackOverlayOpen(true);
+  }
+
+  useEffect(() => {
+    if (!clapBackOverlayOpen) {
+      if (document.activeElement === overlayComposerRef.current) {
+        overlayComposerRef.current?.blur();
+      }
+      return;
+    }
+    if (document.activeElement !== overlayComposerRef.current) {
+      overlayComposerRef.current?.focus();
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setClapBackOverlayOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [clapBackOverlayOpen]);
 
   function getReactionsForEvent(
     event: HydratedBanterEvent
@@ -350,6 +381,7 @@ export function BanterTheater({
         return;
       }
       setClapBackText("");
+      setClapBackOverlayOpen(false);
       await onRefreshState();
     } catch (err) {
       toast.error(
@@ -361,7 +393,8 @@ export function BanterTheater({
   }
 
   function handleComposerKeyDown(
-    event: React.KeyboardEvent<HTMLTextAreaElement>
+    event: React.KeyboardEvent<HTMLTextAreaElement>,
+    targetForm: HTMLFormElement | null = formRef.current
   ) {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
@@ -375,7 +408,7 @@ export function BanterTheater({
         return;
       }
 
-      formRef.current?.requestSubmit();
+      targetForm?.requestSubmit();
     }
   }
 
@@ -891,26 +924,63 @@ export function BanterTheater({
                   {previewItems.map((item) => renderThreadsRow(item, "preview"))}
                 </AnimatePresence>
 
-                {/* 3. Full-Width Clap Back CTA + Add Ammo */}
+                {/* 3. Full-Width Clap Back CTA / Inline React Picker + Add Ammo */}
                 <div className="flex flex-col gap-2 pt-1">
                   {activeDiner && !activeDiner.clapBackUsed ? (
                     <button
                       type="button"
-                      onClick={() => openChatDrawer(true)}
+                      onClick={openClapBackOverlay}
                       className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition-transform"
                     >
                       <MessageCircle className="h-4 w-4 text-[#18181B] dark:text-[#E4DFDB]" aria-hidden="true" />
                       <span>{t.banter.clapBackAt(personaName)}</span>
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => openChatDrawer(false)}
-                      className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition-transform"
-                    >
-                      <SmilePlus className="h-4 w-4 text-[#71717A] dark:text-[#E4DFDB]/65" aria-hidden="true" />
-                      <span>{t.banter.reactBtn}</span>
-                    </button>
+                    <div className="relative flex flex-col items-center gap-2">
+                      <AnimatePresence>
+                        {quickReactOpen && primaryRoastEvent && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 6, scale: 0.94 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 4, scale: 0.94 }}
+                            transition={{ type: "spring", stiffness: 460, damping: 30 }}
+                            role="group"
+                            aria-label={t.banter.reactBtn}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white dark:bg-[#18181B] px-2 py-1 shadow-lg"
+                          >
+                            {REACTION_EMOJIS.map((emoji) => (
+                              <button
+                                key={emoji}
+                                type="button"
+                                aria-label={`${t.banter.reactBtn} ${emoji}`}
+                                onClick={() => {
+                                  setQuickReactOpen(false);
+                                  void handleToggleReaction(primaryRoastEvent, emoji);
+                                }}
+                                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full text-xl transition-transform hover:bg-[#F5F3EF] dark:hover:bg-white/10 active:scale-90"
+                              >
+                                {emoji}
+                              </button>
+                            ))}
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                      <button
+                        type="button"
+                        aria-expanded={quickReactOpen}
+                        onClick={() => {
+                          if (primaryRoastEvent) {
+                            setQuickReactOpen((prev) => !prev);
+                          } else {
+                            openChatDrawer(false);
+                          }
+                        }}
+                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-transparent px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] hover:bg-black/[0.03] dark:hover:bg-white/[0.05] active:scale-[0.98] transition-transform"
+                      >
+                        <SmilePlus className="h-4 w-4 text-[#71717A] dark:text-[#E4DFDB]/65" aria-hidden="true" />
+                        <span>{t.banter.reactBtn}</span>
+                      </button>
+                    </div>
                   )}
 
                   {onOpenAmmo && !standalone && (
@@ -999,6 +1069,111 @@ export function BanterTheater({
           </>
         )}
       </section>
+
+      {/* Slim Keyboard-Docked Clap Back Composer Overlay (always mounted for sync iOS focus) */}
+      {clapBackOverlayOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setClapBackOverlayOpen(false)}
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] transition-opacity"
+        />
+      )}
+      <form
+        ref={overlayFormRef}
+        onSubmit={handleSubmitClapBack}
+        role={clapBackOverlayOpen ? "dialog" : undefined}
+        aria-modal={clapBackOverlayOpen ? true : undefined}
+        aria-label={
+          clapBackOverlayOpen ? t.banter.clapBackAt(personaName) : undefined
+        }
+        aria-hidden={!clapBackOverlayOpen}
+        style={{
+          bottom: clapBackOverlayOpen ? `${keyboardOffset}px` : "0px",
+        }}
+        className={
+          clapBackOverlayOpen
+            ? "fixed inset-x-0 z-50 mx-auto flex w-full max-w-md flex-col gap-1.5 rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6]/98 dark:bg-[#110c0b]/98 px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] backdrop-blur-xl pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+            : "fixed bottom-0 left-0 z-[-1] h-px w-px overflow-hidden opacity-0 pointer-events-none"
+        }
+      >
+        {clapBackOverlayOpen && (
+          <div className="flex items-center justify-between gap-2 px-1">
+            <span className="truncate text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
+              {t.banter.clapBackAt(personaName)}
+            </span>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setClapBackOverlayOpen(false)}
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#71717A] hover:bg-black/[0.05] dark:text-[#E4DFDB]/65 dark:hover:bg-white/[0.08] active:scale-95"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        <div className="flex items-end gap-2">
+          <textarea
+            ref={overlayComposerRef}
+            rows={1}
+            tabIndex={clapBackOverlayOpen ? 0 : -1}
+            maxLength={140}
+            placeholder={
+              activeDiner
+                ? t.banter.clapBackPlaceholder(activeDiner.firstName)
+                : ""
+            }
+            value={clapBackText}
+            onChange={(e) => {
+              setClapBackText(e.target.value);
+              if (clapBackError) setClapBackError(null);
+            }}
+            onPaste={(e) =>
+              handlePlainTextPaste({
+                event: e,
+                currentValue: clapBackText,
+                maxLength: 140,
+                onChange: (next) => {
+                  setClapBackText(next);
+                  if (clapBackError) setClapBackError(null);
+                },
+                onNonTextRejected: () =>
+                  setClapBackError(t.ammo.textOnlyPasteError),
+              })
+            }
+            onDrop={(e) => e.preventDefault()}
+            onCompositionEnd={(e) => {
+              lastCompositionEndRef.current = e.timeStamp;
+            }}
+            onKeyDown={(e) => handleComposerKeyDown(e, overlayFormRef.current)}
+            className="h-auto max-h-[4lh] min-h-[40px] w-full resize-none rounded-[20px] border border-[#EBE8E2] dark:border-white/15 bg-white dark:bg-[#18181B] px-3.5 py-2 text-[16px] leading-snug text-[#18181B] dark:text-[#FAF9F6] [field-sizing:content] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#F04E23] focus:outline-none sm:text-[14px]"
+          />
+          {clapBackOverlayOpen && (
+            <button
+              type="submit"
+              disabled={submittingClapBack || !clapBackText.trim()}
+              aria-label={t.banter.clapBackBtn}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#111111] dark:bg-[#F04E23] text-white transition-transform active:scale-95 disabled:bg-[#D4D1CA] dark:disabled:bg-white/10 disabled:text-white/70"
+            >
+              <ArrowUp className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {clapBackOverlayOpen && (
+          <div className="flex items-center justify-between px-1.5 text-[11px] text-[#71717A] dark:text-[#E4DFDB]/55">
+            <span>
+              {submittingClapBack
+                ? t.banter.aiTyping
+                : t.banter.oneClapBackHint}
+            </span>
+            <span className="tabular-nums">{clapBackText.length}/140</span>
+          </div>
+        )}
+        {clapBackOverlayOpen && clapBackError && (
+          <p className="px-1.5 text-[12px] font-medium text-[#D92D20] dark:text-[#FF7A59]">
+            {clapBackError}
+          </p>
+        )}
+      </form>
 
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
         <DrawerContent
@@ -1180,7 +1355,11 @@ export function BanterTheater({
           setClapBackText("");
           setClapBackError(null);
           setTimeout(() => {
-            composerRef.current?.focus();
+            if (clapBackOverlayOpen) {
+              overlayComposerRef.current?.focus();
+            } else {
+              composerRef.current?.focus();
+            }
           }, 60);
         }}
         onClose={() =>

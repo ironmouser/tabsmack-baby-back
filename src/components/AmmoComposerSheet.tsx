@@ -1,18 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, EyeOff, Target } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { ArrowUp, Eye, EyeOff, Loader2, Target, X } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Drawer,
-  DrawerContent,
-  DrawerDescription,
-  DrawerHeader,
-  DrawerTitle,
-} from "@/components/ui/drawer";
-import { Switch } from "@/components/ui/switch";
 import { handlePlainTextPaste } from "@/lib/paste-guard";
 import type { HydratedDiner } from "@/lib/receipt-data";
+import { useKeyboardOffset } from "@/lib/use-keyboard-offset";
 import { useLocale } from "./LocaleProvider";
 import { ModerationMemeModal } from "./ModerationMemeModal";
 
@@ -24,6 +17,8 @@ interface AmmoComposerSheetProps {
   activeDinerId: number | null;
   initialTargetDinerId?: number | null;
   onAmmoAdded: (newCount: number) => void;
+  /** Optional external ref so callers can focus synchronously in onClick for iOS Safari keyboard. */
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
 export function AmmoComposerSheet({
@@ -34,9 +29,12 @@ export function AmmoComposerSheet({
   activeDinerId,
   initialTargetDinerId = null,
   onAmmoAdded,
+  inputRef: externalInputRef,
 }: AmmoComposerSheetProps) {
   const { locale, t } = useLocale();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const internalInputRef = useRef<HTMLInputElement | null>(null);
+  const inputRef = externalInputRef ?? internalInputRef;
+  const keyboardOffset = useKeyboardOffset(open);
 
   const [targetDinerId, setTargetDinerId] = useState<number | null>(
     initialTargetDinerId
@@ -70,14 +68,34 @@ export function AmmoComposerSheet({
         })
         .catch(() => {});
 
-      setTimeout(() => {
+      // Ensure focus for non-iOS or programmatic opens (iOS uses synchronous focus in onClick).
+      if (document.activeElement !== inputRef.current) {
         inputRef.current?.focus();
-      }, 150);
+      }
+    } else if (document.activeElement === inputRef.current) {
+      inputRef.current?.blur();
     }
-  }, [open, initialTargetDinerId, t.ammo.placeholders.length, sessionId, activeDinerId]);
+  }, [
+    open,
+    initialTargetDinerId,
+    t.ammo.placeholders.length,
+    sessionId,
+    activeDinerId,
+    inputRef,
+  ]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onOpenChange(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onOpenChange]);
 
   const currentPlaceholder = useMemo(
-    () => t.ammo.placeholders[placeholderIdx % t.ammo.placeholders.length] ?? "",
+    () =>
+      t.ammo.placeholders[placeholderIdx % t.ammo.placeholders.length] ?? "",
     [t.ammo.placeholders, placeholderIdx]
   );
 
@@ -138,9 +156,7 @@ export function AmmoComposerSheet({
       if (nextUsed >= 3) {
         onOpenChange(false);
       } else {
-        setTimeout(() => {
-          inputRef.current?.focus();
-        }, 60);
+        inputRef.current?.focus();
       }
     } catch (err) {
       setInlineError(
@@ -153,7 +169,12 @@ export function AmmoComposerSheet({
 
   function handleTryAgainFromMeme() {
     const wasQuota = memeRejection.isQuota;
-    setMemeRejection({ open: false, memeUrl: null, message: "", isQuota: false });
+    setMemeRejection({
+      open: false,
+      memeUrl: null,
+      message: "",
+      isQuota: false,
+    });
     if (wasQuota) {
       onOpenChange(false);
       return;
@@ -165,38 +186,53 @@ export function AmmoComposerSheet({
     }, 60);
   }
 
+  const effectiveAnonymous = activeDinerId ? isAnonymous : true;
+
   return (
     <>
-      <Drawer open={open} onOpenChange={onOpenChange}>
-        <DrawerContent className="mx-auto max-w-md border-[#EBE8E2] dark:border-white/10 bg-[#FAF9F6]/95 dark:bg-[#110c0b]/95 backdrop-blur-xl pb-[max(1rem,env(safe-area-inset-bottom))]">
-          <DrawerHeader className="px-5 pt-2 pb-1 text-left">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F04E23]/15 text-[#F04E23]">
-                <Target className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <DrawerTitle className="text-[18px] font-extrabold tracking-tight text-[#18181B] dark:text-[#FAF9F6]">
-                {t.ammo.composerTitle}
-              </DrawerTitle>
-              <span className="ml-auto rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-[#71717A] dark:text-[#E4DFDB]/75">
-                {t.ammo.quotaBadge(dinerAmmoUsed)}
-              </span>
-            </div>
-            <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#E4DFDB]/65">
-              {t.ammo.composerSubtitle}
-            </DrawerDescription>
-          </DrawerHeader>
+      {open && (
+        <div
+          aria-hidden="true"
+          onClick={() => onOpenChange(false)}
+          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] transition-opacity"
+        />
+      )}
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 px-5 pt-2">
-            {/* Target Selector */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/55">
-                {t.ammo.targetLabel}
-              </span>
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+      {/* Always-mounted keyboard-docked overlay so synchronous focus in onClick raises iOS keyboard */}
+      <form
+        onSubmit={handleSubmit}
+        role={open ? "dialog" : undefined}
+        aria-modal={open ? true : undefined}
+        aria-label={open ? t.ammo.composerTitle : undefined}
+        aria-hidden={!open}
+        style={{
+          bottom: open ? `${keyboardOffset}px` : "0px",
+        }}
+        className={
+          open
+            ? "fixed inset-x-0 z-50 mx-auto flex w-full max-w-md flex-col gap-2 rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6]/98 dark:bg-[#110c0b]/98 px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] backdrop-blur-xl pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+            : "fixed bottom-0 left-0 z-[-1] h-px w-px overflow-hidden opacity-0 pointer-events-none"
+        }
+      >
+        {open && (
+          <>
+            {/* Compact header + Target Chips row */}
+            <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span
+                  aria-hidden="true"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/15 text-[#F04E23]"
+                >
+                  <Target className="h-3.5 w-3.5" />
+                </span>
                 <button
                   type="button"
-                  onClick={() => setTargetDinerId(null)}
-                  className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-all active:scale-[0.98] ${
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setTargetDinerId(null);
+                    inputRef.current?.focus();
+                  }}
+                  className={`min-h-[30px] shrink-0 rounded-full px-3 text-[12px] font-semibold transition-all active:scale-[0.97] ${
                     targetDinerId === null
                       ? "bg-[#111111] text-white dark:bg-[#F04E23] dark:text-white"
                       : "bg-white dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB]/80 border border-[#EBE8E2] dark:border-white/10"
@@ -210,8 +246,12 @@ export function AmmoComposerSheet({
                     <button
                       key={diner.id}
                       type="button"
-                      onClick={() => setTargetDinerId(diner.id)}
-                      className={`min-h-[36px] shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-all active:scale-[0.98] ${
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => {
+                        setTargetDinerId(diner.id);
+                        inputRef.current?.focus();
+                      }}
+                      className={`min-h-[30px] shrink-0 rounded-full px-3 text-[12px] font-semibold transition-all active:scale-[0.97] ${
                         selected
                           ? "bg-[#111111] text-white dark:bg-[#F04E23] dark:text-white"
                           : "bg-white dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB]/80 border border-[#EBE8E2] dark:border-white/10"
@@ -222,96 +262,127 @@ export function AmmoComposerSheet({
                   );
                 })}
               </div>
+
+              <span className="shrink-0 rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-[#71717A] dark:text-[#E4DFDB]/75">
+                {t.ammo.quotaBadge(dinerAmmoUsed)}
+              </span>
+
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => onOpenChange(false)}
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#71717A] hover:bg-black/[0.05] dark:text-[#E4DFDB]/65 dark:hover:bg-white/[0.08] active:scale-95"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
 
-            {/* One-Tap Quick Chips */}
-            <div className="flex flex-wrap gap-1.5">
+            {/* Single-row scrollable quick chips */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
               {t.ammo.quickChips.map((chip) => (
                 <button
                   key={chip}
                   type="button"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setText(chip.slice(0, 80));
                     setInlineError(null);
                     inputRef.current?.focus();
                   }}
-                  className="rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-3 py-1.5 text-[12px] font-medium text-[#18181B] dark:text-[#E4DFDB] transition-transform hover:bg-[#E5E1D8] dark:hover:bg-white/[0.14] active:scale-[0.97]"
+                  className="shrink-0 rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-2.5 py-1 text-[11.5px] font-medium text-[#18181B] dark:text-[#E4DFDB] transition-transform hover:bg-[#E5E1D8] dark:hover:bg-white/[0.14] active:scale-[0.97]"
                 >
                   {chip}
                 </button>
               ))}
             </div>
+          </>
+        )}
 
-            {/* 1-Line 80-Char Input */}
-            <div className="flex flex-col gap-1">
-              <div className="relative">
-                <input
-                  ref={inputRef}
-                  type="text"
-                  maxLength={80}
-                  value={text}
-                  onChange={(e) => {
-                    setText(e.target.value);
-                    if (inlineError) setInlineError(null);
-                  }}
-                  onPaste={(e) =>
-                    handlePlainTextPaste({
-                      event: e,
-                      currentValue: text,
-                      maxLength: 80,
-                      onChange: (next) => {
-                        setText(next);
-                        if (inlineError) setInlineError(null);
-                      },
-                      onNonTextRejected: () =>
-                        setInlineError(t.ammo.textOnlyPasteError),
-                    })
-                  }
-                  onDrop={(e) => e.preventDefault()}
-                  placeholder={currentPlaceholder}
-                  className="min-h-[46px] w-full rounded-2xl border border-[#EBE8E2] dark:border-white/15 bg-white dark:bg-[#18181B] px-3.5 pr-14 text-[15px] text-[#18181B] dark:text-[#FAF9F6] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#F04E23] focus:outline-none"
-                />
-                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] font-medium tabular-nums text-[#71717A] dark:text-[#E4DFDB]/50">
-                  {text.length}/80
-                </span>
-              </div>
-              {inlineError && (
-                <p className="px-1 text-[12px] font-medium text-[#D92D20] dark:text-[#FF7A59]">
-                  {inlineError}
-                </p>
+        {/* Slim input bar */}
+        <div className="flex items-center gap-1.5">
+          {open && (
+            <button
+              type="button"
+              disabled={!activeDinerId}
+              aria-label={t.ammo.secretSnitchLabel}
+              aria-pressed={effectiveAnonymous}
+              title={t.ammo.secretSnitchLabel}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setIsAnonymous((prev) => !prev);
+                inputRef.current?.focus();
+              }}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 ${
+                effectiveAnonymous
+                  ? "border-[#18181B]/15 bg-[#18181B] text-white dark:border-white/15 dark:bg-white/15 dark:text-[#FAF9F6]"
+                  : "border-[#EBE8E2] bg-white text-[#71717A] dark:border-white/10 dark:bg-white/[0.04] dark:text-[#E4DFDB]/60"
+              } disabled:opacity-60`}
+            >
+              {effectiveAnonymous ? (
+                <EyeOff className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Eye className="h-4 w-4" aria-hidden="true" />
               )}
-            </div>
+            </button>
+          )}
 
-            {/* Secret Snitch Toggle */}
-            <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 rounded-2xl border border-[#EBE8E2] dark:border-white/10 bg-white/80 dark:bg-white/[0.04] px-3.5 py-2">
-              <span className="flex items-center gap-2 text-[13px] font-medium text-[#18181B] dark:text-[#E4DFDB]">
-                <EyeOff
-                  className="h-4 w-4 text-[#71717A] dark:text-[#E4DFDB]/60"
-                  aria-hidden="true"
-                />
-                <span>{t.ammo.secretSnitchLabel}</span>
+          <div className="relative min-w-0 flex-1">
+            <input
+              ref={inputRef}
+              type="text"
+              maxLength={80}
+              tabIndex={open ? 0 : -1}
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (inlineError) setInlineError(null);
+              }}
+              onPaste={(e) =>
+                handlePlainTextPaste({
+                  event: e,
+                  currentValue: text,
+                  maxLength: 80,
+                  onChange: (next) => {
+                    setText(next);
+                    if (inlineError) setInlineError(null);
+                  },
+                  onNonTextRejected: () =>
+                    setInlineError(t.ammo.textOnlyPasteError),
+                })
+              }
+              onDrop={(e) => e.preventDefault()}
+              placeholder={currentPlaceholder}
+              className="min-h-[40px] w-full rounded-full border border-[#EBE8E2] dark:border-white/15 bg-white dark:bg-[#18181B] px-3.5 pr-12 text-[16px] sm:text-[14px] text-[#18181B] dark:text-[#FAF9F6] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#F04E23] focus:outline-none"
+            />
+            {open && (
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10.5px] font-medium tabular-nums text-[#71717A] dark:text-[#E4DFDB]/50">
+                {text.length}/80
               </span>
-              <Switch
-                checked={activeDinerId ? isAnonymous : true}
-                disabled={!activeDinerId}
-                onCheckedChange={setIsAnonymous}
-              />
-            </label>
+            )}
+          </div>
 
-            {/* Submit Button */}
+          {open && (
             <button
               type="submit"
               disabled={submitting || !text.trim()}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#F04E23] px-5 text-[15px] font-bold text-white transition-all hover:bg-[#E5392A] active:scale-[0.98] disabled:bg-[#D4D1CA] dark:disabled:bg-white/10 disabled:text-white/70"
+              aria-label={t.ammo.dropAmmoBtn}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white transition-all hover:bg-[#E5392A] active:scale-95 disabled:bg-[#D4D1CA] dark:disabled:bg-white/10 disabled:text-white/70"
             >
-              {submitting && (
+              {submitting ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <ArrowUp className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
               )}
-              <span>{t.ammo.dropAmmoBtn}</span>
             </button>
-          </form>
-        </DrawerContent>
-      </Drawer>
+          )}
+        </div>
+
+        {open && inlineError && (
+          <p className="px-2 text-[12px] font-medium text-[#D92D20] dark:text-[#FF7A59]">
+            {inlineError}
+          </p>
+        )}
+      </form>
 
       <ModerationMemeModal
         open={memeRejection.open}
