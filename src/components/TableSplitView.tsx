@@ -2012,7 +2012,7 @@ export function TableSplitView({
       {activeTab === "roast" && (
         <>
           {/* Top Action Row: optional loaded ammo badge (cols 1-2) + + Add Ammo centered directly under Roast tab (col 3) */}
-          <div className="-mt-1.5 mb-[10px] grid grid-cols-4 items-center px-4">
+          <div className="-mt-4 mb-[10px] grid grid-cols-4 items-center px-4">
             <div className="col-span-2 flex min-w-0 items-center gap-1.5">
               {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
                 <span className="inline-flex min-h-[28px] shrink-0 items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11px] font-bold leading-none text-[#F04E23] tabular-nums">
