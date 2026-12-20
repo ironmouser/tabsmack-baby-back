@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { cookies } from "next/headers";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users,
+  groups,
   receipts,
   lineItems,
   receiptDiners,
@@ -28,6 +29,27 @@ import { resolveServerLocale } from "@/lib/i18n-server";
 import type { SplitMode } from "@/lib/split-math";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+const EXTENSION_MIME_MAP: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+  heic: "image/heic",
+  heif: "image/heif",
+};
+
+function resolveImageMimeType(file: File): string | null {
+  if (file.type && file.type.startsWith("image/")) {
+    return file.type;
+  }
+  const ext = file.name.split(".").pop()?.toLowerCase();
+  if (ext && ext in EXTENSION_MIME_MAP) {
+    return EXTENSION_MIME_MAP[ext];
+  }
+  return null;
+}
 
 function generateSlug(length = 6): string {
   const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -63,7 +85,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!file.type.startsWith("image/")) {
+    const resolvedMimeType = resolveImageMimeType(file);
+    if (!resolvedMimeType) {
       return NextResponse.json(
         { error: "Uploaded file must be an image" },
         { status: 400 }
@@ -115,10 +138,10 @@ export async function POST(req: NextRequest) {
     const slug = generateSlug(6);
 
     const [scanned, imageKey] = await Promise.all([
-      scanReceiptImage(imageBuffer, file.type),
+      scanReceiptImage(imageBuffer, resolvedMimeType),
       uploadReceiptImage({
         buffer: imageBuffer,
-        mimeType: file.type,
+        mimeType: resolvedMimeType,
         slug,
       }).catch((err) => {
         console.error("S3 upload failed (continuing without stored image):", err);
@@ -178,12 +201,22 @@ export async function POST(req: NextRequest) {
         ownerId = newUser.id;
       }
 
+      let verifiedGroupId: number | null = null;
+      if (groupId !== null) {
+        const [ownedGroup] = await tx
+          .select({ id: groups.id })
+          .from(groups)
+          .where(and(eq(groups.id, groupId), eq(groups.ownerId, ownerId)))
+          .limit(1);
+        verifiedGroupId = ownedGroup?.id ?? null;
+      }
+
       const [receipt] = await tx
         .insert(receipts)
         .values({
           slug,
           ownerId,
-          groupId,
+          groupId: verifiedGroupId,
           restaurantName: scanned.restaurantName,
           subtotalCents: scanned.subtotalCents,
           taxCents: scanned.taxCents,

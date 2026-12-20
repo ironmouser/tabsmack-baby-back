@@ -378,10 +378,18 @@ export function ReceiptScannerForm({
         body: formData,
       });
 
-      const data: ScannedReceiptResponse & {
+      const rawBody = await res.text();
+      let data: Partial<ScannedReceiptResponse> & {
         error?: string;
         code?: string;
-      } = await res.json();
+      } = {};
+      if (rawBody) {
+        try {
+          data = JSON.parse(rawBody);
+        } catch {
+          // Non-JSON response (e.g. proxy 502/504/413 HTML page)
+        }
+      }
 
       if (!res.ok) {
         if (res.status === 422 || data.code === "UNABLE_TO_CAPTURE") {
@@ -392,11 +400,21 @@ export function ReceiptScannerForm({
           }
           return;
         }
-        throw new Error(data.error || "Could not scan receipt");
+        throw new Error(
+          data.error ||
+            (res.status === 413
+              ? "Image exceeds 10MB limit"
+              : "Could not scan receipt")
+        );
       }
 
-      setScanned(data);
-      if (data.receipt.hasAutoGratuity) {
+      if (!data.slug || !data.receipt || !data.items) {
+        throw new Error("Could not scan receipt");
+      }
+
+      const scannedPayload = data as ScannedReceiptResponse;
+      setScanned(scannedPayload);
+      if (scannedPayload.receipt.hasAutoGratuity) {
         setTipPercent(0);
         toast(t.scanner.autoGratToast);
       } else {

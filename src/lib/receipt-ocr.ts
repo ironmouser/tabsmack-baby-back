@@ -53,24 +53,80 @@ export interface ScannedReceiptData {
   serverName: string | null;
 }
 
+function stripJsonMarkdownFences(raw: string): string {
+  const trimmed = raw.trim();
+  const fencedMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fencedMatch?.[1]) {
+    return fencedMatch[1].trim();
+  }
+  return trimmed
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+function parseOcrJson(rawText: string): unknown {
+  try {
+    return JSON.parse(rawText);
+  } catch {
+    return JSON.parse(stripJsonMarkdownFences(rawText));
+  }
+}
+
+const optionalNonEmptyString = z.preprocess(
+  (v) => (typeof v === "string" && v.trim().length > 0 ? v.trim() : null),
+  z.string().nullable()
+);
+
 const ReceiptOcrItemSchema = z.object({
-  name: z.string().min(1),
-  qty: z.number().int().min(1).default(1),
-  total_price_cents: z.number().int(),
+  name: z.preprocess(
+    (v) => (typeof v === "string" ? v.trim() : ""),
+    z.string().min(1)
+  ),
+  qty: z.preprocess(
+    (v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(1, Math.round(v)) : 1),
+    z.number().int().min(1)
+  ),
+  total_price_cents: z.preprocess(
+    (v) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : NaN),
+    z.number().int()
+  ),
 });
 
 const ReceiptOcrSchema = z.object({
-  restaurant_name: z.string().min(1).default("Restaurant Tab"),
-  items: z.array(ReceiptOcrItemSchema).default([]),
-  tax_cents: z.number().int().min(0).default(0),
-  surcharge_cents: z.number().int().min(0).default(0),
-  discount_cents: z.number().int().min(0).default(0),
-  has_auto_gratuity: z.boolean().default(false),
-  cuisine: z.string().min(1).default("Dining"),
-  has_alcohol: z.boolean().default(false),
-  ticket_size: z.enum(["small", "medium", "large"]).optional(),
-  printed_time: z.string().trim().min(1).nullable().optional(),
-  server_name: z.string().trim().min(1).nullable().optional(),
+  restaurant_name: z.preprocess(
+    (v) => (typeof v === "string" && v.trim().length > 0 ? v.trim() : "Restaurant Tab"),
+    z.string().min(1)
+  ),
+  items: z.preprocess(
+    (v) => (Array.isArray(v) ? v : []),
+    z.array(ReceiptOcrItemSchema)
+  ),
+  tax_cents: z.preprocess(
+    (v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0),
+    z.number().int().min(0)
+  ),
+  surcharge_cents: z.preprocess(
+    (v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0),
+    z.number().int().min(0)
+  ),
+  discount_cents: z.preprocess(
+    (v) => (typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : 0),
+    z.number().int().min(0)
+  ),
+  has_auto_gratuity: z.preprocess((v) => Boolean(v), z.boolean()),
+  cuisine: z.preprocess(
+    (v) => (typeof v === "string" && v.trim().length > 0 ? v.trim() : "Dining"),
+    z.string().min(1)
+  ),
+  has_alcohol: z.preprocess((v) => Boolean(v), z.boolean()),
+  ticket_size: z
+    .enum(["small", "medium", "large"])
+    .nullable()
+    .optional()
+    .transform((v) => v ?? undefined),
+  printed_time: optionalNonEmptyString.optional(),
+  server_name: optionalNonEmptyString.optional(),
 });
 
 export async function scanReceiptImage(
@@ -132,10 +188,15 @@ Rules:
 
   const rawText = completion.choices[0]?.message?.content;
   if (!rawText) {
-    throw new Error("OpenRouter OCR returned an empty response");
+    throw new UnableToCaptureReceiptError("OpenRouter OCR returned an empty response");
   }
 
-  const parsed = ReceiptOcrSchema.parse(JSON.parse(rawText));
+  const parsedResult = ReceiptOcrSchema.safeParse(parseOcrJson(rawText));
+  if (!parsedResult.success) {
+    console.error("[receipt-ocr] OCR JSON failed schema validation:", parsedResult.error.flatten());
+    throw new UnableToCaptureReceiptError("OCR output did not match expected receipt schema");
+  }
+  const parsed = parsedResult.data;
 
   // Separate any negative discount lines if the model kept them in `items`
   const positiveRawItems = parsed.items.filter((i) => i.total_price_cents >= 0);
