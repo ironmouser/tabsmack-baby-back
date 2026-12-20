@@ -5,7 +5,6 @@ import { ArrowUp, Eye, EyeOff, Loader2, Target, X } from "lucide-react";
 import { toast } from "sonner";
 import { handlePlainTextPaste } from "@/lib/paste-guard";
 import type { HydratedDiner } from "@/lib/receipt-data";
-import { useKeyboardOffset } from "@/lib/use-keyboard-offset";
 import { useLocale } from "./LocaleProvider";
 import { ModerationMemeModal } from "./ModerationMemeModal";
 
@@ -34,7 +33,6 @@ export function AmmoComposerSheet({
   const { locale, t } = useLocale();
   const internalInputRef = useRef<HTMLInputElement | null>(null);
   const inputRef = externalInputRef ?? internalInputRef;
-  const { keyboardOffset } = useKeyboardOffset(open);
 
   const [targetDinerId, setTargetDinerId] = useState<number | null>(
     initialTargetDinerId
@@ -190,20 +188,17 @@ export function AmmoComposerSheet({
 
   return (
     <>
-      {/* Always-mounted keyboard-docked overlay (no backdrop so feed/receipt remains scrollable) */}
+      {/* Always-mounted flex-docked composer (no fixed positioning or backdrop, so iOS cannot float/scroll it) */}
       <form
         onSubmit={handleSubmit}
         role={open ? "dialog" : undefined}
         aria-modal={open ? true : undefined}
         aria-label={open ? t.ammo.composerTitle : undefined}
         aria-hidden={!open}
-        style={{
-          bottom: open ? `${keyboardOffset}px` : "0px",
-        }}
         className={
           open
-            ? "fixed inset-x-0 z-50 mx-auto flex w-full max-w-md flex-col gap-2 rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6]/98 dark:bg-[#110c0b]/98 px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] backdrop-blur-xl pb-[max(0.65rem,env(safe-area-inset-bottom))]"
-            : "fixed bottom-0 left-0 z-[-1] h-px w-px overflow-hidden opacity-0 pointer-events-none"
+            ? "mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+            : "h-0 w-0 overflow-hidden opacity-0 pointer-events-none"
         }
       >
         {open && (

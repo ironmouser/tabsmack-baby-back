@@ -36,7 +36,7 @@ import {
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonaMetaById } from "@/lib/personas";
 import { handlePlainTextPaste } from "@/lib/paste-guard";
-import { useKeyboardOffset } from "@/lib/use-keyboard-offset";
+import { useVisualViewportHeight } from "@/lib/use-keyboard-offset";
 import type {
   BanterReactionSummary,
   HydratedBanterEvent,
@@ -160,9 +160,7 @@ export function BanterTheater({
   const [clapBackError, setClapBackError] = useState<string | null>(null);
   const [showAllInline, setShowAllInline] = useState(false);
   const [isComposerFocused, setIsComposerFocused] = useState(false);
-  const { keyboardOffset, isKeyboardOpen } = useKeyboardOffset(
-    standalone && isComposerFocused
-  );
+  const { isKeyboardOpen } = useVisualViewportHeight();
   const [memeRejection, setMemeRejection] = useState<{
     open: boolean;
     memeUrl: string | null;
@@ -904,11 +902,7 @@ export function BanterTheater({
               )}
 
               {/* 2. Full-Width Facebook-Style Comment Feed (No Background) */}
-              <div
-                className={`flex flex-col gap-3.5 bg-transparent px-4 py-3 ${
-                  standalone && isComposerFocused ? "pb-28" : ""
-                }`}
-              >
+              <div className="flex flex-col gap-3.5 bg-transparent px-4 py-3">
                 {chronological.length > 2 && !(standalone && showAllInline) && (
                   <button
                     type="button"
@@ -1044,20 +1038,9 @@ export function BanterTheater({
         )}
       </section>
 
-      {/* Option A: Persistent IG/Facebook-Style Bottom Composer & Summary Dock (Standalone Roast Tab) */}
+      {/* Option A: Persistent IG/Facebook-Style Bottom Composer & Summary Dock (Sticky inside vvHeight scroll shell) */}
       {standalone && (
-        <div
-          style={
-            isComposerFocused
-              ? { bottom: `${keyboardOffset}px` }
-              : undefined
-          }
-          className={
-            isComposerFocused
-              ? "fixed inset-x-0 z-30 mx-auto flex w-full max-w-md flex-col gap-2 border-t border-[#EBE8E2] dark:border-white/10 bg-[#FAF9F6]/98 dark:bg-[#0B0A0A]/98 px-4 pt-2.5 pb-[max(0.65rem,env(safe-area-inset-bottom))] shadow-[0_-6px_24px_rgba(0,0,0,0.18)] backdrop-blur-xl"
-              : "sticky bottom-0 z-20 flex flex-col gap-2.5 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          }
-        >
+        <div className="sticky bottom-0 z-20 flex flex-col gap-2.5 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {!activeDiner ? (
             <button
               type="button"

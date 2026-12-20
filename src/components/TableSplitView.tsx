@@ -62,6 +62,7 @@ import {
 } from "@/components/UpgradePlacements";
 import { Separator } from "@/components/ui/separator";
 import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
+import { useVisualViewportHeight } from "@/lib/use-keyboard-offset";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
 
@@ -102,6 +103,7 @@ export function TableSplitView({
   initialHandles?: PaymentHandlesValue;
 }) {
   const { locale: uiLocale, t } = useLocale();
+  const { viewportHeight } = useVisualViewportHeight();
   const [state, setState] = useState<HydratedReceiptState>(initialState);
   const prevStateRef = useRef<HydratedReceiptState>(initialState);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -843,8 +845,11 @@ export function TableSplitView({
     : 0;
 
   return (
-    <main className="flex flex-col pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-      <div ref={headerRef}>
+    <main
+      style={viewportHeight ? { height: `${viewportHeight}px` } : undefined}
+      className="fixed inset-x-0 top-0 flex h-[100dvh] flex-col overflow-hidden"
+    >
+      <div ref={headerRef} className="shrink-0">
         <AppHeader
           title="TabSmack"
           subtitle={
@@ -875,6 +880,7 @@ export function TableSplitView({
         onMouseLeave={roastPopup.handleMouseLeave}
       />
 
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
       <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pt-3">
         {/* Segmented Pill 4-Tab Phase Switcher */}
         <div className="px-4">
@@ -2406,7 +2412,7 @@ export function TableSplitView({
       </div>
 
       {/* Bottom Settlement Summary */}
-      <footer className="border-t border-black/[0.08] dark:border-white/[0.06] px-4 pt-3 text-center text-[13px] font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+      <footer className="border-t border-black/[0.08] dark:border-white/[0.06] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[13px] font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
         {t.table.footerSettled(settledCount, state.diners.length)} &bull;{" "}
         <NumberFlow
           value={state.split.grandTotalCents / 100}
@@ -2414,6 +2420,7 @@ export function TableSplitView({
         />{" "}
         {t.table.footerTotalSuffix}
       </footer>
+      </div>
       </div>
 
       {/* Vaul Drawer: + Guest QR & Share */}
