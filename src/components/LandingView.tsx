@@ -133,8 +133,6 @@ export function LandingView({ isDev }: LandingViewProps) {
           </div>
         </section>
 
-        <div aria-hidden="true" className="section-band" />
-
         {/* One-Click Login Card */}
         <section className="flex flex-col gap-2">
           <LoginCard isDev={isDev} embedded />

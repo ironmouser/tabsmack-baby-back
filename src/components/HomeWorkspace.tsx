@@ -124,10 +124,6 @@ export function HomeWorkspace({
         </section>
       )}
 
-      {scannerStep === "capture" && receipts.length > 0 && (
-        <div aria-hidden="true" className="section-band" />
-      )}
-
       <SettingsMenuDrawer
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
