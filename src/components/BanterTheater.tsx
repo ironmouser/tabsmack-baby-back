@@ -685,7 +685,7 @@ export function BanterTheater({
                           <div className="flex items-center">
                             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white/90 border border-white/10">
                               <ShieldAlert
-                                className="h-3.5 w-3.5 text-[#F04E23]"
+                                className="h-[calc(var(--spacing)*10)] w-10 shrink-0 text-[#F04E23]"
                                 aria-hidden="true"
                               />
                               <span>

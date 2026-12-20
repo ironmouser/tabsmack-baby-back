@@ -2011,11 +2011,11 @@ export function TableSplitView({
       {/* ==================== TAB 3: ROAST ==================== */}
       {activeTab === "roast" && (
         <>
-          {/* Top Action Row: optional loaded ammo badge (left) + compact orange + Add Ammo (right) */}
-          <div className="flex items-center justify-between gap-2 px-4 pt-0.5">
-            <div className="flex min-w-0 items-center gap-1.5">
+          {/* Top Action Row: optional loaded ammo badge (cols 1-2) + + Add Ammo centered directly under Roast tab (col 3) */}
+          <div className="-mt-1.5 mb-[10px] grid grid-cols-4 items-center px-4">
+            <div className="col-span-2 flex min-w-0 items-center gap-1.5">
               {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
-                <span className="inline-flex min-h-[28px] shrink-0 items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11px] font-bold text-[#F04E23] tabular-nums">
+                <span className="inline-flex min-h-[28px] shrink-0 items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11px] font-bold leading-none text-[#F04E23] tabular-nums">
                   {t.ammo.loadedBadge(ammoCountOverride ?? state.receipt.ammoCount)}
                 </span>
               )}
@@ -2023,7 +2023,7 @@ export function TableSplitView({
             <button
               type="button"
               onClick={() => openAmmoOverlay(null)}
-              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.97]"
+              className="col-start-3 justify-self-center inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold leading-none text-white whitespace-nowrap transition-transform active:scale-[0.97]"
             >
               <span>{t.ammo.addAmmoCompact}</span>
             </button>
