@@ -530,8 +530,9 @@ export function BanterTheater({
     const displayAuthorName =
       event.authorName === "TabSmack AI" ? "TabSmack" : event.authorName;
     const displayContent =
-      event.type === "mic_drop" && !event.content.trimEnd().endsWith("🎤")
-        ? `${event.content.trimEnd()} 🎤`
+      event.type === "mic_drop" &&
+      !event.content.trimEnd().endsWith("[mic drop]🖐️🎤")
+        ? `${event.content.trimEnd()} [mic drop]🖐️🎤`
         : event.content;
 
     return (
@@ -671,130 +672,132 @@ export function BanterTheater({
 
   const contentBody = (
     <div className={standalone ? "flex flex-col gap-3" : "flex flex-col gap-3.5 pt-0.5"}>
-              {/* 1. Audio Player Section (Transparent Child) */}
+              {/* 1. Audio Player Section (Styled like previous Table Banter Card, non-collapsible) */}
               {tier === "audio_upgrade" && (
-                <div
-                  id="table-roast-audio-section"
-                  className="bg-transparent px-4 py-3 text-[#18181B] dark:text-[#E4DFDB]"
-                >
-                  {roastAudioUrl ? (
-                    <div className="flex flex-col gap-3">
-                      {explicitMode && (
-                        <div className="flex items-center">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10">
-                            <ShieldAlert
-                              className="h-3.5 w-3.5 text-[#F04E23]"
-                              aria-hidden="true"
-                            />
-                            <span>
-                              {t.explicitMode.audioWarningBadge} ·{" "}
-                              {t.explicitMode.audioVolumeHint}
-                            </span>
-                          </span>
-                        </div>
-                      )}
-
-                      <div className="flex items-center gap-3">
-                        <button
-                          id="play-table-roast-btn"
-                          type="button"
-                          onClick={onToggleRoastAudio}
-                          aria-label={
-                            isPlayingRoast
-                              ? t.banter.pauseAudio
-                              : t.banter.playTableRoast
-                          }
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white shadow-md hover:bg-[#E5392A] active:scale-95 transition-transform"
-                        >
-                          {isPlayingRoast ? (
-                            <Pause className="h-5 w-5 fill-current" />
-                          ) : (
-                            <Play className="h-5 w-5 fill-current translate-x-0.5" />
-                          )}
-                        </button>
-
-                        <div className="flex min-w-0 flex-1 items-center gap-3">
-                          <span className="shrink-0 text-[14px] font-semibold text-[#18181B] dark:text-white">
-                            {isPlayingRoast
-                              ? t.banter.pauseAudio
-                              : isHostView
-                                ? t.banter.playTableRoast
-                                : t.banter.listenOnPhone}
-                          </span>
-
-                          {/* Clean Audio Waveform Graphic */}
-                          <div
-                            aria-hidden="true"
-                            className="flex h-6 flex-1 items-center justify-center gap-[2px] overflow-hidden"
-                          >
-                            {WAVEFORM_BARS.map((heightPct, idx) => (
-                              <span
-                                key={idx}
-                                style={{ height: `${heightPct}%` }}
-                                className={`w-[2.5px] rounded-full transition-colors duration-200 ${
-                                  isPlayingRoast
-                                    ? idx % 2 === 0
-                                      ? "bg-[#F04E23] animate-pulse"
-                                      : "bg-[#18181B]/75 dark:bg-white/80"
-                                    : "bg-[#18181B]/20 dark:bg-white/35"
-                                }`}
+                <div className="px-4">
+                  <div
+                    id="table-roast-audio-section"
+                    className="rounded-2xl bg-[#111111] dark:bg-[#37201c] px-4 py-3.5 text-white border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)]"
+                  >
+                    {roastAudioUrl ? (
+                      <div className="flex flex-col gap-3">
+                        {explicitMode && (
+                          <div className="flex items-center">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white/90 border border-white/10">
+                              <ShieldAlert
+                                className="h-3.5 w-3.5 text-[#F04E23]"
+                                aria-hidden="true"
                               />
-                            ))}
+                              <span>
+                                {t.explicitMode.audioWarningBadge} ·{" "}
+                                {t.explicitMode.audioVolumeHint}
+                              </span>
+                            </span>
                           </div>
-
-                          <span className="shrink-0 text-[12px] font-medium tabular-nums text-[#18181B]/70 dark:text-white/65">
-                            1:24
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Bottom Utility Strip */}
-                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                        {onOpenReelBuilder && chronological.length > 0 && (
-                          <button
-                            type="button"
-                            onClick={onOpenReelBuilder}
-                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
-                          >
-                            <Camera
-                              className="h-3.5 w-3.5 text-[#F04E23]"
-                              aria-hidden="true"
-                            />
-                            <span>{t.reels.openBuilderTrigger}</span>
-                          </button>
                         )}
 
+                        <div className="flex items-center gap-3">
+                          <button
+                            id="play-table-roast-btn"
+                            type="button"
+                            onClick={onToggleRoastAudio}
+                            aria-label={
+                              isPlayingRoast
+                                ? t.banter.pauseAudio
+                                : t.banter.playTableRoast
+                            }
+                            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white shadow-md hover:bg-[#E5392A] active:scale-95 transition-transform"
+                          >
+                            {isPlayingRoast ? (
+                              <Pause className="h-5 w-5 fill-current" />
+                            ) : (
+                              <Play className="h-5 w-5 fill-current translate-x-0.5" />
+                            )}
+                          </button>
+
+                          <div className="flex min-w-0 flex-1 items-center gap-3">
+                            <span className="shrink-0 text-[14px] font-semibold text-white">
+                              {isPlayingRoast
+                                ? t.banter.pauseAudio
+                                : isHostView
+                                  ? t.banter.playTableRoast
+                                  : t.banter.listenOnPhone}
+                            </span>
+
+                            {/* Clean Audio Waveform Graphic */}
+                            <div
+                              aria-hidden="true"
+                              className="flex h-6 flex-1 items-center justify-center gap-[2px] overflow-hidden"
+                            >
+                              {WAVEFORM_BARS.map((heightPct, idx) => (
+                                <span
+                                  key={idx}
+                                  style={{ height: `${heightPct}%` }}
+                                  className={`w-[2.5px] rounded-full transition-colors duration-200 ${
+                                    isPlayingRoast
+                                      ? idx % 2 === 0
+                                        ? "bg-[#F04E23] animate-pulse"
+                                        : "bg-white/80"
+                                      : "bg-white/35"
+                                  }`}
+                                />
+                              ))}
+                            </div>
+
+                            <span className="shrink-0 text-[12px] font-medium tabular-nums text-white/70">
+                              1:24
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Bottom Utility Strip */}
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                          {onOpenReelBuilder && chronological.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={onOpenReelBuilder}
+                              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
+                            >
+                              <Camera
+                                className="h-3.5 w-3.5 text-[#F04E23]"
+                                aria-hidden="true"
+                              />
+                              <span>{t.reels.openBuilderTrigger}</span>
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={sharingAudio}
+                            aria-label={t.banter.shareBtn}
+                            onClick={onShareAudio}
+                            className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
+                          >
+                            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              {sharingAudio ? "..." : t.banter.shareBtn}
+                            </span>
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      isHostView && (
                         <button
                           type="button"
-                          disabled={sharingAudio}
-                          aria-label={t.banter.shareBtn}
-                          onClick={onShareAudio}
-                          className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-black/[0.05] dark:bg-white/10 px-2.5 text-[12px] font-medium text-[#18181B] dark:text-white/90 border border-black/[0.08] dark:border-white/10 hover:bg-black/[0.09] dark:hover:bg-white/15 active:scale-95 transition-transform"
+                          disabled={generatingRoast}
+                          onClick={onGenerateUpgradedRoast}
+                          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#F04E23] px-4 text-[13px] font-bold text-white hover:bg-[#E5392A] disabled:opacity-60 active:scale-[0.98] transition-transform"
                         >
-                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Volume2 className="h-4 w-4" />
                           <span>
-                            {sharingAudio ? "..." : t.banter.shareBtn}
+                            {generatingRoast
+                              ? t.banter.generatingVoice
+                              : t.banter.generateVoice}
                           </span>
                         </button>
-                      </div>
-                    </div>
-                  ) : (
-                    isHostView && (
-                      <button
-                        type="button"
-                        disabled={generatingRoast}
-                        onClick={onGenerateUpgradedRoast}
-                        className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#F04E23] px-4 text-[13px] font-bold text-white hover:bg-[#E5392A] disabled:opacity-60 active:scale-[0.98] transition-transform"
-                      >
-                        <Volume2 className="h-4 w-4" />
-                        <span>
-                          {generatingRoast
-                            ? t.banter.generatingVoice
-                            : t.banter.generateVoice}
-                        </span>
-                      </button>
-                    )
-                  )}
+                      )
+                    )}
+                  </div>
                 </div>
               )}
 
