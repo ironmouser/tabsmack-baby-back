@@ -68,7 +68,7 @@ export function AmmoComposerSheet({
 
       // Ensure focus for non-iOS or programmatic opens (iOS uses synchronous focus in onClick).
       if (document.activeElement !== inputRef.current) {
-        inputRef.current?.focus();
+        inputRef.current?.focus({ preventScroll: true });
       }
     } else if (document.activeElement === inputRef.current) {
       inputRef.current?.blur();
@@ -154,7 +154,7 @@ export function AmmoComposerSheet({
       if (nextUsed >= 3) {
         onOpenChange(false);
       } else {
-        inputRef.current?.focus();
+        inputRef.current?.focus({ preventScroll: true });
       }
     } catch (err) {
       setInlineError(
@@ -180,7 +180,7 @@ export function AmmoComposerSheet({
     setText("");
     setInlineError(null);
     setTimeout(() => {
-      inputRef.current?.focus();
+      inputRef.current?.focus({ preventScroll: true });
     }, 60);
   }
 
@@ -197,8 +197,8 @@ export function AmmoComposerSheet({
         aria-hidden={!open}
         className={
           open
-            ? "mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 overflow-hidden rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] pb-[max(0.65rem,env(safe-area-inset-bottom))]"
-            : "fixed top-0 left-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
+            ? "sticky bottom-0 z-40 mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 [overflow:clip] rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+            : "h-0 w-full max-w-md shrink-0 [overflow:clip] opacity-0 pointer-events-none"
         }
       >
         {open && (
@@ -218,7 +218,7 @@ export function AmmoComposerSheet({
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setTargetDinerId(null);
-                    inputRef.current?.focus();
+                    inputRef.current?.focus({ preventScroll: true });
                   }}
                   className={`min-h-[30px] shrink-0 rounded-full px-3 text-[12px] font-semibold transition-all active:scale-[0.97] ${
                     targetDinerId === null
@@ -238,7 +238,7 @@ export function AmmoComposerSheet({
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         setTargetDinerId(diner.id);
-                        inputRef.current?.focus();
+                        inputRef.current?.focus({ preventScroll: true });
                       }}
                       className={`min-h-[30px] shrink-0 rounded-full px-3 text-[12px] font-semibold transition-all active:scale-[0.97] ${
                         selected
@@ -277,7 +277,7 @@ export function AmmoComposerSheet({
                   onClick={() => {
                     setText(chip.slice(0, 80));
                     setInlineError(null);
-                    inputRef.current?.focus();
+                    inputRef.current?.focus({ preventScroll: true });
                   }}
                   className="shrink-0 rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-2.5 py-1 text-[11.5px] font-medium text-[#18181B] dark:text-[#E4DFDB] transition-transform hover:bg-[#E5E1D8] dark:hover:bg-white/[0.14] active:scale-[0.97]"
                 >
@@ -301,7 +301,7 @@ export function AmmoComposerSheet({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setIsAnonymous((prev) => !prev);
-                inputRef.current?.focus();
+                inputRef.current?.focus({ preventScroll: true });
               }}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border transition-all active:scale-95 ${
                 effectiveAnonymous

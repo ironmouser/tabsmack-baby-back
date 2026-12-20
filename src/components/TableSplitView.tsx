@@ -167,7 +167,7 @@ export function TableSplitView({
   const ammoInputRef = useRef<HTMLInputElement | null>(null);
   const openAmmoOverlay = useCallback((targetDinerId: number | null = null) => {
     setAmmoTargetDinerId(targetDinerId);
-    ammoInputRef.current?.focus();
+    ammoInputRef.current?.focus({ preventScroll: true });
     setAmmoOpen(true);
   }, []);
   const roastAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -851,7 +851,13 @@ export function TableSplitView({
           ? { top: `${viewportTop}px`, height: `${viewportHeight}px` }
           : undefined
       }
-      className="fixed inset-x-0 top-0 flex h-[100dvh] flex-col overflow-hidden"
+      onScroll={(e) => {
+        // iOS can programmatically scroll overflow:hidden containers to reveal a focused input; pin to origin.
+        const el = e.currentTarget;
+        if (el.scrollTop !== 0) el.scrollTop = 0;
+        if (el.scrollLeft !== 0) el.scrollLeft = 0;
+      }}
+      className="fixed inset-x-0 top-0 flex h-[100dvh] flex-col overflow-hidden [overflow:clip]"
     >
       <div ref={headerRef} className="shrink-0">
         <AppHeader
@@ -1346,7 +1352,7 @@ export function TableSplitView({
           </section>
 
           {/* Sticky Bottom CTA with Safe-Area Padding */}
-          <div className="sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
             <button
               type="button"
               onClick={() => setActiveTab("settle")}
@@ -1989,7 +1995,7 @@ export function TableSplitView({
           )}
 
           {/* Sticky Bottom CTA routing to Roast tab */}
-          <div className="sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
             <button
               type="button"
               onClick={() => setActiveTab("roast")}
@@ -2052,6 +2058,7 @@ export function TableSplitView({
             }}
             onPromptSelectDiner={() => setWhoAreYouOpen(true)}
             onProceedSummary={() => setActiveTab("summary")}
+            dockHidden={ammoOpen}
             chatOpen={chatOpen}
             onChatOpenChange={setChatOpen}
             onRefreshState={async () => {
@@ -2417,6 +2424,18 @@ export function TableSplitView({
         />{" "}
         {t.table.footerTotalSuffix}
       </footer>
+      <AmmoComposerSheet
+        open={ammoOpen}
+        onOpenChange={setAmmoOpen}
+        inputRef={ammoInputRef}
+        sessionId={state.receipt.id}
+        diners={state.diners}
+        activeDinerId={activeDinerId}
+        initialTargetDinerId={ammoTargetDinerId}
+        onAmmoAdded={(newCount) => {
+          setAmmoCountOverride(newCount);
+        }}
+      />
       </div>
       </div>
 
@@ -2697,18 +2716,6 @@ export function TableSplitView({
         />
       )}
 
-      <AmmoComposerSheet
-        open={ammoOpen}
-        onOpenChange={setAmmoOpen}
-        inputRef={ammoInputRef}
-        sessionId={state.receipt.id}
-        diners={state.diners}
-        activeDinerId={activeDinerId}
-        initialTargetDinerId={ammoTargetDinerId}
-        onAmmoAdded={(newCount) => {
-          setAmmoCountOverride(newCount);
-        }}
-      />
     </main>
   );
 }
