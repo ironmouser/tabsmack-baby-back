@@ -267,10 +267,15 @@ body {
       0 16px 32px -8px rgba(0, 0, 0, 0.36);
   }
 
-  /* Clean Horizontal Hairline Divider */
+  /* 4px Horizontal Section Divider */
   .section-band {
-    height: 1px;
-    background-color: var(--ts-divider);
+    height: 4px;
+    width: 100%;
+    background-color: #f0ece9;
+  }
+
+  .dark .section-band {
+    background-color: #1f1a19;
   }
 
   /* Section Title directly above grouped cards */

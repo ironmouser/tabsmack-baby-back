@@ -1038,7 +1038,7 @@ export function TableSplitView({
                     onClick={() => selectActiveDiner(diner.id)}
                     className={`flex min-h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                       isSelected
-                        ? "bg-white dark:bg-[#110c0b] text-[#18181B] dark:text-[#E4DFDB] border border-[#F04E23]"
+                        ? "bg-white dark:bg-[#110c0b] text-[#18181B] dark:text-[#E4DFDB] border border-[#f04e2399]"
                         : "bg-white dark:bg-[#110c0b] text-[#71717A] dark:text-[#E4DFDB]/75 border border-[#EBE8E2] dark:border-white/[0.1]"
                     }`}
                   >
@@ -1109,9 +1109,12 @@ export function TableSplitView({
 
             {/* Claim your items Section Header */}
             {state.receipt.splitMode !== "even" && (
-              <div className="flex items-baseline justify-between gap-2 px-0.5 pt-1">
-                <h2 className="section-title">{t.table.claimItemsTitle}</h2>
-              </div>
+              <>
+                <div aria-hidden="true" className="section-band" />
+                <div className="flex items-baseline justify-between gap-2 px-0.5 pt-1">
+                  <h2 className="section-title">{t.table.claimItemsTitle}</h2>
+                </div>
+              </>
             )}
 
             {/* Unclaimed Alert Banner */}
@@ -1326,6 +1329,8 @@ export function TableSplitView({
             )}
           </section>
 
+          <div aria-hidden="true" className="section-band" />
+
           {/* Sticky Bottom CTA with Safe-Area Padding */}
           <div className="sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
             <button
@@ -1355,6 +1360,7 @@ export function TableSplitView({
         <>
           {/* Section 1: Host At-Table Tools (Cheat Sheet & Cash Handoffs) */}
           {isHostView && (
+          <>
           <section className="flex flex-col gap-3.5 px-4">
             <div className="px-0.5">
               <h2 className="section-title">{t.table.hostToolsTitle}</h2>
@@ -1511,6 +1517,8 @@ export function TableSplitView({
                 </div>
             </div>
           </section>
+          <div aria-hidden="true" className="section-band" />
+          </>
           )}
 
           {/* Section 2: Individual Settlement Zone */}
@@ -1953,6 +1961,8 @@ export function TableSplitView({
           )}
           </section>
 
+          <div aria-hidden="true" className="section-band" />
+
           {/* Section 3: Post-Settlement Contextual Affiliate Card */}
           {state.receipt.tier === "free" && (
               <section className="flex flex-col gap-3.5 px-4 pb-4">
@@ -1967,6 +1977,9 @@ export function TableSplitView({
                   offer={state.offer}
                 />
               </section>
+          )}
+          {state.receipt.tier === "free" && (
+            <div aria-hidden="true" className="section-band" />
           )}
 
           {/* Sticky Bottom CTA routing to Roast tab */}
@@ -2315,6 +2328,8 @@ export function TableSplitView({
             )}
           </section>
 
+          <div aria-hidden="true" className="section-band" />
+
           {/* Section 2: 1-Field "Join Group" Diner Opt-In */}
           <section className="flex flex-col gap-3.5 px-4">
             <div className="px-0.5">
@@ -2379,6 +2394,8 @@ export function TableSplitView({
             </div>
           </section>
 
+          <div aria-hidden="true" className="section-band" />
+
           {/* Section 3: Post-Settlement Contextual Affiliate Card on Summary Tab */}
           {state.receipt.tier === "free" && (
               <section className="flex flex-col gap-3.5 px-4">
@@ -2393,6 +2410,9 @@ export function TableSplitView({
                   offer={state.offer}
                 />
               </section>
+          )}
+          {state.receipt.tier === "free" && (
+            <div aria-hidden="true" className="section-band" />
           )}
         </>
       )}

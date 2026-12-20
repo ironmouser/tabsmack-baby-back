@@ -783,6 +783,7 @@ export function ReceiptScannerForm({
                 )}
               </div>
             </section>
+            <div aria-hidden="true" className="section-band" />
           </motion.div>
         )}
 
@@ -1030,6 +1031,8 @@ export function ReceiptScannerForm({
                 </div>
               </section>
             </div>
+
+            <div aria-hidden="true" className="section-band" />
 
             <button
               type="button"
@@ -1368,6 +1371,8 @@ export function ReceiptScannerForm({
               </div>
             </div>
 
+            <div aria-hidden="true" className="section-band" />
+
             <button
               type="button"
               disabled={isLaunching}
@@ -1532,6 +1537,8 @@ export function ReceiptScannerForm({
                 </section>
               </div>
             </div>
+
+            <div aria-hidden="true" className="section-band" />
 
             {error && (
               <p
