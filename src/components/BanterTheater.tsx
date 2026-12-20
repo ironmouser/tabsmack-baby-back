@@ -677,7 +677,7 @@ export function BanterTheater({
                 <div className="px-4">
                   <div
                     id="table-roast-audio-section"
-                    className="rounded-2xl bg-[#111111] dark:bg-[#37201c] px-4 py-3.5 text-white border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)]"
+                    className="rounded-2xl bg-[#111111] dark:bg-[#1c2f37] px-4 py-3.5 text-white border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)]"
                   >
                     {roastAudioUrl ? (
                       <div className="flex flex-col gap-3">
@@ -931,7 +931,7 @@ export function BanterTheater({
                 aria-expanded={isExpanded}
                 aria-controls={banterBodyId}
                 onClick={() => setIsExpanded((v) => !v)}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#37201c] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#111111] dark:bg-[#1c2f37] px-4 py-3.5 text-left border border-black/10 dark:border-[oklab(0.53_0.07_0.04/0.29)] shadow-[0_4px_16px_-4px_rgba(24,24,27,0.22),0_1px_4px_rgba(24,24,27,0.12)] active:scale-[0.99] transition-all duration-150"
               >
                 <span className="flex min-w-0 items-center gap-3">
                   <span

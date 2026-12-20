@@ -2020,13 +2020,16 @@ export function TableSplitView({
                 </span>
               )}
             </div>
-            <button
+            <motion.button
               type="button"
+              initial={{ opacity: 0, x: -40 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ type: "spring", stiffness: 420, damping: 30 }}
               onClick={() => openAmmoOverlay(null)}
               className="col-start-3 justify-self-center inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold leading-none text-white whitespace-nowrap transition-transform active:scale-[0.97]"
             >
               <span>{t.ammo.addAmmoCompact}</span>
-            </button>
+            </motion.button>
           </div>
 
           <BanterTheater
