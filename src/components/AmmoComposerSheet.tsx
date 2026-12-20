@@ -34,7 +34,7 @@ export function AmmoComposerSheet({
   const { locale, t } = useLocale();
   const internalInputRef = useRef<HTMLInputElement | null>(null);
   const inputRef = externalInputRef ?? internalInputRef;
-  const keyboardOffset = useKeyboardOffset(open);
+  const { keyboardOffset } = useKeyboardOffset(open);
 
   const [targetDinerId, setTargetDinerId] = useState<number | null>(
     initialTargetDinerId
@@ -190,15 +190,7 @@ export function AmmoComposerSheet({
 
   return (
     <>
-      {open && (
-        <div
-          aria-hidden="true"
-          onClick={() => onOpenChange(false)}
-          className="fixed inset-0 z-40 bg-black/35 backdrop-blur-[2px] transition-opacity"
-        />
-      )}
-
-      {/* Always-mounted keyboard-docked overlay so synchronous focus in onClick raises iOS keyboard */}
+      {/* Always-mounted keyboard-docked overlay (no backdrop so feed/receipt remains scrollable) */}
       <form
         onSubmit={handleSubmit}
         role={open ? "dialog" : undefined}
@@ -227,6 +219,7 @@ export function AmmoComposerSheet({
                 </span>
                 <button
                   type="button"
+                  onPointerDown={(e) => e.preventDefault()}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setTargetDinerId(null);
@@ -246,6 +239,7 @@ export function AmmoComposerSheet({
                     <button
                       key={diner.id}
                       type="button"
+                      onPointerDown={(e) => e.preventDefault()}
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => {
                         setTargetDinerId(diner.id);
@@ -283,6 +277,7 @@ export function AmmoComposerSheet({
                 <button
                   key={chip}
                   type="button"
+                  onPointerDown={(e) => e.preventDefault()}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setText(chip.slice(0, 80));
@@ -307,6 +302,7 @@ export function AmmoComposerSheet({
               aria-label={t.ammo.secretSnitchLabel}
               aria-pressed={effectiveAnonymous}
               title={t.ammo.secretSnitchLabel}
+              onPointerDown={(e) => e.preventDefault()}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
                 setIsAnonymous((prev) => !prev);

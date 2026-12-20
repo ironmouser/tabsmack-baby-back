@@ -2020,54 +2020,41 @@ export function TableSplitView({
             </button>
           </div>
 
-          <div className="pb-4">
-            <BanterTheater
-              standalone
-              slug={slug}
-              tier={state.receipt.tier}
-              roastLocale={state.receipt.locale}
-              selectedPersona={state.receipt.selectedPersona}
-              upgradedByName={state.receipt.upgradedByName}
-              explicitMode={state.receipt.explicitMode}
-              roastAudioUrl={state.receipt.roastAudioUrl}
-              superlatives={state.receipt.superlatives}
-              banter={state.banter}
-              activeDiner={activeDiner}
-              isHostView={isHostView}
-              isPlayingRoast={isPlayingRoast}
-              sharingAudio={sharingAudio}
-              generatingRoast={generatingRoast}
-              onToggleRoastAudio={handleToggleRoastAudio}
-              onShareAudio={handleShareAudio}
-              onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
-              onOpenUpgrade={() => openUpgradeDrawer(null)}
-              onOpenAmmo={() => openAmmoOverlay(null)}
-              onOpenReelBuilder={() => {
-                setReelInitialMode("smackshot");
-                setReelInitialStep("camera");
-                setReelSkipPhotoPrompt(false);
-                setReelOpen(true);
-              }}
-              onPromptSelectDiner={() => setWhoAreYouOpen(true)}
-              chatOpen={chatOpen}
-              onChatOpenChange={setChatOpen}
-              onRefreshState={async () => {
-                await refreshState();
-              }}
-            />
-          </div>
-
-          {/* Sticky Bottom CTA routing to Summary tab */}
-          <div className="sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              onClick={() => setActiveTab("summary")}
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
-            >
-              <span>{t.table.proceedSummaryBtn}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          <BanterTheater
+            standalone
+            slug={slug}
+            tier={state.receipt.tier}
+            roastLocale={state.receipt.locale}
+            selectedPersona={state.receipt.selectedPersona}
+            upgradedByName={state.receipt.upgradedByName}
+            explicitMode={state.receipt.explicitMode}
+            roastAudioUrl={state.receipt.roastAudioUrl}
+            superlatives={state.receipt.superlatives}
+            banter={state.banter}
+            activeDiner={activeDiner}
+            isHostView={isHostView}
+            isPlayingRoast={isPlayingRoast}
+            sharingAudio={sharingAudio}
+            generatingRoast={generatingRoast}
+            onToggleRoastAudio={handleToggleRoastAudio}
+            onShareAudio={handleShareAudio}
+            onGenerateUpgradedRoast={handleGenerateUpgradedRoast}
+            onOpenUpgrade={() => openUpgradeDrawer(null)}
+            onOpenAmmo={() => openAmmoOverlay(null)}
+            onOpenReelBuilder={() => {
+              setReelInitialMode("smackshot");
+              setReelInitialStep("camera");
+              setReelSkipPhotoPrompt(false);
+              setReelOpen(true);
+            }}
+            onPromptSelectDiner={() => setWhoAreYouOpen(true)}
+            onProceedSummary={() => setActiveTab("summary")}
+            chatOpen={chatOpen}
+            onChatOpenChange={setChatOpen}
+            onRefreshState={async () => {
+              await refreshState();
+            }}
+          />
         </>
       )}
 
