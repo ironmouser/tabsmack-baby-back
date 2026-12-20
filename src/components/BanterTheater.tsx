@@ -242,14 +242,6 @@ export function BanterTheater({
     [threadedItems]
   );
 
-  const primaryRoastEvent = useMemo(
-    () =>
-      [...chronological]
-        .reverse()
-        .find((ev) => ev.type !== "clap_back") ?? chronological[0],
-    [chronological]
-  );
-
   function openChatDrawer(focusComposer = false) {
     shouldFocusComposerRef.current = focusComposer;
     setLastSeenId(latestId);
@@ -534,6 +526,10 @@ export function BanterTheater({
 
     const displayAuthorName =
       event.authorName === "TabSmack AI" ? "TabSmack" : event.authorName;
+    const displayContent =
+      event.type === "mic_drop" && !event.content.trimEnd().endsWith("🎤")
+        ? `${event.content.trimEnd()} 🎤`
+        : event.content;
 
     return (
       <motion.div
@@ -582,14 +578,14 @@ export function BanterTheater({
               <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
                 {displayAuthorName}
               </span>
-              <span className="mt-0.5 block">{event.content}</span>
+              <span className="mt-0.5 block">{displayContent}</span>
             </button>
           ) : (
             <div className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3.5 py-2 text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
               <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
                 {displayAuthorName}
               </span>
-              <span className="mt-0.5 block">{event.content}</span>
+              <span className="mt-0.5 block">{displayContent}</span>
             </div>
           )}
 
@@ -1082,28 +1078,9 @@ export function BanterTheater({
               )}
             </form>
           ) : (
-            primaryRoastEvent && (
-              <div className="flex items-center justify-between gap-2 rounded-full border border-[#EBE8E2] dark:border-white/10 bg-white/90 dark:bg-[#18181B]/90 px-3 py-1 backdrop-blur-md">
-                <span className="pl-1 text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/65">
-                  {t.banter.reactBtn}
-                </span>
-                <div className="flex items-center gap-0.5">
-                  {REACTION_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      aria-label={`${t.banter.reactBtn} ${emoji}`}
-                      onClick={() =>
-                        void handleToggleReaction(primaryRoastEvent, emoji)
-                      }
-                      className="flex min-h-[38px] min-w-[38px] items-center justify-center rounded-full text-lg transition-transform hover:bg-[#F5F3EF] dark:hover:bg-white/10 active:scale-90"
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )
+            <div className="flex min-h-[38px] items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/10 bg-white/80 dark:bg-white/[0.06] px-4 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/70 backdrop-blur-md">
+              <span>{t.banter.clapBackUsedPill}</span>
+            </div>
           )}
 
           {onProceedSummary && !isComposerFocused && !isKeyboardOpen && (

@@ -197,15 +197,15 @@ export function AmmoComposerSheet({
         aria-hidden={!open}
         className={
           open
-            ? "mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] pb-[max(0.65rem,env(safe-area-inset-bottom))]"
-            : "h-0 w-0 overflow-hidden opacity-0 pointer-events-none"
+            ? "mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 overflow-hidden rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+            : "fixed top-0 left-0 h-px w-px overflow-hidden opacity-0 pointer-events-none"
         }
       >
         {open && (
           <>
             {/* Compact header + Target Chips row */}
             <div className="flex items-center gap-2">
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto no-scrollbar">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overflow-y-hidden touch-pan-x no-scrollbar">
                 <span
                   aria-hidden="true"
                   className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/15 text-[#F04E23]"
@@ -267,7 +267,7 @@ export function AmmoComposerSheet({
             </div>
 
             {/* Single-row scrollable quick chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto overflow-y-hidden touch-pan-x no-scrollbar">
               {t.ammo.quickChips.map((chip) => (
                 <button
                   key={chip}

@@ -444,6 +444,7 @@ export const UI_COPY = {
       pickNameToast: "Pick your name below to react to messages",
       clapBackSentStatus: (name: string) =>
         `${name}'s Clap Back sent · tap messages to react`,
+      clapBackUsedPill: "You've used your clapback",
       spiceUpShort: "Spice Up",
       clapBackPlaceholder: (name: string) => `Clap back as ${name}…`,
       aiTyping: "TabSmack is typing…",
@@ -1114,6 +1115,7 @@ export const UI_COPY = {
       pickNameToast: "Elige tu nombre abajo para reaccionar",
       clapBackSentStatus: (name: string) =>
         `${name} ya usó su respuesta · toca mensajes para reaccionar`,
+      clapBackUsedPill: "Ya usaste tu respuesta",
       spiceUpShort: "Mejorar",
       clapBackPlaceholder: (name: string) => `Responde como ${name}…`,
       aiTyping: "TabSmack está escribiendo…",
