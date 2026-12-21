@@ -461,12 +461,21 @@ export const UI_COPY = {
         collections_notice: "Collections",
       },
       roundLabel: (n: number) => `Round ${n}`,
+      roundHeaderUpper: (n: number, personaName: string) =>
+        `ROUND ${n} · ${personaName}`,
       unlockedBy: (name: string) => `Unlocked by ${name}`,
       generatingRound: "Generating roast...",
+      generatingRoundStatus: (personaName: string) =>
+        `${personaName} is stepping up to the mic...`,
       failedRound: "Roast generation failed. Tap to retry.",
       retryRoastBtn: "Retry",
       runItBackBtn: "Run It Back",
+      runItBackPill: "+ Run It Back · $0.99+",
       runItBackSub: "Encore pricing unlocked ($0.99 / $2.99)",
+      clapBackAtPlaceholder: (personaName: string) =>
+        `Clap back at ${personaName}...`,
+      clapBackUsedForRound: (roundNum: number) =>
+        `Clap back used for Round ${roundNum} · Run it back for another`,
       smackShotBtn: "SmackShot / Reel",
     },
     upgrade: {
@@ -679,6 +688,21 @@ export const UI_COPY = {
       copyFailedBtn: "Copy failed",
       linkCopiedToast: "Table link copied!",
       loadingReelPreview: "Loading Table Reel...",
+      roundPillLabel: (roundNumber: number, personaName: string) =>
+        `Round ${roundNumber} · ${personaName}`,
+      tabAudio: "Audio",
+      tabText: "Text",
+      tabClapBacks: (count: number) => `Clap Backs (${count})`,
+      audioHighlightTag: (timeStr: string) => `AUDIO HIGHLIGHT · ${timeStr}`,
+      fullAudioTag: (timeStr: string) => `FULL AUDIO · ${timeStr}`,
+      micDropCardTag: "MIC DROP",
+      noTextClipsInRound: "No text excerpts for this round yet",
+      switchedToSmackShotToast: "Switched to SmackShot for text card",
+      noAudioInRoundToast:
+        "This round is text-only. Pick an audio round for RoastReel.",
+      switchedToAudioForReelToast:
+        "Switched to Audio Highlight for RoastReel",
+      shareQuoteLabel: "Share quote in SmackShot",
     },
     settings: {
       menuAria: "Open settings menu",
@@ -1146,12 +1170,21 @@ export const UI_COPY = {
         collections_notice: "Cobranza",
       },
       roundLabel: (n: number) => `Ronda ${n}`,
+      roundHeaderUpper: (n: number, personaName: string) =>
+        `RONDA ${n} · ${personaName}`,
       unlockedBy: (name: string) => `Desbloqueado por ${name}`,
       generatingRound: "Generando roast...",
+      generatingRoundStatus: (personaName: string) =>
+        `${personaName} está tomando el micrófono...`,
       failedRound: "Error al generar el roast. Toca para reintentar.",
       retryRoastBtn: "Reintentar",
       runItBackBtn: "Otra Ronda",
+      runItBackPill: "+ Otra Ronda · $0.99+",
       runItBackSub: "Precio encore activado ($0.99 / $2.99)",
+      clapBackAtPlaceholder: (personaName: string) =>
+        `Respóndele a ${personaName}...`,
+      clapBackUsedForRound: (roundNum: number) =>
+        `Respuesta usada en Ronda ${roundNum} · Pide otra ronda`,
       smackShotBtn: "SmackShot / Reel",
     },
     upgrade: {
@@ -1365,6 +1398,21 @@ export const UI_COPY = {
       copyFailedBtn: "Error al copiar",
       linkCopiedToast: "¡Enlace de la mesa copiado!",
       loadingReelPreview: "Cargando Reel de la Mesa...",
+      roundPillLabel: (roundNumber: number, personaName: string) =>
+        `Ronda ${roundNumber} · ${personaName}`,
+      tabAudio: "Audio",
+      tabText: "Texto",
+      tabClapBacks: (count: number) => `Respuestas (${count})`,
+      audioHighlightTag: (timeStr: string) => `DESTACADO · ${timeStr}`,
+      fullAudioTag: (timeStr: string) => `AUDIO COMPLETO · ${timeStr}`,
+      micDropCardTag: "REMATE",
+      noTextClipsInRound: "Aún no hay extractos de texto en esta ronda",
+      switchedToSmackShotToast: "Cambiado a SmackShot para tarjeta de texto",
+      noAudioInRoundToast:
+        "Esta ronda es solo texto. Elige una ronda con audio para RoastReel.",
+      switchedToAudioForReelToast:
+        "Cambiado a Audio Destacado para RoastReel",
+      shareQuoteLabel: "Compartir frase en SmackShot",
     },
     settings: {
       menuAria: "Abrir menú de ajustes",

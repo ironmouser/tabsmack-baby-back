@@ -16,6 +16,7 @@ import {
   AudioLines,
   Camera,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -44,8 +45,8 @@ import { useLocale } from "@/components/LocaleProvider";
 import { analytics } from "@/lib/analytics";
 import { RoastReelBackdrop } from "@/components/RoastReelBackdrop";
 import { SmackShotCard } from "@/components/SmackShotCard";
-import type { TableTier } from "@/lib/personas";
-import type { HydratedBanterEvent } from "@/lib/receipt-data";
+import { getPersonaMetaById, type TableTier } from "@/lib/personas";
+import type { HydratedBanterEvent, HydratedRoast } from "@/lib/receipt-data";
 import { resolveUpgradePricing } from "@/lib/upgrade-pricing";
 import { maskProfanity } from "@/utils/profanityMask";
 import {
@@ -58,6 +59,20 @@ import {
 
 export type ReelMediaMode = "smackshot" | "roastreel";
 export type ReelStudioStep = "camera" | "studio" | "handoff";
+type MomentContentTab = "audio" | "text" | "clapbacks";
+type SelectedMomentKind = "audio" | "text" | "clapback";
+
+interface RoundMomentClapBackOption extends ReelQuoteOption {
+  isMicDrop: boolean;
+  banterId: number | null;
+}
+
+interface PendingMomentSelection {
+  kind: SelectedMomentKind;
+  roastOptionId: string | null;
+  preset: ReelMomentPreset;
+  clapBackId: string | null;
+}
 
 const WAVEFORM_BAR_COUNT = 44;
 const BRAND_ORANGE = "#F04E23";
@@ -269,6 +284,9 @@ export interface TableReelSheetProps {
   dinersCount?: number;
   roastScript?: string | null;
   roastAudioUrl?: string | null;
+  roasts?: HydratedRoast[];
+  initialRoastId?: string | null;
+  initialBanterId?: number | null;
   existingReelUrl: string | null;
   persona?: string;
   smackLevel?: number;
@@ -291,6 +309,9 @@ export function TableReelSheet({
   dinersCount = 4,
   roastScript = null,
   roastAudioUrl = null,
+  roasts = [],
+  initialRoastId = null,
+  initialBanterId = null,
   existingReelUrl,
   persona,
   smackLevel,
@@ -304,10 +325,116 @@ export function TableReelSheet({
     setMounted(true);
   }, []);
 
-  const catalog = useMemo(
-    () => buildReelQuoteCatalog(banter, roastScript),
-    [banter, roastScript]
+  const readyRoasts = useMemo(() => {
+    const ready = roasts.filter((r) => r.status === "ready");
+    return ready.length > 0 ? ready : roasts;
+  }, [roasts]);
+
+  const [activeRoastId, setActiveRoastId] = useState<string | null>(
+    () => initialRoastId ?? readyRoasts[0]?.id ?? null
   );
+
+  const activeRoast = useMemo(() => {
+    if (readyRoasts.length === 0) return null;
+    return (
+      (activeRoastId
+        ? readyRoasts.find((r) => r.id === activeRoastId)
+        : undefined) ?? readyRoasts[0]
+    );
+  }, [readyRoasts, activeRoastId]);
+
+  const effectiveTier: TableTier = activeRoast
+    ? activeRoast.tier === "audio"
+      ? "audio_upgrade"
+      : "text_upgrade"
+    : tier;
+  const effectiveExplicitMode = activeRoast
+    ? activeRoast.explicit_mode
+    : explicitMode;
+  const effectiveRoastAudioUrl = activeRoast
+    ? activeRoast.audio_url
+    : roastAudioUrl;
+  const effectivePersona = activeRoast ? activeRoast.persona_id : persona;
+  const effectiveSmackLevel = activeRoast
+    ? activeRoast.smack_level
+    : smackLevel;
+  const effectiveHasAudio = activeRoast
+    ? activeRoast.tier === "audio" && Boolean(activeRoast.audio_url)
+    : Boolean(roastAudioUrl);
+
+  const getRoundCatalogData = useCallback(
+    (roastObj: HydratedRoast | null) => {
+      const roundId = roastObj?.id ?? null;
+      const scopedBanter = roundId
+        ? banter.filter(
+            (b) =>
+              b.roastId === roundId || (!b.roastId && readyRoasts.length <= 1)
+          )
+        : banter;
+      const script = roastObj ? roastObj.script : roastScript;
+      const built = buildReelQuoteCatalog(scopedBanter, script);
+
+      // Include both human Clap Backs and AI Mic Drops for the round's Clap Backs tab
+      const replies: RoundMomentClapBackOption[] = [];
+      for (const ev of scopedBanter) {
+        if (ev.type !== "clap_back" && ev.type !== "mic_drop") continue;
+        const cleanText = ev.content.trim();
+        if (!cleanText) continue;
+        let totalCount = 0;
+        let topEmoji = "🔥";
+        let topEmojiCount = 0;
+        for (const r of ev.reactions) {
+          totalCount += r.count;
+          if (r.count > topEmojiCount) {
+            topEmojiCount = r.count;
+            topEmoji = r.emoji;
+          }
+        }
+        const words = cleanText.split(/\s+/).filter(Boolean).length;
+        const estSec = Math.max(3, Math.min(25, Math.round(words / 2.45 + 0.6)));
+        const isMicDrop = ev.type === "mic_drop";
+        const personaDisplay =
+          ev.authorName === "TabSmack AI" && roastObj
+            ? getPersonaMetaById(roastObj.persona_id).name
+            : ev.authorName;
+        replies.push({
+          id: `banter-${ev.id}`,
+          banterId: ev.id,
+          authorName: personaDisplay,
+          text: cleanText,
+          reactionEmoji: topEmoji,
+          reactionCount: totalCount,
+          hotScore: totalCount,
+          estimatedDurationSec: estSec,
+          approxStartOffsetSec: 0,
+          isMicDrop,
+        });
+      }
+
+      if (replies.length === 0 && built.clapBacks.length > 0) {
+        for (const cb of built.clapBacks) {
+          replies.push({
+            ...cb,
+            isMicDrop: false,
+            banterId: null,
+          });
+        }
+      }
+
+      return {
+        catalog: built,
+        replies,
+      };
+    },
+    [banter, readyRoasts.length, roastScript]
+  );
+
+  const activeRoundData = useMemo(
+    () => getRoundCatalogData(activeRoast),
+    [getRoundCatalogData, activeRoast]
+  );
+  const catalog = activeRoundData.catalog;
+  const activeRoundReplies = activeRoundData.replies;
 
   const resolveOpeningStep = useCallback((): ReelStudioStep => {
     if (initialStep) return initialStep;
@@ -326,6 +453,32 @@ export function TableReelSheet({
   const [photoBlobUrl, setPhotoBlobUrl] = useState<string | null>(null);
 
   // Moment & quote selection state
+  const [selectedMomentKind, setSelectedMomentKind] =
+    useState<SelectedMomentKind>("audio");
+  const [browsingRoastId, setBrowsingRoastId] = useState<string | null>(null);
+  const [momentTab, setMomentTab] = useState<MomentContentTab>("audio");
+  const [pendingMoment, setPendingMoment] =
+    useState<PendingMomentSelection | null>(null);
+
+  const browsingRoast = useMemo(() => {
+    if (readyRoasts.length === 0) return null;
+    return (
+      (browsingRoastId
+        ? readyRoasts.find((r) => r.id === browsingRoastId)
+        : undefined) ??
+      activeRoast ??
+      readyRoasts[0]
+    );
+  }, [readyRoasts, browsingRoastId, activeRoast]);
+
+  const browsingHasAudio = browsingRoast
+    ? browsingRoast.tier === "audio" && Boolean(browsingRoast.audio_url)
+    : Boolean(roastAudioUrl);
+
+  const browsingData = useMemo(
+    () => getRoundCatalogData(browsingRoast),
+    [getRoundCatalogData, browsingRoast]
+  );
   const [activePreset, setActivePreset] = useState<ReelMomentPreset>("highlight");
   const [selectedRoastId, setSelectedRoastId] = useState<string | null>(null);
   const [selectedClapBackId, setSelectedClapBackId] = useState<string | null>(
@@ -428,16 +581,30 @@ export function TableReelSheet({
     return catalog.roasts[0] ?? allRoastOptions[0] ?? fallbackRoast;
   }, [selectedRoastId, allRoastOptions, catalog.roasts, fallbackRoast]);
 
-  const selectedClapBack: ReelQuoteOption | null = useMemo(() => {
-    if (!clapBackEnabled || catalog.clapBacks.length === 0) {
+  const selectedClapBack: RoundMomentClapBackOption | null = useMemo(() => {
+    if (!clapBackEnabled || activeRoundReplies.length === 0) {
       return null;
     }
     if (selectedClapBackId) {
-      const match = catalog.clapBacks.find((c) => c.id === selectedClapBackId);
+      const match = activeRoundReplies.find((c) => c.id === selectedClapBackId);
       if (match) return match;
     }
-    return catalog.clapBacks[0] ?? null;
-  }, [clapBackEnabled, catalog.clapBacks, selectedClapBackId]);
+    return activeRoundReplies[0] ?? null;
+  }, [clapBackEnabled, activeRoundReplies, selectedClapBackId]);
+
+  // Hero quote displayed on the 4:5 SmackShot card (spotlight Clap Back / Mic Drop when selected)
+  const smackShotDisplayAuthor =
+    selectedMomentKind === "clapback" && selectedClapBack
+      ? selectedClapBack.authorName
+      : selectedRoast.authorName;
+  const smackShotDisplayText =
+    selectedMomentKind === "clapback" && selectedClapBack
+      ? selectedClapBack.text
+      : selectedRoast.text;
+  const smackShotSecondaryAuthor =
+    selectedMomentKind === "clapback" ? null : selectedClapBack?.authorName;
+  const smackShotSecondaryText =
+    selectedMomentKind === "clapback" ? null : selectedClapBack?.text;
 
   // Total untrimmed duration for the currently selected roast + clap back
   const totalClipDurationSec = useMemo(() => {
@@ -490,7 +657,7 @@ export function TableReelSheet({
   const isTrimmedWindow =
     trimStartSec > 0.2 || trimEndSec < totalClipDurationSec - 0.3;
 
-  const currentSelectionSignature = `${photoBlobUrl ?? "receipt"}|${selectedRoast.id}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
+  const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
 
   const replacePhotoBlobUrl = useCallback((nextUrl: string | null) => {
     if (activePhotoUrlRef.current && activePhotoUrlRef.current !== nextUrl) {
@@ -541,17 +708,65 @@ export function TableReelSheet({
   // Initialize studio state on open
   useEffect(() => {
     if (open) {
-      setMediaMode(initialMode);
+      const targetRoast =
+        (initialRoastId
+          ? readyRoasts.find((r) => r.id === initialRoastId)
+          : undefined) ??
+        readyRoasts[0] ??
+        null;
+      const targetRoundId = targetRoast?.id ?? null;
+      const targetData = getRoundCatalogData(targetRoast);
+      const targetHasAudio = targetRoast
+        ? targetRoast.tier === "audio" && Boolean(targetRoast.audio_url)
+        : Boolean(roastAudioUrl);
+
+      setActiveRoastId(targetRoundId);
+      setBrowsingRoastId(targetRoundId);
       setStudioStep(resolveOpeningStep());
       setMomentSheetOpen(false);
       setIsPreviewPlaying(false);
       setCopyStatus("idle");
       setCopyAnnouncement("");
-      if (!selectedRoastId && catalog.roasts[0]) {
-        setSelectedRoastId(catalog.roasts[0].id);
-      }
-      if (!selectedClapBackId && catalog.clapBacks[0]) {
-        setSelectedClapBackId(catalog.clapBacks[0].id);
+
+      if (initialBanterId) {
+        const targetReply = targetData.replies.find(
+          (r) => r.banterId === initialBanterId
+        );
+        setMediaMode("smackshot");
+        setSelectedMomentKind("clapback");
+        setClapBackEnabled(true);
+        setSelectedClapBackId(
+          targetReply?.id ?? targetData.replies[0]?.id ?? null
+        );
+        if (targetData.catalog.roasts[0]) {
+          setSelectedRoastId(targetData.catalog.roasts[0].id);
+        }
+      } else if (targetHasAudio && initialMode === "roastreel") {
+        setMediaMode("roastreel");
+        setSelectedMomentKind("audio");
+        setActivePreset("highlight");
+        setClapBackEnabled(false);
+        setSelectedRoastId(
+          targetData.catalog.fullRoast?.id ??
+            targetData.catalog.roasts[0]?.id ??
+            null
+        );
+      } else if (targetHasAudio) {
+        setMediaMode(initialMode);
+        setSelectedMomentKind("audio");
+        setActivePreset("highlight");
+        setClapBackEnabled(false);
+        setSelectedRoastId(
+          targetData.catalog.fullRoast?.id ??
+            targetData.catalog.roasts[0]?.id ??
+            null
+        );
+      } else {
+        setMediaMode("smackshot");
+        setSelectedMomentKind("text");
+        setActivePreset("highlight");
+        setClapBackEnabled(false);
+        setSelectedRoastId(targetData.catalog.roasts[0]?.id ?? null);
       }
     } else {
       stopCameraStream();
@@ -561,12 +776,13 @@ export function TableReelSheet({
   }, [
     open,
     initialMode,
+    initialRoastId,
+    initialBanterId,
+    readyRoasts,
+    roastAudioUrl,
+    getRoundCatalogData,
     resolveOpeningStep,
     stopCameraStream,
-    catalog.roasts,
-    catalog.clapBacks,
-    selectedRoastId,
-    selectedClapBackId,
   ]);
 
   // Cleanup object URLs and media streams on unmount
@@ -690,13 +906,17 @@ export function TableReelSheet({
     }
   }, [flashOn, liveCameraReady]);
 
-  // Decode real ElevenLabs MP3 waveform peaks & duration when roastAudioUrl exists
+  // Decode real ElevenLabs MP3 waveform peaks & duration when effectiveRoastAudioUrl exists
   useEffect(() => {
-    if (!open || !roastAudioUrl) return;
+    if (!open || !effectiveRoastAudioUrl) {
+      setDecodedAudioDuration(null);
+      setDecodedPeaks(null);
+      return;
+    }
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(roastAudioUrl);
+        const res = await fetch(effectiveRoastAudioUrl);
         if (!res.ok) return;
         const buf = await res.arrayBuffer();
         if (cancelled) return;
@@ -746,7 +966,7 @@ export function TableReelSheet({
     return () => {
       cancelled = true;
     };
-  }, [open, roastAudioUrl]);
+  }, [open, effectiveRoastAudioUrl]);
 
   // Live audio / caption preview playback timer in Steps 2 & 3
   useEffect(() => {
@@ -757,7 +977,7 @@ export function TableReelSheet({
 
     const audioEl = previewAudioRef.current;
     const canUseRealAudio =
-      Boolean(roastAudioUrl && audioEl) &&
+      Boolean(effectiveRoastAudioUrl && audioEl) &&
       (selectedRoast.isFullRoast || selectedRoast.approxStartOffsetSec === 0);
 
     if (canUseRealAudio && audioEl) {
@@ -808,7 +1028,7 @@ export function TableReelSheet({
     open,
     isPreviewPlaying,
     studioStep,
-    roastAudioUrl,
+    effectiveRoastAudioUrl,
     selectedRoast.id,
     selectedRoast.isFullRoast,
     selectedRoast.approxStartOffsetSec,
@@ -966,65 +1186,159 @@ export function TableReelSheet({
     setStudioStep("studio");
   }
 
-  function handleCycleClapBack() {
-    if (catalog.clapBacks.length === 0) {
-      toast.info(t.reels.noClapBackYet);
-      return;
-    }
-    if (!clapBackEnabled) {
-      setClapBackEnabled(true);
-      const first = catalog.clapBacks[0];
-      setSelectedClapBackId(first.id);
-      toast(t.reels.clapBackSelectedToast(first.authorName));
-      return;
-    }
-    const currentIndex = catalog.clapBacks.findIndex(
-      (c) => c.id === selectedClapBack?.id
-    );
-    const nextIndex = currentIndex + 1;
-    if (nextIndex >= catalog.clapBacks.length) {
-      setClapBackEnabled(false);
-      toast(t.reels.clapBackHiddenToast);
+  function openMomentSheet(preferredTab?: MomentContentTab) {
+    const startRoundId = activeRoast?.id ?? null;
+    setBrowsingRoastId(startRoundId);
+
+    let nextTab: MomentContentTab;
+    if (preferredTab === "clapbacks") {
+      nextTab = "clapbacks";
+    } else if (preferredTab === "audio" && effectiveHasAudio) {
+      nextTab = "audio";
+    } else if (preferredTab === "text") {
+      nextTab = "text";
     } else {
-      const next = catalog.clapBacks[nextIndex];
-      setSelectedClapBackId(next.id);
-      toast(t.reels.clapBackSelectedToast(next.authorName));
+      nextTab = effectiveHasAudio ? "audio" : "text";
     }
+    setMomentTab(nextTab);
+
+    setPendingMoment({
+      kind: selectedMomentKind,
+      roastOptionId: selectedRoast.id,
+      preset: activePreset,
+      clapBackId: clapBackEnabled ? selectedClapBack?.id ?? null : null,
+    });
+    setMomentSheetOpen(true);
+  }
+
+  function handleSelectBrowsingRound(nextRoast: HydratedRoast) {
+    setBrowsingRoastId(nextRoast.id);
+    const nextHasAudio =
+      nextRoast.tier === "audio" && Boolean(nextRoast.audio_url);
+    const nextData = getRoundCatalogData(nextRoast);
+    const nextTab: MomentContentTab =
+      momentTab === "audio" && !nextHasAudio ? "text" : momentTab;
+    setMomentTab(nextTab);
+
+    if (nextTab === "audio" && nextHasAudio) {
+      setPendingMoment({
+        kind: "audio",
+        roastOptionId:
+          nextData.catalog.fullRoast?.id ??
+          nextData.catalog.roasts[0]?.id ??
+          null,
+        preset: "highlight",
+        clapBackId: null,
+      });
+    } else if (nextTab === "clapbacks") {
+      setPendingMoment({
+        kind: "clapback",
+        roastOptionId: nextData.catalog.roasts[0]?.id ?? null,
+        preset: "clapback",
+        clapBackId: nextData.replies[0]?.id ?? null,
+      });
+    } else {
+      setPendingMoment({
+        kind: "text",
+        roastOptionId: nextData.catalog.roasts[0]?.id ?? null,
+        preset: "highlight",
+        clapBackId: null,
+      });
+    }
+  }
+
+  function handleApplyMoment() {
+    const targetRoast =
+      (browsingRoastId
+        ? readyRoasts.find((r) => r.id === browsingRoastId)
+        : undefined) ?? activeRoast;
+    const targetData = getRoundCatalogData(targetRoast);
+    const targetRoundChanged =
+      (targetRoast?.id ?? null) !== (activeRoast?.id ?? null);
+
+    if (targetRoundChanged) {
+      setActiveRoastId(targetRoast?.id ?? null);
+      // Invalidate cached exports on round switch while preserving photoBlobUrl & socialSafe
+      setReelFile(null);
+      replaceReelObjectUrl(null);
+      setReelSignature(null);
+      setSmackShotFile(null);
+    }
+
+    const choice = pendingMoment;
+    if (choice) {
+      if (choice.kind === "audio") {
+        setSelectedMomentKind("audio");
+        setActivePreset(choice.preset);
+        setSelectedRoastId(
+          choice.roastOptionId ??
+            targetData.catalog.fullRoast?.id ??
+            targetData.catalog.roasts[0]?.id ??
+            null
+        );
+        setClapBackEnabled(false);
+      } else if (choice.kind === "text") {
+        setSelectedMomentKind("text");
+        setActivePreset("highlight");
+        setSelectedRoastId(
+          choice.roastOptionId ?? targetData.catalog.roasts[0]?.id ?? null
+        );
+        setClapBackEnabled(false);
+        if (mediaMode === "roastreel") {
+          setMediaMode("smackshot");
+          toast(t.reels.switchedToSmackShotToast);
+        }
+      } else if (choice.kind === "clapback") {
+        setSelectedMomentKind("clapback");
+        setActivePreset("clapback");
+        setClapBackEnabled(true);
+        setSelectedClapBackId(
+          choice.clapBackId ?? targetData.replies[0]?.id ?? null
+        );
+        if (mediaMode === "roastreel") {
+          setMediaMode("smackshot");
+          toast(t.reels.switchedToSmackShotToast);
+        }
+      }
+    }
+
+    setIsPreviewPlaying(false);
+    setMomentSheetOpen(false);
+  }
+
+  function handleSelectTopMode(mode: ReelMediaMode) {
+    if (mode === mediaMode) return;
+    if (mode === "smackshot") {
+      setMediaMode("smackshot");
+      return;
+    }
+
+    // Switching to RoastReel 9:16 requires audio
+    if (!effectiveHasAudio) {
+      toast.info(t.reels.noAudioInRoundToast);
+      openMomentSheet("text");
+      return;
+    }
+
+    if (selectedMomentKind !== "audio") {
+      setSelectedMomentKind("audio");
+      setActivePreset("highlight");
+      setClapBackEnabled(false);
+      setSelectedRoastId(
+        catalog.fullRoast?.id ?? catalog.roasts[0]?.id ?? null
+      );
+      toast(t.reels.switchedToAudioForReelToast);
+    }
+    setMediaMode("roastreel");
   }
 
   function handleTogglePg13() {
     const next = !socialSafe;
     setSocialSafe(next);
-    if (explicitMode && !next) {
+    if (effectiveExplicitMode && !next) {
       toast.info(t.reels.afterDarkWarning);
     } else {
       toast(next ? t.reels.pg13OnToast : t.reels.pg13OffToast);
-    }
-  }
-
-  function handleSelectPreset(preset: ReelMomentPreset) {
-    setActivePreset(preset);
-    setIsPreviewPlaying(false);
-    if (preset === "highlight") {
-      if (catalog.roasts[0]) {
-        setSelectedRoastId(catalog.roasts[0].id);
-      }
-      if (catalog.clapBacks[0]) {
-        setClapBackEnabled(true);
-        setSelectedClapBackId(catalog.clapBacks[0].id);
-      }
-    } else if (preset === "full") {
-      if (catalog.fullRoast) {
-        setSelectedRoastId(catalog.fullRoast.id);
-      }
-    } else if (preset === "clapback") {
-      if (catalog.roasts[0]) {
-        setSelectedRoastId(catalog.roasts[0].id);
-      }
-      if (catalog.clapBacks[0]) {
-        setClapBackEnabled(true);
-        setSelectedClapBackId(catalog.clapBacks[0].id);
-      }
     }
   }
 
@@ -1120,8 +1434,8 @@ export function TableReelSheet({
           analytics.share({
             method: "native_share",
             contentType: "smackshot",
-            persona,
-            smackLevel,
+            persona: effectivePersona,
+            smackLevel: effectiveSmackLevel,
           });
         })
         .catch(() => {
@@ -1151,7 +1465,7 @@ export function TableReelSheet({
   async function handleBuildRoastReel() {
     setIsPreviewPlaying(false);
 
-    if (tier !== "audio_upgrade") {
+    if (effectiveTier !== "audio_upgrade") {
       onRequestFullUpgrade();
       return;
     }
@@ -1182,6 +1496,9 @@ export function TableReelSheet({
 
       const formData = new FormData();
       formData.append("slug", slug);
+      if (activeRoast?.id) {
+        formData.append("roastId", activeRoast.id);
+      }
       formData.append("background", bgBlob, "bg_9x16.png");
       formData.append("roastText", selectedRoast.text);
       if (selectedClapBack) {
@@ -1258,8 +1575,8 @@ export function TableReelSheet({
           analytics.share({
             method: "native_share",
             contentType: "roastreel",
-            persona,
-            smackLevel,
+            persona: effectivePersona,
+            smackLevel: effectiveSmackLevel,
           });
         })
         .catch(() => {
@@ -1397,8 +1714,12 @@ export function TableReelSheet({
         onChange={handlePhotoSelected}
         className="hidden"
       />
-      {roastAudioUrl && (
-        <audio ref={previewAudioRef} src={roastAudioUrl} preload="metadata" />
+      {effectiveRoastAudioUrl && (
+        <audio
+          ref={previewAudioRef}
+          src={effectiveRoastAudioUrl}
+          preload="metadata"
+        />
       )}
 
       {/* Offscreen 1:1 Export Capture Surfaces (1080x1350 & 1080x1920) */}
@@ -1416,10 +1737,10 @@ export function TableReelSheet({
           ref={smackShotCaptureRef}
           restaurantName={restaurantName}
           photoUrl={photoBlobUrl}
-          roastAuthor={selectedRoast.authorName}
-          roastText={selectedRoast.text}
-          clapBackAuthor={selectedClapBack?.authorName}
-          clapBackText={selectedClapBack?.text}
+          roastAuthor={smackShotDisplayAuthor}
+          roastText={smackShotDisplayText}
+          clapBackAuthor={smackShotSecondaryAuthor}
+          clapBackText={smackShotSecondaryText}
           clapBackEmoji={selectedClapBack?.reactionEmoji}
           clapBackReactionCount={selectedClapBack?.reactionCount}
           socialSafe={socialSafe}
@@ -1697,7 +2018,7 @@ export function TableReelSheet({
                           type="button"
                           role="tab"
                           aria-selected={active}
-                          onClick={() => setMediaMode(mode)}
+                          onClick={() => handleSelectTopMode(mode)}
                           className="relative z-10 min-h-[34px] rounded-full px-3.5 text-[12px] font-extrabold tracking-tight text-white transition-colors"
                         >
                           {active && (
@@ -1726,8 +2047,49 @@ export function TableReelSheet({
                 <span className="w-10 shrink-0" aria-hidden="true" />
               </div>
 
+              {/* Interactive Round Switcher Pill (or static label if single round) */}
+              {activeRoast && !momentSheetOpen && (
+                readyRoasts.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => openMomentSheet()}
+                    className="mt-2 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-black/52 px-3.5 py-1 text-[11.5px] font-bold text-white/95 ring-1 ring-white/16 backdrop-blur-md active:scale-95 transition-transform"
+                  >
+                    <span
+                      style={{ backgroundColor: BRAND_ORANGE }}
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t.reels.roundPillLabel(
+                        activeRoast.round_number,
+                        getPersonaMetaById(activeRoast.persona_id).name
+                      )}
+                    </span>
+                    <ChevronDown
+                      className="h-3.5 w-3.5 text-white/70"
+                      aria-hidden="true"
+                    />
+                  </button>
+                ) : (
+                  <div className="mt-2 inline-flex min-h-[30px] items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1 text-[11.5px] font-bold text-white/90 ring-1 ring-white/14 backdrop-blur-md">
+                    <span
+                      style={{ backgroundColor: BRAND_ORANGE }}
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {t.reels.roundPillLabel(
+                        activeRoast.round_number,
+                        getPersonaMetaById(activeRoast.persona_id).name
+                      )}
+                    </span>
+                  </div>
+                )
+              )}
+
               {/* Consensual Comedy Stamp Pill */}
-              <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-black/48 px-3.5 py-1 ring-1 ring-white/15 backdrop-blur-md">
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/48 px-3.5 py-1 ring-1 ring-white/15 backdrop-blur-md">
                 <Sparkles
                   className="h-3 w-3 shrink-0 text-[#F04E23]"
                   aria-hidden="true"
@@ -1767,10 +2129,10 @@ export function TableReelSheet({
                     <SmackShotCard
                       restaurantName={restaurantName}
                       photoUrl={photoBlobUrl}
-                      roastAuthor={selectedRoast.authorName}
-                      roastText={selectedRoast.text}
-                      clapBackAuthor={selectedClapBack?.authorName}
-                      clapBackText={selectedClapBack?.text}
+                      roastAuthor={smackShotDisplayAuthor}
+                      roastText={smackShotDisplayText}
+                      clapBackAuthor={smackShotSecondaryAuthor}
+                      clapBackText={smackShotSecondaryText}
                       clapBackEmoji={selectedClapBack?.reactionEmoji}
                       clapBackReactionCount={selectedClapBack?.reactionCount}
                       socialSafe={socialSafe}
@@ -1865,7 +2227,7 @@ export function TableReelSheet({
                 {/* 2. Clips ("Pick Your Moment") */}
                 <button
                   type="button"
-                  onClick={() => setMomentSheetOpen(true)}
+                  onClick={() => openMomentSheet()}
                   className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
                 >
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/48 text-white ring-1 ring-white/22 backdrop-blur-md">
@@ -1876,21 +2238,22 @@ export function TableReelSheet({
                   </span>
                 </button>
 
-                {/* 3. Clap Back Quick-Cycle / Toggle */}
+                {/* 3. Clap Back ("Pick Your Moment" pre-filtered to Clap Backs tab) */}
                 <button
                   type="button"
-                  onClick={handleCycleClapBack}
+                  onClick={() => openMomentSheet("clapbacks")}
                   className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
                 >
                   <span
                     className={`relative flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
-                      selectedClapBack
+                      selectedMomentKind === "clapback" || selectedClapBack
                         ? "bg-white/20 text-white ring-1 ring-white/40"
                         : "bg-black/48 text-white/75 ring-1 ring-white/18"
                     }`}
                   >
                     <MessageSquare className="h-5 w-5" aria-hidden="true" />
-                    {selectedClapBack && (
+                    {(selectedMomentKind === "clapback" ||
+                      selectedClapBack) && (
                       <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#F04E23] ring-2 ring-black" />
                     )}
                   </span>
@@ -1982,7 +2345,7 @@ export function TableReelSheet({
                     </>
                   )}
                 </button>
-              ) : tier !== "audio_upgrade" ? (
+              ) : effectiveTier !== "audio_upgrade" ? (
                 <button
                   type="button"
                   onClick={() => {
@@ -1994,7 +2357,7 @@ export function TableReelSheet({
                 >
                   <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
-                    {tier === "text_upgrade"
+                    {effectiveTier === "text_upgrade"
                       ? t.reels.upgradeDiffReelBtn(upgradePriceFormatted)
                       : t.reels.unlockFullReelBtn(upgradePriceFormatted)}
                   </span>
@@ -2055,79 +2418,141 @@ export function TableReelSheet({
                     </h2>
                   </div>
 
-                  {/* Preset Pills: Top Highlight (15s) | Full Roast (45s) | Best Clap Back */}
-                  <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {/* Level 1: Horizontal Round Switcher Pills */}
+                  {readyRoasts.length > 0 && (
+                    <div className="flex shrink-0 items-center gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                      {readyRoasts.map((r) => {
+                        const isRoundActive =
+                          (browsingRoast?.id ?? null) === r.id;
+                        const personaLabel = getPersonaMetaById(
+                          r.persona_id
+                        ).name;
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => handleSelectBrowsingRound(r)}
+                            className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-bold transition-all ${
+                              isRoundActive
+                                ? "bg-white/10 text-white ring-1.5 ring-white/80"
+                                : "bg-white/[0.04] text-white/60 ring-1 ring-white/14 hover:bg-white/[0.08]"
+                            }`}
+                          >
+                            {isRoundActive && (
+                              <span
+                                style={{ backgroundColor: BRAND_ORANGE }}
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>
+                              {t.reels.roundPillLabel(
+                                r.round_number,
+                                personaLabel
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Level 2: Strict Content Type Tabs (Audio | Text | Clap Backs (N)) */}
+                  <div className="mx-4 mb-2.5 grid shrink-0 grid-cols-3 gap-1.5 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10">
                     <button
                       type="button"
-                      onClick={() => handleSelectPreset("highlight")}
+                      disabled={!browsingHasAudio}
+                      onClick={() => {
+                        if (!browsingHasAudio) return;
+                        setMomentTab("audio");
+                        if (pendingMoment?.kind !== "audio") {
+                          setPendingMoment({
+                            kind: "audio",
+                            roastOptionId:
+                              browsingData.catalog.fullRoast?.id ??
+                              browsingData.catalog.roasts[0]?.id ??
+                              null,
+                            preset: "highlight",
+                            clapBackId: null,
+                          });
+                        }
+                      }}
                       style={
-                        activePreset === "highlight"
+                        momentTab === "audio" && browsingHasAudio
                           ? { backgroundColor: BRAND_ORANGE }
                           : undefined
                       }
-                      className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-extrabold transition-colors ${
-                        activePreset === "highlight"
-                          ? "text-white shadow-sm"
-                          : "bg-white/8 text-white/75 ring-1 ring-white/14"
+                      className={`flex min-h-[34px] items-center justify-center rounded-full px-2 text-[12px] font-extrabold transition-colors ${
+                        !browsingHasAudio
+                          ? "cursor-not-allowed text-white/30"
+                          : momentTab === "audio"
+                            ? "text-white shadow-sm"
+                            : "text-white/70 hover:text-white"
                       }`}
                     >
-                      <Zap className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                      <span>
-                        {t.reels.presetHighlight(
-                          Math.min(15, totalClipDurationSec)
-                        )}
-                      </span>
+                      {t.reels.tabAudio}
                     </button>
 
-                    {catalog.fullRoast && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectPreset("full")}
-                        style={
-                          activePreset === "full"
-                            ? { backgroundColor: BRAND_ORANGE }
-                            : undefined
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMomentTab("text");
+                        if (pendingMoment?.kind !== "text") {
+                          setPendingMoment({
+                            kind: "text",
+                            roastOptionId:
+                              browsingData.catalog.roasts[0]?.id ?? null,
+                            preset: "highlight",
+                            clapBackId: null,
+                          });
                         }
-                        className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-extrabold transition-colors ${
-                          activePreset === "full"
-                            ? "text-white shadow-sm"
-                            : "bg-white/8 text-white/75 ring-1 ring-white/14"
-                        }`}
-                      >
-                        <span>
-                          {t.reels.presetFullRoast(
-                            Math.min(
-                              48,
-                              catalog.fullRoast.estimatedDurationSec +
-                                (selectedClapBack?.estimatedDurationSec ?? 0)
-                            )
-                          )}
-                        </span>
-                      </button>
-                    )}
+                      }}
+                      style={
+                        momentTab === "text"
+                          ? { backgroundColor: BRAND_ORANGE }
+                          : undefined
+                      }
+                      className={`flex min-h-[34px] items-center justify-center rounded-full px-2 text-[12px] font-extrabold transition-colors ${
+                        momentTab === "text"
+                          ? "text-white shadow-sm"
+                          : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      {t.reels.tabText}
+                    </button>
 
-                    {catalog.clapBacks.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleSelectPreset("clapback")}
-                        style={
-                          activePreset === "clapback"
-                            ? { backgroundColor: BRAND_ORANGE }
-                            : undefined
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMomentTab("clapbacks");
+                        if (pendingMoment?.kind !== "clapback") {
+                          setPendingMoment({
+                            kind: "clapback",
+                            roastOptionId:
+                              browsingData.catalog.roasts[0]?.id ?? null,
+                            preset: "clapback",
+                            clapBackId:
+                              browsingData.replies[0]?.id ?? null,
+                          });
                         }
-                        className={`inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-extrabold transition-colors ${
-                          activePreset === "clapback"
-                            ? "text-white shadow-sm"
-                            : "bg-white/8 text-white/75 ring-1 ring-white/14"
-                        }`}
-                      >
-                        <span>{t.reels.presetBestClapBack}</span>
-                      </button>
-                    )}
+                      }}
+                      style={
+                        momentTab === "clapbacks"
+                          ? { backgroundColor: BRAND_ORANGE }
+                          : undefined
+                      }
+                      className={`flex min-h-[34px] items-center justify-center rounded-full px-2 text-[12px] font-extrabold transition-colors ${
+                        momentTab === "clapbacks"
+                          ? "text-white shadow-sm"
+                          : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      {t.reels.tabClapBacks(browsingData.replies.length)}
+                    </button>
                   </div>
 
-                  {/* Audio Waveform Trimmer (RoastReel mode) */}
-                  {mediaMode === "roastreel" && (
+                  {/* Audio Waveform Trimmer (when Audio tab is active and round has audio) */}
+                  {momentTab === "audio" && browsingHasAudio && (
                     <div className="shrink-0 px-4 pb-2.5">
                       <div
                         ref={waveformTrackRef}
@@ -2193,130 +2618,292 @@ export function TableReelSheet({
                     </div>
                   )}
 
-                  {/* Scannable Quote Cards (Full Roast, Roast Punchlines & Top Clap Backs) */}
+                  {/* Tab-Filtered Moment List */}
                   <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-1">
-                    {allRoastOptions.map((roastOpt) => {
-                      const isSelected = selectedRoast.id === roastOpt.id;
-                      const tagText = roastOpt.isFullRoast
-                        ? t.reels.fullRoastCardTag(
-                            formatClipTimestamp(roastOpt.estimatedDurationSec)
-                          )
-                        : t.reels.roastCardTag(
-                            formatClipTimestamp(roastOpt.approxStartOffsetSec)
+                    {momentTab === "audio" && browsingHasAudio && (
+                      <>
+                        {(() => {
+                          const audioOption =
+                            browsingData.catalog.fullRoast ??
+                            browsingData.catalog.roasts[0] ??
+                            fallbackRoast;
+                          const highlightSec = Math.min(
+                            15,
+                            audioOption.estimatedDurationSec || 15
                           );
-                      return (
-                        <button
-                          key={roastOpt.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedRoastId(roastOpt.id);
-                            setActivePreset(
-                              roastOpt.isFullRoast ? "full" : "highlight"
+                          const isHighlightSelected =
+                            pendingMoment?.kind === "audio" &&
+                            pendingMoment.preset === "highlight";
+                          const isFullSelected =
+                            pendingMoment?.kind === "audio" &&
+                            pendingMoment.preset === "full";
+
+                          return (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPendingMoment({
+                                    kind: "audio",
+                                    roastOptionId: audioOption.id,
+                                    preset: "highlight",
+                                    clapBackId: null,
+                                  });
+                                  setActivePreset("highlight");
+                                  setTrimStartSec(0);
+                                  setTrimEndSec(highlightSec);
+                                }}
+                                className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                                  isHighlightSelected
+                                    ? "bg-white/12 ring-1 ring-[#F04E23]/80"
+                                    : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <span
+                                    style={{ backgroundColor: BRAND_ORANGE }}
+                                    className="inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
+                                  >
+                                    {t.reels.audioHighlightTag(
+                                      formatClipTimestamp(highlightSec)
+                                    )}
+                                  </span>
+                                  <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+                                    &ldquo;
+                                    {socialSafe
+                                      ? maskProfanity(audioOption.text)
+                                      : audioOption.text}
+                                    &rdquo;
+                                  </p>
+                                </div>
+                                <span
+                                  style={
+                                    isHighlightSelected
+                                      ? { backgroundColor: BRAND_ORANGE }
+                                      : undefined
+                                  }
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    isHighlightSelected
+                                      ? "text-white"
+                                      : "border border-white/25 text-transparent"
+                                  }`}
+                                >
+                                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                </span>
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPendingMoment({
+                                    kind: "audio",
+                                    roastOptionId: audioOption.id,
+                                    preset: "full",
+                                    clapBackId: null,
+                                  });
+                                  setActivePreset("full");
+                                  setTrimStartSec(0);
+                                  setTrimEndSec(
+                                    Math.min(
+                                      48,
+                                      audioOption.estimatedDurationSec || 45
+                                    )
+                                  );
+                                }}
+                                className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                                  isFullSelected
+                                    ? "bg-white/12 ring-1 ring-[#F04E23]/80"
+                                    : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <span
+                                    style={{ backgroundColor: BRAND_ORANGE }}
+                                    className="inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
+                                  >
+                                    {t.reels.fullAudioTag(
+                                      formatClipTimestamp(
+                                        audioOption.estimatedDurationSec
+                                      )
+                                    )}
+                                  </span>
+                                  <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+                                    &ldquo;
+                                    {socialSafe
+                                      ? maskProfanity(audioOption.text)
+                                      : audioOption.text}
+                                    &rdquo;
+                                  </p>
+                                </div>
+                                <span
+                                  style={
+                                    isFullSelected
+                                      ? { backgroundColor: BRAND_ORANGE }
+                                      : undefined
+                                  }
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    isFullSelected
+                                      ? "text-white"
+                                      : "border border-white/25 text-transparent"
+                                  }`}
+                                >
+                                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                </span>
+                              </button>
+                            </>
+                          );
+                        })()}
+                      </>
+                    )}
+
+                    {momentTab === "text" && (
+                      <>
+                        {browsingData.catalog.roasts.length === 0 ? (
+                          <p className="py-8 text-center text-[13px] font-medium text-white/50">
+                            {t.reels.noTextClipsInRound}
+                          </p>
+                        ) : (
+                          browsingData.catalog.roasts.map((roastOpt) => {
+                            const isSelected =
+                              pendingMoment?.kind === "text" &&
+                              pendingMoment.roastOptionId === roastOpt.id;
+                            const tagText = t.reels.roastCardTag(
+                              formatClipTimestamp(
+                                roastOpt.approxStartOffsetSec
+                              )
                             );
-                            setIsPreviewPlaying(false);
-                          }}
-                          className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
-                            isSelected
-                              ? "bg-white/12 ring-1 ring-[#F04E23]/75"
-                              : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <span
-                              style={{ backgroundColor: BRAND_ORANGE }}
-                              className="inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
-                            >
-                              {tagText}
-                            </span>
-                            <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
-                              &ldquo;
-                              {socialSafe
-                                ? maskProfanity(roastOpt.text)
-                                : roastOpt.text}
-                              &rdquo;
-                            </p>
-                          </div>
+                            return (
+                              <button
+                                key={roastOpt.id}
+                                type="button"
+                                onClick={() =>
+                                  setPendingMoment({
+                                    kind: "text",
+                                    roastOptionId: roastOpt.id,
+                                    preset: "highlight",
+                                    clapBackId: null,
+                                  })
+                                }
+                                className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                                  isSelected
+                                    ? "bg-white/12 ring-1 ring-[#F04E23]/80"
+                                    : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <span
+                                    style={{ backgroundColor: BRAND_ORANGE }}
+                                    className="inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
+                                  >
+                                    {tagText}
+                                  </span>
+                                  <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+                                    &ldquo;
+                                    {socialSafe
+                                      ? maskProfanity(roastOpt.text)
+                                      : roastOpt.text}
+                                    &rdquo;
+                                  </p>
+                                </div>
+                                <span
+                                  style={
+                                    isSelected
+                                      ? { backgroundColor: BRAND_ORANGE }
+                                      : undefined
+                                  }
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    isSelected
+                                      ? "text-white"
+                                      : "border border-white/25 text-transparent"
+                                  }`}
+                                >
+                                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                </span>
+                              </button>
+                            );
+                          })
+                        )}
+                      </>
+                    )}
 
-                          <span
-                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
-                              isSelected
-                                ? "bg-white text-[#18181B]"
-                                : "border border-white/25 text-transparent"
-                            }`}
-                          >
-                            <Check className="h-3.5 w-3.5 stroke-[3]" />
-                          </span>
-                        </button>
-                      );
-                    })}
-
-                    {catalog.clapBacks.map((clapOpt) => {
-                      const isSelected =
-                        clapBackEnabled && selectedClapBack?.id === clapOpt.id;
-                      return (
-                        <button
-                          key={clapOpt.id}
-                          type="button"
-                          onClick={() => {
-                            if (isSelected) {
-                              setClapBackEnabled(false);
-                            } else {
-                              setClapBackEnabled(true);
-                              setSelectedClapBackId(clapOpt.id);
-                            }
-                            setIsPreviewPlaying(false);
-                          }}
-                          className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
-                            isSelected
-                              ? "bg-white/12 ring-1 ring-white/40"
-                              : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
-                          }`}
-                        >
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="inline-flex items-center gap-1 rounded-md bg-white/12 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white/85">
-                                {t.reels.clapBackCardTag} • {clapOpt.authorName}
-                                {clapOpt.reactionCount > 0
-                                  ? ` • ${clapOpt.reactionEmoji} ${clapOpt.reactionCount}`
-                                  : ""}
-                              </span>
-                            </div>
-                            <p className="mt-1.5 line-clamp-2 text-[13px] font-medium leading-snug text-white/90">
-                              &ldquo;
-                              {socialSafe
-                                ? maskProfanity(clapOpt.text)
-                                : clapOpt.text}
-                              &rdquo;
-                            </p>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-2">
-                            {clapOpt.reactionCount > 0 && (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-bold text-white ring-1 ring-white/15">
-                                <span>{clapOpt.reactionEmoji}</span>
-                                <span>{clapOpt.reactionCount}</span>
-                              </span>
-                            )}
-                            <span
-                              className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
-                                isSelected
-                                  ? "bg-white text-[#18181B]"
-                                  : "border border-white/25 text-transparent"
-                              }`}
-                            >
-                              <Check className="h-3.5 w-3.5 stroke-[3]" />
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
+                    {momentTab === "clapbacks" && (
+                      <>
+                        {browsingData.replies.length === 0 ? (
+                          <p className="py-8 text-center text-[13px] font-medium text-white/50">
+                            {t.reels.noClapBackYet}
+                          </p>
+                        ) : (
+                          browsingData.replies.map((clapOpt) => {
+                            const isSelected =
+                              pendingMoment?.kind === "clapback" &&
+                              pendingMoment.clapBackId === clapOpt.id;
+                            return (
+                              <button
+                                key={clapOpt.id}
+                                type="button"
+                                onClick={() =>
+                                  setPendingMoment({
+                                    kind: "clapback",
+                                    roastOptionId:
+                                      browsingData.catalog.roasts[0]?.id ??
+                                      null,
+                                    preset: "clapback",
+                                    clapBackId: clapOpt.id,
+                                  })
+                                }
+                                className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                                  isSelected
+                                    ? "bg-white/12 ring-1 ring-[#F04E23]/80"
+                                    : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5">
+                                    <span className="inline-flex items-center gap-1 rounded-md bg-white/12 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white/85">
+                                      {clapOpt.isMicDrop
+                                        ? t.reels.micDropCardTag
+                                        : t.reels.clapBackCardTag}{" "}
+                                      · {clapOpt.authorName}
+                                      {clapOpt.reactionCount > 0
+                                        ? ` · ${clapOpt.reactionEmoji} ${clapOpt.reactionCount}`
+                                        : ""}
+                                    </span>
+                                  </div>
+                                  <p className="mt-1.5 line-clamp-2 text-[13px] font-medium leading-snug text-white/90">
+                                    &ldquo;
+                                    {socialSafe
+                                      ? maskProfanity(clapOpt.text)
+                                      : clapOpt.text}
+                                    &rdquo;
+                                  </p>
+                                </div>
+                                <span
+                                  style={
+                                    isSelected
+                                      ? { backgroundColor: BRAND_ORANGE }
+                                      : undefined
+                                  }
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    isSelected
+                                      ? "text-white"
+                                      : "border border-white/25 text-transparent"
+                                  }`}
+                                >
+                                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                </span>
+                              </button>
+                            );
+                          })
+                        )}
+                      </>
+                    )}
                   </div>
 
                   {/* Confirm CTA: Full-width white Apply Moment button */}
                   <div className="shrink-0 px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),14px)]">
                     <button
                       type="button"
-                      onClick={() => setMomentSheetOpen(false)}
+                      onClick={handleApplyMoment}
                       className="relative flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-white px-5 text-[14.5px] font-extrabold text-[#18181B] shadow-lg active:scale-[0.98] transition-transform"
                     >
                       <span>{t.reels.applyMomentBtn}</span>

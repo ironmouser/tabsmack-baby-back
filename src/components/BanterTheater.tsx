@@ -41,6 +41,7 @@ import type {
   BanterReactionSummary,
   HydratedBanterEvent,
   HydratedDiner,
+  HydratedRoast,
 } from "@/lib/receipt-data";
 import type { TableSuperlative } from "@/db/schema";
 
@@ -110,6 +111,12 @@ export interface BanterTheaterProps {
   partySize?: number;
   smackLevel?: number;
   targetRoastId?: string | null;
+  /** True when RoastAccordionFeed is rendering the paid round cards above. */
+  roastsPresent?: boolean;
+  /** Currently expanded (or fallback newest ready) roast round for context-aware Clap Backs. */
+  targetRoast?: HydratedRoast | null;
+  /** Callback to open the Run It Back / Encore drawer when tapping the used-clapback pill. */
+  onOpenEncore?: () => void;
 }
 
 export function BanterTheater({
@@ -144,7 +151,17 @@ export function BanterTheater({
   partySize = 1,
   smackLevel = 2,
   targetRoastId = null,
+  roastsPresent = false,
+  targetRoast = null,
+  onOpenEncore,
 }: BanterTheaterProps) {
+  const effectiveTargetRoastId = targetRoast?.id ?? targetRoastId;
+  const targetPersonaName = targetRoast
+    ? getPersonaMetaById(targetRoast.persona_id).name
+    : getPersonaMetaById(selectedPersona).name;
+  const isTargetGenerating = Boolean(
+    roastsPresent && targetRoast && targetRoast.status === "generating"
+  );
   const { t } = useLocale();
   const [isExpanded, setIsExpanded] = useState(false);
   const [internalDrawerOpen, setInternalDrawerOpen] = useState(false);
@@ -364,7 +381,7 @@ export function BanterTheater({
         body: JSON.stringify({
           dinerId: activeDiner.id,
           content: trimmed,
-          ...(targetRoastId ? { roastId: targetRoastId } : {}),
+          ...(effectiveTargetRoastId ? { roastId: effectiveTargetRoastId } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -384,7 +401,7 @@ export function BanterTheater({
         return;
       }
       analytics.clapBackSent({
-        roundNumber,
+        roundNumber: targetRoast?.round_number ?? roundNumber,
         partySize,
         smackLevel,
       });
@@ -693,8 +710,8 @@ export function BanterTheater({
 
   const contentBody = (
     <div className={standalone ? "flex flex-col gap-3" : "flex flex-col gap-3.5 pt-0.5"}>
-              {/* 1. Audio Player Section (Styled like previous Table Banter Card, non-collapsible) */}
-              {tier === "audio_upgrade" && (
+              {/* 1. Audio Player Section (hidden when RoastAccordionFeed renders unified round cards) */}
+              {!(standalone && roastsPresent) && tier === "audio_upgrade" && (
                 <div className="px-4">
                   <div
                     id="table-roast-audio-section"
@@ -833,7 +850,7 @@ export function BanterTheater({
               )}
 
               {/* Utility Pills when not Audio Upgrade (Free / Text Upgrade) */}
-              {tier !== "audio_upgrade" && (
+              {!(standalone && roastsPresent) && tier !== "audio_upgrade" && (
                 <div className="flex flex-wrap items-center gap-1.5 px-4 pt-1">
                   {tier === "free" && (
                     <button
@@ -881,33 +898,65 @@ export function BanterTheater({
               )}
 
               {/* 2. Full-Width Facebook-Style Comment Feed (No Background) */}
-              <div className="flex flex-col gap-3.5 bg-transparent px-4 py-3">
-                {chronological.length > 2 && !(standalone && showAllInline) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (standalone) {
-                        setShowAllInline(true);
-                      } else {
-                        openChatDrawer(false);
-                      }
-                    }}
-                    className="self-start pl-10 text-left text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60 hover:text-[#18181B] dark:hover:text-[#E4DFDB]"
-                  >
-                    {t.banter.viewEarlier(chronological.length - 2)}
-                  </button>
-                )}
+              {standalone && roastsPresent ? (
+                (() => {
+                  const preRoastItems = threadedItems.filter(
+                    (item) =>
+                      item.event.roastId === null &&
+                      item.event.type !== "table_roast"
+                  );
+                  if (preRoastItems.length === 0) return null;
+                  return (
+                    <div className="flex flex-col gap-3 bg-transparent px-4 py-1">
+                      <button
+                        type="button"
+                        onClick={() => setShowAllInline((prev) => !prev)}
+                        className="self-start text-left text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60 hover:text-[#18181B] dark:hover:text-[#E4DFDB]"
+                      >
+                        {showAllInline
+                          ? t.banter.closeCardBtn
+                          : t.banter.viewEarlier(preRoastItems.length)}
+                      </button>
 
-                <AnimatePresence initial={false}>
-                  {(standalone && showAllInline ? threadedItems : previewItems).map(
-                    (item) => renderThreadsRow(item, standalone ? "full" : "preview")
+                      {showAllInline && (
+                        <AnimatePresence initial={false}>
+                          {preRoastItems.map((item) =>
+                            renderThreadsRow(item, "full")
+                          )}
+                        </AnimatePresence>
+                      )}
+                      <div ref={inlineFeedEndRef} className="h-1" />
+                    </div>
+                  );
+                })()
+              ) : (
+                <div className="flex flex-col gap-3.5 bg-transparent px-4 py-3">
+                  {chronological.length > 2 && !(standalone && showAllInline) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (standalone) {
+                          setShowAllInline(true);
+                        } else {
+                          openChatDrawer(false);
+                        }
+                      }}
+                      className="self-start pl-10 text-left text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60 hover:text-[#18181B] dark:hover:text-[#E4DFDB]"
+                    >
+                      {t.banter.viewEarlier(chronological.length - 2)}
+                    </button>
                   )}
-                </AnimatePresence>
 
-                <div ref={inlineFeedEndRef} className="h-1" />
+                  <AnimatePresence initial={false}>
+                    {(standalone && showAllInline ? threadedItems : previewItems).map(
+                      (item) => renderThreadsRow(item, standalone ? "full" : "preview")
+                    )}
+                  </AnimatePresence>
 
-                {/* Non-standalone inline triggers (collapsed accordion preview) */}
-                {!standalone && (
+                  <div ref={inlineFeedEndRef} className="h-1" />
+
+                  {/* Non-standalone inline triggers (collapsed accordion preview) */}
+                  {!standalone && (
                   <div className="flex flex-col gap-2 pt-1">
                     {activeDiner && !activeDiner.clapBackUsed ? (
                       <button
@@ -942,6 +991,7 @@ export function BanterTheater({
                   </div>
                 )}
               </div>
+              )}
     </div>
   );
 
@@ -1028,6 +1078,10 @@ export function BanterTheater({
             >
               {t.banter.pickNameBtn}
             </button>
+          ) : isTargetGenerating ? (
+            <div className="flex min-h-[42px] items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white/85 dark:bg-[#18181B]/85 px-4 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/65">
+              <span>{t.banter.generatingRoundStatus(targetPersonaName)}</span>
+            </div>
           ) : !activeDiner.clapBackUsed ? (
             <form
               ref={inlineFormRef}
@@ -1039,9 +1093,11 @@ export function BanterTheater({
                   ref={inlineComposerRef}
                   rows={1}
                   maxLength={140}
-                  placeholder={t.banter.clapBackPlaceholder(
-                    activeDiner.firstName
-                  )}
+                  placeholder={
+                    roastsPresent && targetRoast
+                      ? t.banter.clapBackAtPlaceholder(targetPersonaName)
+                      : t.banter.clapBackPlaceholder(activeDiner.firstName)
+                  }
                   value={clapBackText}
                   onFocus={() => setIsComposerFocused(true)}
                   onBlur={() => setIsComposerFocused(false)}
@@ -1115,9 +1171,19 @@ export function BanterTheater({
               )}
             </form>
           ) : (
-            <div className="flex min-h-[38px] items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/10 bg-white/80 dark:bg-white/[0.06] px-4 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/70 backdrop-blur-md">
-              <span>{t.banter.clapBackUsedPill}</span>
-            </div>
+            <button
+              type="button"
+              onClick={onOpenEncore ?? onOpenUpgrade}
+              className="flex min-h-[38px] w-full items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/10 bg-white/80 dark:bg-white/[0.06] px-4 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/70 backdrop-blur-md transition-transform active:scale-[0.98]"
+            >
+              <span>
+                {roastsPresent
+                  ? t.banter.clapBackUsedForRound(
+                      targetRoast?.round_number ?? roundNumber
+                    )
+                  : t.banter.clapBackUsedPill}
+              </span>
+            </button>
           )}
 
           {onProceedSummary && !isComposerFocused && !isKeyboardOpen && (
@@ -1311,7 +1377,7 @@ export function BanterTheater({
         onTryAgain={() => {
           setMemeRejection({ open: false, memeUrl: null, message: "" });
           analytics.clapBackSent({
-        roundNumber,
+        roundNumber: targetRoast?.round_number ?? roundNumber,
         partySize,
         smackLevel,
       });

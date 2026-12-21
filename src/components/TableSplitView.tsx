@@ -36,7 +36,10 @@ import { Badge } from "@/components/ui/badge";
 import { AppHeader } from "@/components/AppHeader";
 import { AmmoComposerSheet } from "@/components/AmmoComposerSheet";
 import { BanterTheater } from "@/components/BanterTheater";
-import { RoastAccordionFeed } from "@/components/RoastAccordionFeed";
+import {
+  RoastAccordionFeed,
+  type RoastAudioProgress,
+} from "@/components/RoastAccordionFeed";
 import type { HydratedRoast } from "@/lib/receipt-data";
 import { useLocale } from "@/components/LocaleProvider";
 import { analytics } from "@/lib/analytics";
@@ -173,7 +176,23 @@ export function TableSplitView({
   const [ammoTargetDinerId, setAmmoTargetDinerId] = useState<number | null>(null);
   const [ammoCountOverride, setAmmoCountOverride] = useState<number | null>(null);
   const [playingRoastId, setPlayingRoastId] = useState<string | null>(null);
+  const [audioProgress, setAudioProgress] = useState<RoastAudioProgress | null>(
+    null
+  );
+  const [roastDurations, setRoastDurations] = useState<Record<string, number>>(
+    {}
+  );
+  const [activeTargetRoast, setActiveTargetRoast] =
+    useState<HydratedRoast | null>(
+      () =>
+        initialState.roasts.find((r) => r.status === "ready") ??
+        initialState.roasts[0] ??
+        null
+    );
   const [reelTargetRoast, setReelTargetRoast] = useState<HydratedRoast | null>(
+    null
+  );
+  const [reelInitialBanterId, setReelInitialBanterId] = useState<number | null>(
     null
   );
   const [dinerClientId] = useState<string>(() => {
@@ -768,18 +787,51 @@ export function TableSplitView({
       roastAudioRef.current.pause();
       roastAudioRef.current.onended = null;
       roastAudioRef.current.onerror = null;
+      roastAudioRef.current.onloadedmetadata = null;
+      roastAudioRef.current.ontimeupdate = null;
       roastAudioRef.current.src = "";
     }
 
     const audio = new Audio(audioUrl);
     roastAudioRef.current = audio;
+    audio.onloadedmetadata = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setRoastDurations((prev) => ({
+          ...prev,
+          [roast.id]: audio.duration,
+        }));
+        setAudioProgress({
+          roastId: roast.id,
+          currentTime: audio.currentTime || 0,
+          duration: audio.duration,
+        });
+      }
+    };
+    audio.ontimeupdate = () => {
+      const dur =
+        Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : 0;
+      if (dur > 0) {
+        setRoastDurations((prev) =>
+          prev[roast.id] === dur ? prev : { ...prev, [roast.id]: dur }
+        );
+      }
+      setAudioProgress({
+        roastId: roast.id,
+        currentTime: audio.currentTime || 0,
+        duration: dur,
+      });
+    };
     audio.onended = () => {
       setPlayingRoastId(null);
       setIsPlayingRoast(false);
+      setAudioProgress(null);
     };
     audio.onerror = () => {
       setPlayingRoastId(null);
       setIsPlayingRoast(false);
+      setAudioProgress(null);
       toast.error(t.table.toasts.playAudioError);
     };
 
@@ -2237,36 +2289,52 @@ export function TableSplitView({
       {/* ==================== TAB 3: ROAST ==================== */}
       {activeTab === "roast" && (
         <>
-          {/* Top Action Row: optional loaded ammo badge (cols 1-2) + + Add Ammo centered directly under Roast tab (col 3) */}
-          <div className="-mt-4 mb-[10px] grid grid-cols-4 items-center px-4">
-            <div className="col-span-2 flex min-w-0 items-center gap-1.5">
-              {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
-                <span className="inline-flex min-h-[28px] shrink-0 items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11px] font-bold leading-none text-[#F04E23] tabular-nums">
-                  {t.ammo.loadedBadge(ammoCountOverride ?? state.receipt.ammoCount)}
-                </span>
+          {/* Top Action Row: Dual Action Pills (+ Add Ammo & + Run It Back · $0.99+) */}
+          <div className="-mt-4 mb-3 flex flex-col gap-2 px-4">
+            <div className="flex items-center gap-2">
+              <motion.button
+                type="button"
+                initial={{ opacity: 0, x: -24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                onClick={() => openAmmoOverlay(null)}
+                className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12.5px] font-bold leading-none text-white whitespace-nowrap transition-transform active:scale-[0.97]"
+              >
+                <span>{t.ammo.addAmmoCompact}</span>
+              </motion.button>
+
+              {state.roasts.length >= 1 && (
+                <motion.button
+                  type="button"
+                  initial={{ opacity: 0, x: 24 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                  onClick={() => openUpgradeDrawer(null)}
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full border border-[#18181B]/20 dark:border-white/20 bg-white dark:bg-transparent hover:bg-[#F5F3EF] dark:hover:bg-white/[0.06] px-3.5 text-[12.5px] font-bold leading-none text-[#18181B] dark:text-[#FAF9F6] whitespace-nowrap transition-transform active:scale-[0.97]"
+                >
+                  <span>{t.banter.runItBackPill}</span>
+                </motion.button>
               )}
             </div>
-            <motion.button
-              type="button"
-              initial={{ opacity: 0, x: -40 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ type: "spring", stiffness: 420, damping: 30 }}
-              onClick={() => openAmmoOverlay(null)}
-              className="col-start-3 justify-self-center inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-full bg-[#F04E23] hover:bg-[#E5392A] px-3.5 text-[12px] font-bold leading-none text-white whitespace-nowrap transition-transform active:scale-[0.97]"
-            >
-              <span>{t.ammo.addAmmoCompact}</span>
-            </motion.button>
+
+            {(ammoCountOverride ?? state.receipt.ammoCount) > 0 && (
+              <div className="flex items-center">
+                <span className="inline-flex min-h-[26px] shrink-0 items-center rounded-full bg-[#F04E23]/12 dark:bg-[#F04E23]/20 px-2.5 text-[11px] font-bold leading-none text-[#F04E23] tabular-nums">
+                  {t.ammo.loadedBadge(ammoCountOverride ?? state.receipt.ammoCount)}
+                </span>
+              </div>
+            )}
           </div>
 
           {state.roasts.length >= 1 && (
-            <div className="mb-4">
+            <div className="mb-3">
               <RoastAccordionFeed
-                slug={slug}
                 roasts={state.roasts}
                 banter={state.banter}
                 activeDiner={activeDiner}
-                partySize={Math.max(1, state.diners.length)}
                 playingRoastId={playingRoastId}
+                audioProgress={audioProgress}
+                roastDurations={roastDurations}
                 sharingAudio={sharingAudio}
                 onTogglePlayRoast={handleTogglePlayRoast}
                 onShareRoastAudio={(roast) => {
@@ -2274,6 +2342,7 @@ export function TableSplitView({
                 }}
                 onOpenReelForRoast={(roast) => {
                   setReelTargetRoast(roast);
+                  setReelInitialBanterId(null);
                   setReelInitialMode(
                     roast.tier === "audio" ? "roastreel" : "smackshot"
                   );
@@ -2281,14 +2350,18 @@ export function TableSplitView({
                   setReelSkipPhotoPrompt(false);
                   setReelOpen(true);
                 }}
+                onOpenReelForBanterEvent={(roast, event) => {
+                  setReelTargetRoast(roast);
+                  setReelInitialBanterId(event.id);
+                  setReelInitialMode("smackshot");
+                  setReelInitialStep("camera");
+                  setReelSkipPhotoPrompt(false);
+                  setReelOpen(true);
+                }}
                 onRetryRoast={(roast) => {
                   void handleGenerateUpgradedRoast(roast.id);
                 }}
-                onOpenRunItBack={() => openUpgradeDrawer(null)}
-                onPromptSelectDiner={() => setWhoAreYouOpen(true)}
-                onRefreshState={async () => {
-                  await refreshState();
-                }}
+                onActiveRoastChange={setActiveTargetRoast}
               />
             </div>
           )}
@@ -2327,7 +2400,10 @@ export function TableSplitView({
             roundNumber={Math.max(1, state.roasts.length)}
             partySize={Math.max(1, state.diners.length)}
             smackLevel={state.receipt.smackLevel}
-            targetRoastId={state.roasts[0]?.id ?? null}
+            targetRoastId={activeTargetRoast?.id ?? state.roasts[0]?.id ?? null}
+            roastsPresent={state.roasts.length >= 1}
+            targetRoast={activeTargetRoast}
+            onOpenEncore={() => openUpgradeDrawer(null)}
             onRefreshState={async () => {
               await refreshState();
             }}
@@ -2886,11 +2962,15 @@ export function TableSplitView({
           setReelOpen(nextOpen);
           if (!nextOpen) {
             setReelTargetRoast(null);
+            setReelInitialBanterId(null);
           }
         }}
         initialMode={reelInitialMode}
         initialStep={reelInitialStep}
         skipPhotoPromptInitially={reelSkipPhotoPrompt}
+        roasts={state.roasts}
+        initialRoastId={reelTargetRoast?.id ?? null}
+        initialBanterId={reelInitialBanterId}
         slug={slug}
         restaurantName={state.receipt.restaurantName}
         tier={
