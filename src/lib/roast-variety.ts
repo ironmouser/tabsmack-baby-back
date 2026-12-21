@@ -158,8 +158,134 @@ export function computeReceiptFacts(params: {
 const BANNED_CLICHE_REGEX =
   /\b(heist|robbery|daylight\s+robbery|condo|condos|mortgage|mortgages|rent|kidney|kidneys|bankrupt|bankruptcy|firstborn|first-born|extortion|robo|robos|atraco|atracos|hipoteca|hipotecas|ri[ñn][oó]n|ri[ñn]ones|bancarrota|departamento|departamentos)\b/i;
 
-export function containsBannedCliche(text: string): boolean {
-  return BANNED_CLICHE_REGEX.test(text);
+// East Coast / Tri-State slang (English)
+export const EAST_COAST_SLANG_EN: readonly string[] = [
+  "deadass",
+  "wildin",
+  "buggin",
+  "grimy",
+  "mad",
+  "frontin",
+  "wack",
+  "real talk",
+  "foul",
+  "out of pocket",
+  "suspect",
+  "bold",
+  "diabolical",
+  "the audacity",
+  "you good?",
+  "good looks",
+];
+
+// East Coast / Caribbean Spanish (Nuyorican, Dominican, Miami energy)
+export const EAST_COAST_SLANG_ES: readonly string[] = [
+  "oye, aguanta",
+  "qué descaro",
+  "te fuiste lejos",
+  "se pasaron",
+  "qué clase de fresco",
+  "tacaño",
+  "habla claro",
+  "fuego",
+  "duro",
+  "no te hagas el loco",
+  "qué lo qué",
+  "abuso",
+  "sinvergüenza",
+  "ni loco",
+  "tás loco",
+  "qué barbaridad",
+];
+
+export const EAST_COAST_PERSONA_ID = "east_coast";
+
+export function sampleSlang(locale: "en" | "es", count: number = 3): string[] {
+  const bank =
+    locale === "es" ? [...EAST_COAST_SLANG_ES] : [...EAST_COAST_SLANG_EN];
+  for (let i = bank.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [bank[i], bank[j]] = [bank[j], bank[i]];
+  }
+  return bank.slice(0, Math.min(count, bank.length));
+}
+
+/**
+ * Samples slang only for the East Coast persona (other personas keep their own voice).
+ */
+export function sampleSlangForPersona(
+  personaId: string | null | undefined,
+  locale: "en" | "es",
+  count: number = 3
+): string[] {
+  return personaId === EAST_COAST_PERSONA_ID ? sampleSlang(locale, count) : [];
+}
+
+export const BANNED_SLANG_CLICHES_EN: readonly string[] = [
+  "no cap",
+  "fr fr",
+  "it's giving",
+  "bestie",
+  "bussin",
+  "slay",
+  "ate and left no crumbs",
+  "yo fam",
+];
+
+// Prevents regional drift in the East Coast / Caribbean Spanish persona.
+// ("tío"/"vale" intentionally omitted: banned in the prompt only, to avoid false positives.)
+export const BANNED_REGIONAL_DRIFT_ES: readonly string[] = [
+  "no manches",
+  "qué padre",
+  "güey",
+  "wey",
+  "chido",
+  "mola",
+  "órale",
+];
+
+function buildPhraseRegex(phrases: readonly string[]): RegExp {
+  const escaped = phrases.map((p) =>
+    p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")
+  );
+  return new RegExp(`(?<![\\p{L}\\p{N}'])(?:${escaped.join("|")})(?![\\p{L}\\p{N}])`, "iu");
+}
+
+const BANNED_SLANG_EN_REGEX = buildPhraseRegex(BANNED_SLANG_CLICHES_EN);
+const BANNED_REGIONAL_DRIFT_ES_REGEX = buildPhraseRegex(BANNED_REGIONAL_DRIFT_ES);
+
+export interface BannedCheckOptions {
+  locale?: AppLocale;
+  personaId?: string | null;
+}
+
+export function containsBannedCliche(
+  text: string,
+  options?: BannedCheckOptions
+): boolean {
+  if (BANNED_CLICHE_REGEX.test(text)) return true;
+  // Try-hard internet slang is banned globally for every persona.
+  if (BANNED_SLANG_EN_REGEX.test(text)) return true;
+  if (
+    options?.locale === "es" &&
+    options.personaId === EAST_COAST_PERSONA_ID &&
+    BANNED_REGIONAL_DRIFT_ES_REGEX.test(text)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export function formatSlangBankBlock(
+  locale: AppLocale,
+  terms: string[] | undefined,
+  maxUse: number
+): string {
+  if (!terms || terms.length === 0) return "";
+  const list = terms.join(", ");
+  return locale === "es"
+    ? `\n\nSLANG_BANK (opcional, usa como máximo ${maxUse}, solo si encaja natural en el remate; cero es mejor que forzado): [${list}]`
+    : `\n\nSLANG_BANK (optional, use at most ${maxUse}, only if it lands naturally on a punchline; zero beats forced): [${list}]`;
 }
 
 export const CLAPBACK_ANGLES = [
@@ -189,8 +315,14 @@ export const CLAPBACK_CLICHE_BAN_ES =
 const BANNED_CLAPBACK_CLICHE_REGEX =
   /\b(cool story|nice try|bold defense|receipts?\s+don'?t\s+lie|math\s+isn'?t\s+mathing|hit\s+accept|buen\s+intento|buena\s+historia|el\s+ticket\s+no\s+miente|la\s+cuenta\s+no\s+miente|matem[aá]ticas\s+no\s+fallan)\b/i;
 
-export function containsBannedClapBackCliche(text: string): boolean {
-  return containsBannedCliche(text) || BANNED_CLAPBACK_CLICHE_REGEX.test(text);
+export function containsBannedClapBackCliche(
+  text: string,
+  options?: BannedCheckOptions
+): boolean {
+  return (
+    containsBannedCliche(text, options) ||
+    BANNED_CLAPBACK_CLICHE_REGEX.test(text)
+  );
 }
 
 export function pickRandomClapBackAngle(locale: AppLocale = "en"): string {
@@ -243,6 +375,8 @@ export function buildRoastUserPrompt(params: {
   receiptData: unknown;
   extraInstruction?: string;
   userAmmoLines?: string[];
+  slangTerms?: string[];
+  slangMaxUse?: number;
 }): string {
   const avoidBlock =
     params.recentAngles.length > 0
@@ -252,7 +386,12 @@ export function buildRoastUserPrompt(params: {
         : "(None yet)";
 
   const receiptJson = JSON.stringify(params.receiptData);
-  const ammoBlock = formatUserAmmoBlock(params.locale, params.userAmmoLines);
+  const ammoBlock =
+    formatSlangBankBlock(
+      params.locale,
+      params.slangTerms,
+      params.slangMaxUse ?? 2
+    ) + formatUserAmmoBlock(params.locale, params.userAmmoLines);
 
   if (params.locale === "es") {
     const tail = params.extraInstruction ? `\n\n${params.extraInstruction}` : "";

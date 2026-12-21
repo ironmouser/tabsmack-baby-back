@@ -3,11 +3,13 @@ import "server-only";
 import { z } from "zod";
 import { callOpenRouter, getOcrModel, getRoastModel } from "./ai";
 import { getPersonaVoiceOnly } from "./personas-server";
+import { getPersonaMetaById } from "./personas";
 import {
   getRecentRoastAngles,
   recordRecentRoastAngleInBackground,
 } from "./roast-angle-cache";
 import {
+  type BannedCheckOptions,
   buildRoastUserPrompt,
   CLAPBACK_CLICHE_BAN_EN,
   CLAPBACK_CLICHE_BAN_ES,
@@ -23,6 +25,7 @@ import {
   pickRandomClapBackAngle,
   pickRandomTargetFocus,
   ROAST_GENERATION_SAMPLING,
+  sampleSlangForPersona,
   USER_AMMO_GUARDRAIL_EN,
   USER_AMMO_GUARDRAIL_ES,
 } from "./roast-variety";
@@ -749,6 +752,14 @@ export async function generateClapBackMicDrop(params: {
   ].join("\n\n");
 
   const targetFocus = pickRandomClapBackAngle(locale);
+  const resolvedPersonaId = params.personaId
+    ? getPersonaMetaById(params.personaId, locale).id
+    : null;
+  const slangTerms = sampleSlangForPersona(resolvedPersonaId, locale, 2);
+  const bannedOpts: BannedCheckOptions = {
+    locale,
+    personaId: resolvedPersonaId,
+  };
   const recentAngles = params.recentMicDrops ?? [];
   const receiptContext = {
     dinerName: params.dinerName,
@@ -770,6 +781,8 @@ export async function generateClapBackMicDrop(params: {
       recentAngles: avoidList,
       receiptData: receiptContext,
       userAmmoLines: params.userAmmoLines,
+      slangTerms,
+      slangMaxUse: 1,
     });
     const completion = await callOpenRouter({
       model: getRoastModel(),
@@ -787,10 +800,13 @@ export async function generateClapBackMicDrop(params: {
   };
 
   let parsed = await requestClapBack(recentAngles);
-  if (parsed && containsBannedClapBackCliche(parsed.finalRoast)) {
+  if (parsed && containsBannedClapBackCliche(parsed.finalRoast, bannedOpts)) {
     const retryAvoid = [parsed.finalRoast, ...recentAngles].slice(0, 12);
     const retried = await requestClapBack(retryAvoid, 1.1);
-    if (retried && !containsBannedClapBackCliche(retried.finalRoast)) {
+    if (
+      retried &&
+      !containsBannedClapBackCliche(retried.finalRoast, bannedOpts)
+    ) {
       parsed = retried;
     }
   }

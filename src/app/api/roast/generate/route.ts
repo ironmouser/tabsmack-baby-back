@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -9,6 +9,7 @@ import {
   receiptDiners,
   receipts,
   roastAmmo,
+  roasts,
 } from "@/db/schema";
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -33,12 +34,14 @@ import {
   parseRoastJsonResponse,
   pickRandomTargetFocus,
   ROAST_GENERATION_SAMPLING,
+  sampleSlangForPersona,
 } from "@/lib/roast-variety";
 import { uploadRoastAudio } from "@/lib/s3";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const GenerateRequestSchema = z.object({
   slug: z.string().trim().min(1),
+  roastId: z.string().uuid().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -54,6 +57,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let activeRoastForError:
+    | { id: string; roundNumber: number; slug: string }
+    | null = null;
+
   try {
     const body = await req.json();
     const parsedReq = GenerateRequestSchema.safeParse(body);
@@ -64,7 +71,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { slug } = parsedReq.data;
+    const { slug, roastId } = parsedReq.data;
     const [receipt] = await db
       .select()
       .from(receipts)
@@ -75,33 +82,74 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
     }
 
-    if (receipt.tier === "free") {
+    // Resolve target roast record (specific roastId, latest round, or legacy receipt fallback)
+    const [targetRoast] = roastId
+      ? await db
+          .select()
+          .from(roasts)
+          .where(and(eq(roasts.id, roastId), eq(roasts.sessionId, receipt.id)))
+          .limit(1)
+      : await db
+          .select()
+          .from(roasts)
+          .where(eq(roasts.sessionId, receipt.id))
+          .orderBy(desc(roasts.roundNumber))
+          .limit(1);
+
+    if (roastId && !targetRoast) {
+      return NextResponse.json({ error: "Roast round not found" }, { status: 404 });
+    }
+
+    if (!targetRoast && receipt.tier === "free") {
       return NextResponse.json(
         { error: "Upgrade required for persona roast generation" },
         { status: 403 }
       );
     }
 
-    const needsAudio = receipt.tier === "audio_upgrade";
+    if (targetRoast) {
+      activeRoastForError = {
+        id: targetRoast.id,
+        roundNumber: targetRoast.roundNumber,
+        slug,
+      };
+    }
+
+    const needsAudio = targetRoast
+      ? targetRoast.tier === "audio"
+      : receipt.tier === "audio_upgrade";
+    const existingScript = targetRoast
+      ? targetRoast.script
+      : receipt.roastScript;
+    const existingAudioUrl = targetRoast
+      ? targetRoast.audioUrl
+      : receipt.roastAudioUrl;
+    const existingSuperlatives = targetRoast
+      ? (targetRoast.superlativesJson ?? [])
+      : (receipt.superlativesJson ?? []);
     const alreadyGenerated =
-      Boolean(receipt.roastScript) &&
-      (!needsAudio || Boolean(receipt.roastAudioUrl));
+      Boolean(existingScript) && (!needsAudio || Boolean(existingAudioUrl));
 
     if (alreadyGenerated) {
       return NextResponse.json({
-        script: receipt.roastScript,
-        audioUrl: receipt.roastAudioUrl,
-        superlatives: receipt.superlativesJson ?? [],
+        roastId: targetRoast?.id ?? null,
+        roundNumber: targetRoast?.roundNumber ?? 1,
+        script: existingScript,
+        audioUrl: existingAudioUrl,
+        superlatives: existingSuperlatives,
         cached: true,
       });
     }
 
-    const roastLocale = normalizeLocale(receipt.locale);
-    const persona = getPersonaServerById(receipt.selectedPersona, roastLocale);
+    const roastLocale = normalizeLocale(targetRoast?.locale ?? receipt.locale);
+    const persona = getPersonaServerById(
+      targetRoast?.personaId ?? receipt.selectedPersona,
+      roastLocale
+    );
 
     // 1. Generate script + superlatives via OpenRouter (DeepSeek V4.1 Flash, ZDR) if not yet saved
-    let script = receipt.roastScript;
-    let superlatives = receipt.superlativesJson ?? [];
+    let script = existingScript;
+    let superlatives = existingSuperlatives;
 
     if (!script) {
       const [items, diners, ammoRows] = await Promise.all([
@@ -221,10 +269,11 @@ export async function POST(req: NextRequest) {
         diners: dinerSummaries,
       };
 
-      const isExplicit = Boolean(receipt.explicitMode);
+      const isExplicit = Boolean(targetRoast?.explicitMode ?? receipt.explicitMode);
+      const effectiveSmackLevel = targetRoast?.smackLevel ?? receipt.smackLevel;
       const modeBlock = isExplicit
         ? getExplicitModePromptBlock(roastLocale)
-        : getToneDescription(receipt.smackLevel, roastLocale);
+        : getToneDescription(effectiveSmackLevel, roastLocale);
       // Keep system prompt 100% static per (persona, locale, mode) for prefix caching.
       const systemPrompt = `${persona.systemPrompt}\n\n${getGlobalAntiTameRule(roastLocale)}\n\n${modeBlock}`;
 
@@ -238,6 +287,7 @@ export async function POST(req: NextRequest) {
       const recentAngles = await getRecentRoastAngles(roastLocale);
 
       const dinerNameById = new Map(diners.map((d) => [d.id, d.firstName]));
+      const slangTerms = sampleSlangForPersona(persona.id, roastLocale, 3);
       const userAmmoLines = formatUserAmmoLines({
         ammoRows,
         dinerNameById,
@@ -254,6 +304,8 @@ export async function POST(req: NextRequest) {
           recentAngles: avoidAngles,
           receiptData: billSummary,
           userAmmoLines,
+          slangTerms,
+          slangMaxUse: 2,
         });
         const completion = await callOpenRouter({
           model: getRoastModel(),
@@ -270,12 +322,16 @@ export async function POST(req: NextRequest) {
       };
 
       let parsedRoast = await requestRoast(recentAngles);
-      if (parsedRoast && containsBannedCliche(parsedRoast.finalRoast)) {
+      const bannedOpts = { locale: roastLocale, personaId: persona.id };
+      if (
+        parsedRoast &&
+        containsBannedCliche(parsedRoast.finalRoast, bannedOpts)
+      ) {
         const retryAvoid = parsedRoast.chosenAngle
           ? [parsedRoast.chosenAngle, ...recentAngles].slice(0, 12)
           : recentAngles;
         const retried = await requestRoast(retryAvoid, 1.1);
-        if (retried && !containsBannedCliche(retried.finalRoast)) {
+        if (retried && !containsBannedCliche(retried.finalRoast, bannedOpts)) {
           parsedRoast = retried;
         }
       }
@@ -305,10 +361,22 @@ export async function POST(req: NextRequest) {
           superlativesJson: superlatives,
         })
         .where(eq(receipts.id, receipt.id));
+
+      if (targetRoast) {
+        await db
+          .update(roasts)
+          .set({
+            script,
+            superlativesJson: superlatives,
+            ...(!needsAudio ? { status: "ready" as const } : {}),
+            updatedAt: new Date(),
+          })
+          .where(eq(roasts.id, targetRoast.id));
+      }
     }
 
-    // 2. Generate ElevenLabs MP3 & upload to S3 (audio_upgrade only)
-    let roastAudioUrl: string | null = receipt.roastAudioUrl ?? null;
+    // 2. Generate ElevenLabs MP3 & upload to S3 (audio tier only)
+    let roastAudioUrl: string | null = existingAudioUrl ?? null;
 
     if (needsAudio && !roastAudioUrl) {
       const elevenLabsKey = process.env.ELEVENLABS_API_KEY?.trim();
@@ -331,16 +399,40 @@ export async function POST(req: NextRequest) {
           locale: roastLocale,
           voiceSettings:
             getElevenLabsVoiceSettings(
-              receipt.smackLevel,
-              Boolean(receipt.explicitMode)
+              targetRoast?.smackLevel ?? receipt.smackLevel,
+              Boolean(targetRoast?.explicitMode ?? receipt.explicitMode)
             ) ?? persona.voiceSettings,
         });
-      roastAudioUrl = await uploadRoastAudio({ buffer: audioBuffer, slug });
+      roastAudioUrl = await uploadRoastAudio({
+        buffer: audioBuffer,
+        slug,
+        roastId: targetRoast?.id,
+      });
 
       await db
         .update(receipts)
         .set({ roastAudioUrl, roastAlignmentJson: alignment })
         .where(eq(receipts.id, receipt.id));
+
+      if (targetRoast) {
+        await db
+          .update(roasts)
+          .set({
+            audioUrl: roastAudioUrl,
+            alignmentJson: alignment,
+            status: "ready",
+            updatedAt: new Date(),
+          })
+          .where(eq(roasts.id, targetRoast.id));
+      }
+    } else if (targetRoast && targetRoast.status !== "ready") {
+      await db
+        .update(roasts)
+        .set({
+          status: "ready",
+          updatedAt: new Date(),
+        })
+        .where(eq(roasts.id, targetRoast.id));
     }
 
     await db.insert(banterEvents).values({
@@ -350,10 +442,25 @@ export async function POST(req: NextRequest) {
       content: script,
     });
 
-    publishTableEvent(slug, "roast_ready");
+    if (targetRoast) {
+      publishTableEvent(slug, "roast_ready", {
+        roast_id: targetRoast.id,
+        round_number: targetRoast.roundNumber,
+        persona_id: targetRoast.personaId,
+        tier: targetRoast.tier,
+        unlocked_by: targetRoast.unlockedBy,
+        status: "ready",
+        script,
+        audio_url: roastAudioUrl,
+      });
+    } else {
+      publishTableEvent(slug, "roast_ready");
+    }
     publishTableEvent(slug, "banter_posted");
 
     return NextResponse.json({
+      roastId: targetRoast?.id ?? null,
+      roundNumber: targetRoast?.roundNumber ?? 1,
       script,
       audioUrl: roastAudioUrl,
       superlatives,
@@ -362,6 +469,28 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("[POST /api/roast/generate] Error:", error);
+    if (activeRoastForError) {
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to generate table roast";
+      try {
+        await db
+          .update(roasts)
+          .set({
+            status: "failed",
+            errorMessage,
+            updatedAt: new Date(),
+          })
+          .where(eq(roasts.id, activeRoastForError.id));
+      } catch (dbErr) {
+        console.error("[POST /api/roast/generate] Failed to persist roast error:", dbErr);
+      }
+      publishTableEvent(activeRoastForError.slug, "roast_failed", {
+        roast_id: activeRoastForError.id,
+        round_number: activeRoastForError.roundNumber,
+        status: "failed",
+        error_message: errorMessage,
+      });
+    }
     return NextResponse.json(
       { error: "Failed to generate table roast" },
       { status: 500 }
