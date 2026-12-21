@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -16,6 +15,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
+import { PersonaAvatar } from "@/components/PersonaAvatar";
 import { getPersonaMetaById } from "@/lib/personas";
 import type {
   HydratedBanterEvent,
@@ -176,9 +176,11 @@ export function RoastAccordionFeed({
                   )}
                 </button>
               ) : (
-                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/12 text-[11px] font-extrabold text-[#F04E23]">
-                  R{roast.round_number}
-                </span>
+                <PersonaAvatar
+                  personaId={roast.persona_id}
+                  name={persona.name}
+                  size="sm"
+                />
               )}
 
               <button
@@ -359,17 +361,13 @@ export function RoastAccordionFeed({
                   {/* Roast Script */}
                   {roast.script && (
                     <div className="rounded-2xl bg-[#F5F3EF] dark:bg-white/[0.06] px-3.5 py-3">
-                      <div className="mb-1.5 flex items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/[0.1] bg-white dark:bg-[#231313]">
-                          <Image
-                            src="/logos/icon-full-color.png"
-                            alt=""
-                            width={436}
-                            height={412}
-                            className="h-3.5 w-auto"
-                          />
-                        </span>
-                        <span className="text-[12.5px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
+                      <div className="mb-2 flex items-center gap-2.5">
+                        <PersonaAvatar
+                          personaId={roast.persona_id}
+                          name={persona.name}
+                          size="md"
+                        />
+                        <span className="text-[13px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
                           {persona.name}
                         </span>
                       </div>
@@ -471,15 +469,12 @@ export function RoastAccordionFeed({
                                 {event.authorName.slice(0, 1)}
                               </span>
                             ) : (
-                              <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/[0.1] bg-white dark:bg-[#231313]">
-                                <Image
-                                  src="/logos/icon-full-color.png"
-                                  alt=""
-                                  width={436}
-                                  height={412}
-                                  className="h-3.5 w-auto"
-                                />
-                              </span>
+                              <PersonaAvatar
+                                personaId={roast.persona_id}
+                                name={persona.name}
+                                size="sm"
+                                className="mt-0.5"
+                              />
                             )}
 
                             <div className="min-w-0 flex-1">

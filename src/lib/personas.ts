@@ -8,17 +8,20 @@ export interface RoastPersonaMeta {
   tagline: string;
   previewAudioUrl: string;
   previewScript: string;
+  avatarUrl?: string;
 }
 
 interface BilingualPersonaEntry {
   id: string;
-  en: Omit<RoastPersonaMeta, "id">;
-  es: Omit<RoastPersonaMeta, "id">;
+  avatarUrl?: string;
+  en: Omit<RoastPersonaMeta, "id" | "avatarUrl">;
+  es: Omit<RoastPersonaMeta, "id" | "avatarUrl">;
 }
 
 const PERSONA_CATALOG: BilingualPersonaEntry[] = [
   {
     id: "east_coast",
+    avatarUrl: "/avatars/east-coast-hype-man.png",
     en: {
       name: "The East Coast Rant",
       tagline: "Fast, raspy, zero patience for cheapskates.",
@@ -36,6 +39,7 @@ const PERSONA_CATALOG: BilingualPersonaEntry[] = [
   },
   {
     id: "deadpan_confused",
+    avatarUrl: "/avatars/deadpan-confused.png",
     en: {
       name: "Deadpan Confused",
       tagline: "Calm, polite bewilderment at how dinner math works.",
@@ -53,6 +57,7 @@ const PERSONA_CATALOG: BilingualPersonaEntry[] = [
   },
   {
     id: "auntie",
+    avatarUrl: "/avatars/no-nonsense-auntie.png",
     en: {
       name: "The Unfiltered Auntie",
       tagline: "Warm, sharp, brutally honest about bad tippers.",
@@ -70,6 +75,7 @@ const PERSONA_CATALOG: BilingualPersonaEntry[] = [
   },
   {
     id: "sommelier",
+    avatarUrl: "/avatars/sommelier-critic.png",
     en: {
       name: "The Snobby Sommelier",
       tagline: "Posh, dry, passive-aggressive judgment.",
@@ -87,6 +93,7 @@ const PERSONA_CATALOG: BilingualPersonaEntry[] = [
   },
   {
     id: "disappointed_parent",
+    avatarUrl: "/avatars/disappointed-parent.png",
     en: {
       name: "The Disappointed Parent",
       tagline: "Zero yelling, maximum guilt over your $18 cocktails.",
@@ -106,6 +113,7 @@ const PERSONA_CATALOG: BilingualPersonaEntry[] = [
 
 export const ROAST_PERSONAS: RoastPersonaMeta[] = PERSONA_CATALOG.map((p) => ({
   id: p.id,
+  avatarUrl: p.avatarUrl,
   ...p.en,
 }));
 
@@ -114,6 +122,7 @@ export function getPersonasForLocale(
 ): RoastPersonaMeta[] {
   return PERSONA_CATALOG.map((p) => ({
     id: p.id,
+    avatarUrl: p.avatarUrl,
     ...(locale === "es" ? p.es : p.en),
   }));
 }
@@ -126,6 +135,21 @@ export function getPersonaMetaById(
     PERSONA_CATALOG.find((p) => p.id === id) ?? PERSONA_CATALOG[0];
   return {
     id: entry.id,
+    avatarUrl: entry.avatarUrl,
+    ...(locale === "es" ? entry.es : entry.en),
+  };
+}
+
+export function findPersonaMetaById(
+  id: string | null | undefined,
+  locale: AppLocale = "en"
+): RoastPersonaMeta | null {
+  if (!id) return null;
+  const entry = PERSONA_CATALOG.find((p) => p.id === id);
+  if (!entry) return null;
+  return {
+    id: entry.id,
+    avatarUrl: entry.avatarUrl,
     ...(locale === "es" ? entry.es : entry.en),
   };
 }

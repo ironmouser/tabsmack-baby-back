@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
 import { analytics } from "@/lib/analytics";
 import { ModerationMemeModal } from "@/components/ModerationMemeModal";
+import { PersonaAvatar } from "@/components/PersonaAvatar";
 import { InChatLockedAudioBar } from "@/components/UpgradePlacements";
 import {
   Drawer,
@@ -115,6 +116,8 @@ export interface BanterTheaterProps {
   roastsPresent?: boolean;
   /** Currently expanded (or fallback newest ready) roast round for context-aware Clap Backs. */
   targetRoast?: HydratedRoast | null;
+  /** All table roast rounds so multi-round chat bubbles can display the speaking persona's avatar. */
+  roasts?: HydratedRoast[];
   /** Callback to open the Run It Back / Encore drawer when tapping the used-clapback pill. */
   onOpenEncore?: () => void;
 }
@@ -153,6 +156,7 @@ export function BanterTheater({
   targetRoastId = null,
   roastsPresent = false,
   targetRoast = null,
+  roasts = [],
   onOpenEncore,
 }: BanterTheaterProps) {
   const effectiveTargetRoastId = targetRoast?.id ?? targetRoastId;
@@ -565,8 +569,20 @@ export function BanterTheater({
         ? t.banter.youPronoun
         : replyToAuthor ?? "";
 
+    const eventRoast = event.roastId
+      ? roasts.find((r) => r.id === event.roastId) ?? null
+      : null;
+    const msgPersonaId =
+      event.type === "collections_notice"
+        ? null
+        : eventRoast?.persona_id ?? (tier !== "free" ? selectedPersona : null);
+
     const displayAuthorName =
-      event.authorName === "TabSmack AI" ? "TabSmack" : event.authorName;
+      event.authorName === "TabSmack AI"
+        ? msgPersonaId
+          ? getPersonaMetaById(msgPersonaId, roastLocale).name
+          : "TabSmack"
+        : event.authorName;
     const displayContent =
       event.type === "mic_drop" &&
       !event.content.trimEnd().endsWith("[mic drop]🖐️🎤")
@@ -592,15 +608,12 @@ export function BanterTheater({
             {event.authorName.slice(0, 1)}
           </span>
         ) : (
-          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white dark:bg-[#231313] border border-[#EBE8E2] dark:border-white/[0.1]">
-            <Image
-              src="/logos/icon-full-color.png"
-              alt=""
-              width={436}
-              height={412}
-              className="h-4 w-auto"
-            />
-          </span>
+          <PersonaAvatar
+            personaId={msgPersonaId}
+            name={displayAuthorName}
+            size="sm"
+            className="mt-0.5"
+          />
         )}
 
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">

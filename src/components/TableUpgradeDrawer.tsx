@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
+import { PersonaAvatar } from "@/components/PersonaAvatar";
 import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { analytics, toUpgradeType } from "@/lib/analytics";
@@ -811,18 +812,14 @@ export function TableUpgradeDrawer({
                         <button
                           type="button"
                           onClick={() => setSelectedPersona(persona.id)}
-                          className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
                         >
-                          <span
-                            aria-hidden="true"
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
-                              isSelected
-                                ? "bg-[#F04E23] text-white"
-                                : "border border-black/15 dark:border-white/20 bg-transparent"
-                            }`}
-                          >
-                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                          </span>
+                          <PersonaAvatar
+                            personaId={persona.id}
+                            avatarUrl={persona.avatarUrl}
+                            name={persona.name}
+                            size="lg"
+                          />
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
                               <span className="truncate text-[13px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
@@ -837,6 +834,16 @@ export function TableUpgradeDrawer({
                             <p className="truncate text-[12px] text-[#71717A] dark:text-[#E4DFDB]/65">
                               {persona.tagline}
                             </p>
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
+                              isSelected
+                                ? "bg-[#F04E23] text-white"
+                                : "border border-black/15 dark:border-white/20 bg-transparent"
+                            }`}
+                          >
+                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                           </span>
                         </button>
                         <button

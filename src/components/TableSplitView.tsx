@@ -2403,6 +2403,7 @@ export function TableSplitView({
             targetRoastId={activeTargetRoast?.id ?? state.roasts[0]?.id ?? null}
             roastsPresent={state.roasts.length >= 1}
             targetRoast={activeTargetRoast}
+            roasts={state.roasts}
             onOpenEncore={() => openUpgradeDrawer(null)}
             onRefreshState={async () => {
               await refreshState();
