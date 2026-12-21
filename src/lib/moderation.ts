@@ -15,7 +15,7 @@ export const MODERATION_MEMES: Record<AppLocale, readonly ModerationMeme[]> = {
   en: [
     {
       url: "/images/moderation/en/en-meme-1.jpeg",
-      quip: "Keep it roastable, not reportable.",
+      quip: "Thanks but I'll pass on that one",
     },
     {
       url: "/images/moderation/en/en-meme-2.jpeg",
@@ -23,7 +23,7 @@ export const MODERATION_MEMES: Record<AppLocale, readonly ModerationMeme[]> = {
     },
     {
       url: "/images/moderation/en/en-meme-3.jpeg",
-      quip: "Keep it roastable, not reportable.",
+      quip: "Thanks but I'll pass on that one",
     },
     {
       url: "/images/moderation/en/en-meme-4.jpeg",
@@ -33,7 +33,7 @@ export const MODERATION_MEMES: Record<AppLocale, readonly ModerationMeme[]> = {
   es: [
     {
       url: "/images/moderation/es/es-meme-1.jpeg",
-      quip: "Que sea para reír, no para reportar.",
+      quip: "Gracias, pero paso de esa.",
     },
     {
       url: "/images/moderation/es/es-meme-2.jpeg",
@@ -41,7 +41,7 @@ export const MODERATION_MEMES: Record<AppLocale, readonly ModerationMeme[]> = {
     },
     {
       url: "/images/moderation/es/es-meme-3.jpeg",
-      quip: "Que sea para reír, no para reportar.",
+      quip: "Gracias, pero paso de esa.",
     },
     {
       url: "/images/moderation/es/es-meme-4.jpeg",

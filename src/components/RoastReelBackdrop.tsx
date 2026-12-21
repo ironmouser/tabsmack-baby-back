@@ -10,8 +10,8 @@ export interface RoastReelBackdropProps {
 
 /**
  * Locked 9:16 (`1080px × 1920px`) clean background PNG (`bg_9x16.png`) for RoastReels.
- * - Top header badge (`TABSMACK ROAST • FRIENDS ONLY`) placed below the top 250px safe zone (`paddingTop: 268px`).
- * - Bottom `tabsmack.com` badge placed above the bottom 320px safe zone (`paddingBottom: 344px`).
+ * - Subtle restaurant pill placed below the top 250px safe zone (`paddingTop: 268px`).
+ * - Subtle low-opacity `tabsmack.com` attribution tucked in the bottom-right safe area (`paddingBottom: 344px`).
  * - Darkened center/lower-middle scrim so FFmpeg burned-in `.ass` kinetic captions pop.
  * - Contains ZERO baked-in quote text.
  */
@@ -22,7 +22,6 @@ export const RoastReelBackdrop = forwardRef<
   {
     restaurantName,
     photoUrl,
-    stampText = "TABSMACK ROAST • FRIENDS ONLY",
   },
   ref
 ) {
@@ -130,97 +129,45 @@ export const RoastReelBackdrop = forwardRef<
         }}
       />
 
-      {/* Top Safe-Zone Header Badge (strictly below top 250px) */}
+      {/* Top Safe-Zone Restaurant Pill (strictly below top 250px) */}
       <div
-        className="relative z-10 flex flex-col items-center gap-3 text-center"
+        className="relative z-10 flex justify-end"
         style={{ paddingTop: 268, paddingLeft: 64, paddingRight: 64 }}
       >
         <div
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 14,
-            borderRadius: 999,
-            background: "rgba(20, 20, 22, 0.86)",
-            border: "1.5px solid rgba(255, 255, 255, 0.18)",
-            padding: "14px 30px",
-          }}
-        >
-          <span
-            style={{
-              width: 12,
-              height: 12,
-              borderRadius: 999,
-              background: "#F04E23",
-              boxShadow: "0 0 14px #F04E23",
-            }}
-          />
-          <span
-            style={{
-              fontSize: 21,
-              fontWeight: 800,
-              letterSpacing: "0.14em",
-              textTransform: "uppercase",
-              color: "#FAF9F6",
-            }}
-          >
-            {stampText}
-          </span>
-        </div>
-
-        <div
-          style={{
-            maxWidth: 680,
+            maxWidth: 480,
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
-            fontSize: 24,
+            borderRadius: 999,
+            background: "rgba(247, 246, 242, 0.12)",
+            border: "1.5px solid rgba(255, 255, 255, 0.14)",
+            padding: "12px 26px",
+            fontSize: 22,
             fontWeight: 700,
-            color: "rgba(247, 246, 242, 0.82)",
+            color: "#FAF9F6",
           }}
         >
           {restaurantName}
         </div>
       </div>
 
-      {/* Bottom Safe-Zone Footer Badge (strictly above bottom 320px) */}
+      {/* Bottom Safe-Zone Subtle Attribution (strictly above bottom 320px) */}
       <div
-        className="relative z-10 flex justify-center"
+        className="relative z-10 flex justify-end"
         style={{ paddingBottom: 344, paddingLeft: 64, paddingRight: 64 }}
       >
-        <div
+        <span
           style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 14,
-            borderRadius: 999,
-            background: "rgba(20, 20, 22, 0.88)",
-            border: "1.5px solid rgba(255, 77, 46, 0.45)",
-            padding: "14px 32px",
-            boxShadow: "0 14px 36px rgba(0, 0, 0, 0.45)",
+            fontSize: 24,
+            fontWeight: 400,
+            letterSpacing: "0.02em",
+            color: "rgba(255, 255, 255, 0.38)",
           }}
         >
-          <span
-            style={{
-              fontSize: 24,
-              fontWeight: 900,
-              letterSpacing: "0.05em",
-              color: "#FFFFFF",
-            }}
-          >
-            TABSMACK
-          </span>
-          <span style={{ color: "rgba(247,246,242,0.4)", fontSize: 22 }}>•</span>
-          <span
-            style={{
-              fontSize: 24,
-              fontWeight: 800,
-              color: "#F04E23",
-            }}
-          >
-            tabsmack.com
-          </span>
-        </div>
+          tabsmack.com
+        </span>
       </div>
     </div>
   );

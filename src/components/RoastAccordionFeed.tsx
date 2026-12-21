@@ -3,15 +3,17 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
+  Camera,
   ChevronDown,
+  Clapperboard,
   CornerDownRight,
   Loader2,
   Pause,
   Play,
   RotateCcw,
   Share2,
+  Sparkles,
   Trophy,
-  Video,
 } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 import { getPersonaMetaById } from "@/lib/personas";
@@ -256,70 +258,86 @@ export function RoastAccordionFeed({
 
               {roast.status === "ready" && (
                 <>
-                  {/* Dark Media Audio Player + Waveform + Utility Pills */}
+                  {/* Compact Dark Media Audio Player + Action Row */}
                   {isAudio && roast.audio_url && (
-                    <div className="rounded-[18px] border border-white/10 bg-gradient-to-br from-[#18181B] to-[#27272A] p-3.5 text-white">
-                      <div className="flex items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => onTogglePlayRoast(roast)}
-                          aria-label={
-                            isPlaying
-                              ? t.banter.pauseAudio
-                              : t.banter.playTableRoast
-                          }
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white shadow-md hover:bg-[#E5392A] transition-transform active:scale-95"
-                        >
-                          {isPlaying ? (
-                            <Pause className="h-4 w-4 fill-current" />
-                          ) : (
-                            <Play className="ml-0.5 h-4 w-4 fill-current" />
+                    <div className="space-y-2.5">
+                      <div className="rounded-[18px] border border-white/10 bg-gradient-to-br from-[#18181B] to-[#27272A] px-3 py-2.5 text-white">
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => onTogglePlayRoast(roast)}
+                            aria-label={
+                              isPlaying
+                                ? t.banter.pauseAudio
+                                : t.banter.playTableRoast
+                            }
+                            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F04E23] text-white shadow-md hover:bg-[#E5392A] transition-transform active:scale-95"
+                          >
+                            {isPlaying ? (
+                              <Pause className="h-3.5 w-3.5 fill-current" />
+                            ) : (
+                              <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+                            )}
+                          </button>
+
+                          {/* CSS Waveform driven by HTMLAudioElement progress */}
+                          <div
+                            aria-hidden="true"
+                            className="flex h-6 flex-1 items-center justify-between gap-[2px] overflow-hidden"
+                          >
+                            {WAVEFORM_BARS.map((heightPct, idx) => {
+                              const barRatio =
+                                (idx + 1) / WAVEFORM_BARS.length;
+                              const isFilled =
+                                isPlaying &&
+                                (progressRatio > 0
+                                  ? barRatio <= progressRatio
+                                  : idx % 2 === 0);
+                              return (
+                                <span
+                                  key={idx}
+                                  style={{ height: `${heightPct}%` }}
+                                  className={`w-[2.5px] rounded-full transition-colors duration-150 ${
+                                    isFilled
+                                      ? "bg-[#F04E23]"
+                                      : isPlaying && progressRatio === 0
+                                        ? "bg-white/75 animate-pulse"
+                                        : "bg-white/75"
+                                  }`}
+                                />
+                              );
+                            })}
+                          </div>
+
+                          {displayTimeLabel && (
+                            <span className="shrink-0 text-[12px] font-medium tabular-nums text-white/75">
+                              {displayTimeLabel}
+                            </span>
                           )}
-                        </button>
-
-                        {/* CSS Waveform driven by HTMLAudioElement progress */}
-                        <div
-                          aria-hidden="true"
-                          className="flex h-8 flex-1 items-center justify-between gap-[2px] overflow-hidden"
-                        >
-                          {WAVEFORM_BARS.map((heightPct, idx) => {
-                            const barRatio =
-                              (idx + 1) / WAVEFORM_BARS.length;
-                            const isFilled =
-                              isPlaying &&
-                              (progressRatio > 0
-                                ? barRatio <= progressRatio
-                                : idx % 2 === 0);
-                            return (
-                              <span
-                                key={idx}
-                                style={{ height: `${heightPct}%` }}
-                                className={`w-[2.5px] rounded-full transition-colors duration-150 ${
-                                  isFilled
-                                    ? "bg-[#F04E23]"
-                                    : isPlaying && progressRatio === 0
-                                      ? "bg-white/75 animate-pulse"
-                                      : "bg-white/75"
-                                }`}
-                              />
-                            );
-                          })}
                         </div>
-
-                        {displayTimeLabel && (
-                          <span className="shrink-0 text-[12px] font-medium tabular-nums text-white/75">
-                            {displayTimeLabel}
-                          </span>
-                        )}
                       </div>
 
-                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                      {/* Promoted Studio Trio CTA + Neutral Share Action Row */}
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => onOpenReelForRoast(roast)}
-                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/12 bg-white/10 hover:bg-white/15 px-3 text-[12px] font-semibold text-white transition-transform active:scale-95"
+                          className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-2 rounded-full border border-orange-400/60 bg-orange-50 px-3.5 text-[12.5px] font-bold text-neutral-900 transition-colors hover:bg-orange-100/80 active:scale-[0.98] dark:border-orange-500/50 dark:bg-orange-500/10 dark:text-white dark:hover:bg-orange-500/20"
                         >
-                          <Video className="h-3.5 w-3.5 text-[#F04E23]" />
+                          <span
+                            aria-hidden="true"
+                            className="relative h-[18px] w-[18px] shrink-0 overflow-hidden text-[#F04E23]"
+                          >
+                            {isPlaying ? (
+                              <Clapperboard className="h-[18px] w-[18px]" />
+                            ) : (
+                              <>
+                                <Clapperboard className="studio-trio-1 absolute inset-0 h-[18px] w-[18px]" />
+                                <Camera className="studio-trio-2 absolute inset-0 h-[18px] w-[18px]" />
+                                <Sparkles className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
+                              </>
+                            )}
+                          </span>
                           <span>{t.banter.smackShotBtn}</span>
                         </button>
 
@@ -327,9 +345,9 @@ export function RoastAccordionFeed({
                           type="button"
                           disabled={sharingAudio}
                           onClick={() => onShareRoastAudio(roast)}
-                          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-white/12 bg-white/10 hover:bg-white/15 px-3 text-[12px] font-semibold text-white transition-transform active:scale-95 disabled:opacity-50"
+                          className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#EBE8E2] bg-white px-4 text-[12.5px] font-semibold text-[#18181B] transition-colors hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.06] dark:text-[#FAF9F6] dark:hover:bg-white/[0.1]"
                         >
-                          <Share2 className="h-3.5 w-3.5" />
+                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
                             {sharingAudio ? "..." : t.banter.shareBtn}
                           </span>
@@ -367,9 +385,16 @@ export function RoastAccordionFeed({
                       <button
                         type="button"
                         onClick={() => onOpenReelForRoast(roast)}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-[#111111] dark:bg-white/15 px-3.5 text-[12px] font-bold text-white transition-transform active:scale-[0.98]"
+                        className="inline-flex min-h-[38px] items-center justify-center gap-2 rounded-full border border-orange-400/60 bg-orange-50 px-4 text-[12.5px] font-bold text-neutral-900 transition-colors hover:bg-orange-100/80 active:scale-[0.98] dark:border-orange-500/50 dark:bg-orange-500/10 dark:text-white dark:hover:bg-orange-500/20"
                       >
-                        <Video className="h-3.5 w-3.5 text-[#F04E23]" />
+                        <span
+                          aria-hidden="true"
+                          className="relative h-[18px] w-[18px] shrink-0 overflow-hidden text-[#F04E23]"
+                        >
+                          <Clapperboard className="studio-trio-1 absolute inset-0 h-[18px] w-[18px]" />
+                          <Camera className="studio-trio-2 absolute inset-0 h-[18px] w-[18px]" />
+                          <Sparkles className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
+                        </span>
                         <span>{t.banter.smackShotBtn}</span>
                       </button>
                     </div>

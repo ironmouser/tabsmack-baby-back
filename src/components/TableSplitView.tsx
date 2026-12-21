@@ -2290,7 +2290,7 @@ export function TableSplitView({
       {activeTab === "roast" && (
         <>
           {/* Top Action Row: Dual Action Pills (+ Add Ammo & + Run It Back · $0.99+) */}
-          <div className="-mt-4 mb-3 flex flex-col gap-2 px-4">
+          <div className="mb-3 flex flex-col gap-2 px-4">
             <div className="flex items-center gap-2">
               <motion.button
                 type="button"

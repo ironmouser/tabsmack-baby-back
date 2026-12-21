@@ -474,6 +474,10 @@ export function TableReelSheet({
   const browsingHasAudio = browsingRoast
     ? browsingRoast.tier === "audio" && Boolean(browsingRoast.audio_url)
     : Boolean(roastAudioUrl);
+  const previewAudioSrc =
+    momentSheetOpen && momentTab === "audio" && browsingRoast?.audio_url
+      ? browsingRoast.audio_url
+      : effectiveRoastAudioUrl;
 
   const browsingData = useMemo(
     () => getRoundCatalogData(browsingRoast),
@@ -906,9 +910,9 @@ export function TableReelSheet({
     }
   }, [flashOn, liveCameraReady]);
 
-  // Decode real ElevenLabs MP3 waveform peaks & duration when effectiveRoastAudioUrl exists
+  // Decode real ElevenLabs MP3 waveform peaks & duration when previewAudioSrc exists
   useEffect(() => {
-    if (!open || !effectiveRoastAudioUrl) {
+    if (!open || !previewAudioSrc) {
       setDecodedAudioDuration(null);
       setDecodedPeaks(null);
       return;
@@ -916,7 +920,7 @@ export function TableReelSheet({
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(effectiveRoastAudioUrl);
+        const res = await fetch(previewAudioSrc);
         if (!res.ok) return;
         const buf = await res.arrayBuffer();
         if (cancelled) return;
@@ -966,7 +970,7 @@ export function TableReelSheet({
     return () => {
       cancelled = true;
     };
-  }, [open, effectiveRoastAudioUrl]);
+  }, [open, previewAudioSrc]);
 
   // Live audio / caption preview playback timer in Steps 2 & 3
   useEffect(() => {
@@ -977,7 +981,7 @@ export function TableReelSheet({
 
     const audioEl = previewAudioRef.current;
     const canUseRealAudio =
-      Boolean(effectiveRoastAudioUrl && audioEl) &&
+      Boolean(previewAudioSrc && audioEl) &&
       (selectedRoast.isFullRoast || selectedRoast.approxStartOffsetSec === 0);
 
     if (canUseRealAudio && audioEl) {
@@ -1028,7 +1032,7 @@ export function TableReelSheet({
     open,
     isPreviewPlaying,
     studioStep,
-    effectiveRoastAudioUrl,
+    previewAudioSrc,
     selectedRoast.id,
     selectedRoast.isFullRoast,
     selectedRoast.approxStartOffsetSec,
@@ -1714,10 +1718,10 @@ export function TableReelSheet({
         onChange={handlePhotoSelected}
         className="hidden"
       />
-      {effectiveRoastAudioUrl && (
+      {previewAudioSrc && (
         <audio
           ref={previewAudioRef}
-          src={effectiveRoastAudioUrl}
+          src={previewAudioSrc}
           preload="metadata"
         />
       )}
@@ -2088,16 +2092,6 @@ export function TableReelSheet({
                 )
               )}
 
-              {/* Consensual Comedy Stamp Pill */}
-              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/48 px-3.5 py-1 ring-1 ring-white/15 backdrop-blur-md">
-                <Sparkles
-                  className="h-3 w-3 shrink-0 text-[#F04E23]"
-                  aria-hidden="true"
-                />
-                <span className="text-[10px] font-extrabold uppercase tracking-[0.13em] text-white/90">
-                  {t.reels.friendsOnlyStamp}
-                </span>
-              </div>
             </div>
 
             {/* Center Canvas Stage (Morphs between 4:5 SmackShot Card and 9:16 Live Kinetic Captions) */}
@@ -2108,7 +2102,7 @@ export function TableReelSheet({
                 }
               }}
               className={`relative z-10 flex flex-1 flex-col items-center px-4 transition-all duration-300 ${
-                momentSheetOpen ? "justify-start pt-3" : "justify-center"
+                momentSheetOpen ? "justify-start pt-1" : "justify-center"
               }`}
             >
               {mediaMode === "smackshot" && !momentSheetOpen ? (
@@ -2145,7 +2139,7 @@ export function TableReelSheet({
                 <div
                   className={`pointer-events-none flex w-full max-w-md flex-col justify-end transition-all duration-300 ${
                     momentSheetOpen
-                      ? "h-[24dvh] pb-3 pr-2"
+                      ? "h-[15dvh] pb-1.5 pr-2"
                       : "h-full pb-10 pr-14 pl-2"
                   }`}
                 >
@@ -2177,6 +2171,13 @@ export function TableReelSheet({
                       );
                     })}
                   </p>
+
+                  {/* Subtle bottom-right attribution in 9:16 live preview matching exported MP4 */}
+                  {!momentSheetOpen && (
+                    <span className="mt-3 self-end text-[11px] font-normal tracking-wide text-white/40">
+                      tabsmack.com
+                    </span>
+                  )}
 
                   {/* Mini Scrubber Bar visible in top preview while Step 3 sheet is open */}
                   {momentSheetOpen && (
@@ -2403,7 +2404,7 @@ export function TableReelSheet({
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                  className="absolute inset-x-0 bottom-0 z-30 flex h-[60dvh] flex-col overflow-hidden rounded-t-[28px] bg-[#141418]/88 ring-1 ring-white/15 backdrop-blur-[20px]"
+                  className="absolute inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col overflow-hidden rounded-t-[28px] bg-[#141418]/88 ring-1 ring-white/15 backdrop-blur-[20px]"
                 >
                   {/* Drag Handle + Title */}
                   <div className="shrink-0 px-4 pt-2.5 pb-2 text-center">
@@ -2551,13 +2552,38 @@ export function TableReelSheet({
                     </button>
                   </div>
 
-                  {/* Audio Waveform Trimmer (when Audio tab is active and round has audio) */}
+                  {/* Audio Waveform Trimmer + Play/Pause Button (when Audio tab is active and round has audio) */}
                   {momentTab === "audio" && browsingHasAudio && (
                     <div className="shrink-0 px-4 pb-2.5">
-                      <div
-                        ref={waveformTrackRef}
-                        className="relative flex h-14 w-full items-center justify-between gap-[3px] rounded-2xl bg-black/35 px-2.5 ring-1 ring-white/10 touch-none"
-                      >
+                      <div className="flex items-center gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => setIsPreviewPlaying((prev) => !prev)}
+                          aria-label={
+                            isPreviewPlaying
+                              ? t.reels.pauseLabel
+                              : t.reels.playLabel
+                          }
+                          style={{ backgroundColor: BRAND_ORANGE }}
+                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-[0_4px_16px_rgba(240,78,35,0.4)] active:scale-95 transition-transform"
+                        >
+                          {isPreviewPlaying ? (
+                            <Pause
+                              className="h-5 w-5 fill-current"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Play
+                              className="h-5 w-5 translate-x-0.5 fill-current"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+
+                        <div
+                          ref={waveformTrackRef}
+                          className="relative flex h-14 min-w-0 flex-1 items-center justify-between gap-[3px] rounded-2xl bg-black/35 px-2.5 ring-1 ring-white/10 touch-none"
+                        >
                         {waveformBars.map((peak, idx) => {
                           const barPct =
                             ((idx + 0.5) / waveformBars.length) * 100;
@@ -2605,6 +2631,7 @@ export function TableReelSheet({
                           >
                             <ChevronRight className="h-3.5 w-3.5 stroke-[3]" />
                           </button>
+                        </div>
                         </div>
                       </div>
 

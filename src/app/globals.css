@@ -357,3 +357,33 @@ body {
   .scan-cam-snap,
   .scan-pointer { opacity: 0; }
 }
+
+.studio-trio-2,
+.studio-trio-3 {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes studioIcon1 {
+    0%, 28.5%   { opacity: 1; transform: translateY(0); }
+    33.3%, 95%  { opacity: 0; transform: translateY(-6px); }
+    95.2%       { opacity: 0; transform: translateY(6px); }
+    100%        { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes studioIcon2 {
+    0%, 28.5%   { opacity: 0; transform: translateY(6px); }
+    33.3%, 61.8%{ opacity: 1; transform: translateY(0); }
+    66.6%, 100% { opacity: 0; transform: translateY(-6px); }
+  }
+
+  @keyframes studioIcon3 {
+    0%, 61.8%   { opacity: 0; transform: translateY(6px); }
+    66.6%, 95.2%{ opacity: 1; transform: translateY(0); }
+    100%        { opacity: 0; transform: translateY(-6px); }
+  }
+
+  .studio-trio-1 { animation: studioIcon1 9s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  .studio-trio-2 { animation: studioIcon2 9s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+  .studio-trio-3 { animation: studioIcon3 9s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+}

@@ -34,7 +34,6 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
       clapBackEmoji = "🔥",
       clapBackReactionCount = 0,
       socialSafe = false,
-      stampText = "TABSMACK ROAST • FRIENDS ONLY",
     },
     ref
   ) {
@@ -164,47 +163,14 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
           }}
         />
 
-        {/* Top Bar: Consensual Comedy Stamp + Restaurant Pill */}
+        {/* Top Bar: Subtle Restaurant Pill in Top-Right */}
         <div
-          className="relative z-10 flex items-center justify-between"
-          style={{ padding: "56px 64px 0 64px" }}
+          className="relative z-10 flex items-center justify-end"
+          style={{ padding: "56px 56px 0 56px" }}
         >
           <div
             style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 14,
-              borderRadius: 999,
-              background: "rgba(20, 20, 22, 0.84)",
-              border: "1.5px solid rgba(255, 255, 255, 0.16)",
-              padding: "14px 26px",
-            }}
-          >
-            <span
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: 999,
-                background: "#F04E23",
-                boxShadow: "0 0 14px #F04E23",
-              }}
-            />
-            <span
-              style={{
-                fontSize: 20,
-                fontWeight: 800,
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-                color: "#FAF9F6",
-              }}
-            >
-              {stampText}
-            </span>
-          </div>
-
-          <div
-            style={{
-              maxWidth: 360,
+              maxWidth: 380,
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
@@ -221,19 +187,20 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
           </div>
         </div>
 
-        {/* Bottom Stack: Top Roast Bubble + Winning Clap Back Bubble + Footer */}
+        {/* Bottom Stack: Quote Card(s) Anchored Near Bottom with Card-Integrated Attribution */}
         <div
           className="relative z-10 flex flex-col"
-          style={{ padding: "0 64px 54px 64px", gap: 28 }}
+          style={{ padding: "0 56px 56px 56px", gap: 22 }}
         >
           {/* Top Roast Bubble */}
           <div
             style={{
+              position: "relative",
               borderRadius: 36,
               background: "rgba(20, 20, 22, 0.92)",
               border: "2px solid rgba(255, 77, 46, 0.55)",
               boxShadow: "0 24px 60px rgba(0, 0, 0, 0.55)",
-              padding: "38px 44px",
+              padding: "36px 44px 58px 44px",
             }}
           >
             <div
@@ -272,7 +239,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
             <p
               style={{
                 fontSize: roastFontSizePx,
-                lineHeight: 1.22,
+                lineHeight: 1.24,
                 fontWeight: 800,
                 letterSpacing: "-0.02em",
                 color: "#FFFFFF",
@@ -284,6 +251,21 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
             >
               &ldquo;{displayRoast}&rdquo;
             </p>
+
+            {/* Card-Integrated Attribution */}
+            <span
+              style={{
+                position: "absolute",
+                right: 36,
+                bottom: 20,
+                fontSize: 22,
+                fontWeight: 400,
+                letterSpacing: "0.02em",
+                color: "rgba(255, 255, 255, 0.40)",
+              }}
+            >
+              tabsmack.com
+            </span>
           </div>
 
           {/* Winning Clap Back Bubble */}
@@ -358,49 +340,6 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
               </p>
             </div>
           )}
-
-          {/* Brand Footer */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingTop: 8,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span
-                style={{
-                  fontSize: 28,
-                  fontWeight: 900,
-                  letterSpacing: "0.04em",
-                  color: "#FFFFFF",
-                }}
-              >
-                TABSMACK
-              </span>
-              <span
-                style={{
-                  fontSize: 22,
-                  fontWeight: 600,
-                  color: "rgba(247, 246, 242, 0.65)",
-                }}
-              >
-                Split bills. Roast friends.
-              </span>
-            </div>
-
-            <span
-              style={{
-                fontSize: 24,
-                fontWeight: 800,
-                letterSpacing: "0.04em",
-                color: "#F04E23",
-              }}
-            >
-              tabsmack.com
-            </span>
-          </div>
         </div>
       </div>
     );
