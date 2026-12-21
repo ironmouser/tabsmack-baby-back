@@ -263,6 +263,7 @@ export interface ElevenLabsVoiceSettings {
   similarity_boost: number;
   style: number;
   use_speaker_boost: boolean;
+  speed?: number;
 }
 
 export function resolveRoastMode(
@@ -293,26 +294,29 @@ export function getElevenLabsVoiceSettings(
   const mode = resolveRoastMode(smackLevel, explicitMode);
   if (mode === "after_dark") {
     return {
-      stability: 0.35,
+      stability: 0.42,
       similarity_boost: 0.75,
-      style: 0.6,
+      style: 0.55,
       use_speaker_boost: true,
+      speed: 0.93,
     };
   }
   if (mode === "unhinged") {
     return {
-      stability: 0.3,
+      stability: 0.4,
       similarity_boost: 0.75,
-      style: 0.65,
+      style: 0.55,
       use_speaker_boost: true,
+      speed: 0.93,
     };
   }
   if (mode === "ruthless") {
     return {
-      stability: 0.45,
+      stability: 0.48,
       similarity_boost: 0.75,
-      style: 0.45,
+      style: 0.42,
       use_speaker_boost: true,
+      speed: 0.92,
     };
   }
   return null;
@@ -321,12 +325,12 @@ export function getElevenLabsVoiceSettings(
 export const GLOBAL_ANTI_TAME_RULE = `GLOBAL ANTI-TAME RULE (ALL MODES):
 - Never use generic filler ("Oh snap!", "Watch out!", "Looks like someone...", "Big spender alert!").
 - Attack the SPECIFIC receipt data (exact item name, dollar amount, tip %, or payment delay).
-- Write for spoken comedy: short, punchy sentences under 28 words. NEVER use em-dashes; use commas, periods, question-exclamation combos (?!), ellipses (...), and short fragments to force comedic beats in TTS audio. End on the hardest word.`;
+- Write for spoken comedy: short, punchy sentences under 28 words. NEVER use em-dashes; use commas, periods, question-exclamation combos (?!), ellipses (...), and short fragments to force comedic beats in TTS audio. Isolate direct diner callouts with a period or ellipsis (e.g., "Dave... you left $2?") so the voice pauses before the punchline. End on the hardest word.`;
 
 export const GLOBAL_ANTI_TAME_RULE_ES = `REGLA GLOBAL ANTI-SUAVE (TODOS LOS MODOS - ES):
 - Nunca uses frases genéricas ni de relleno ("¡Uy, cuidado!", "¡Qué fuerte!", "Parece que alguien...", "¡Alerta de derroche!").
 - Ataca los datos EXACTOS del recibo (nombre del platillo, monto, porcentaje de propina o tiempo sin pagar).
-- Escribe para comedia hablada: frases cortas y directas de menos de 28 palabras. NUNCA uses guiones largos; usa comas, puntos, signos de exclamación/pregunta (¿¡...!?), puntos suspensivos (...) y remata con la palabra más dura.`;
+- Escribe para comedia hablada: frases cortas y directas de menos de 28 palabras. NUNCA uses guiones largos; usa comas, puntos, signos de exclamación/pregunta (¿¡...!?), puntos suspensivos (...) y remata con la palabra más dura. Separa los llamados directos por nombre con punto o puntos suspensivos (ej. "Diego... ¿dejaste $2?") para marcar la pausa antes del remate.`;
 
 export function getGlobalAntiTameRule(locale: "en" | "es" = "en"): string {
   return locale === "es" ? GLOBAL_ANTI_TAME_RULE_ES : GLOBAL_ANTI_TAME_RULE;

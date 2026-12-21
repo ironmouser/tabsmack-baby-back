@@ -16,13 +16,15 @@ export interface ElevenLabsVoiceSettings {
   similarity_boost: number;
   style: number;
   use_speaker_boost: boolean;
+  speed?: number;
 }
 
 export const DEFAULT_VOICE_SETTINGS: ElevenLabsVoiceSettings = {
-  stability: 0.45,
+  stability: 0.48,
   similarity_boost: 0.75,
   style: 0.35,
   use_speaker_boost: true,
+  speed: 0.93,
 };
 
 const PERSONA_VOICE_SETTINGS: Record<string, ElevenLabsVoiceSettings> = {
@@ -31,12 +33,14 @@ const PERSONA_VOICE_SETTINGS: Record<string, ElevenLabsVoiceSettings> = {
     similarity_boost: 0.78,
     style: 0.25,
     use_speaker_boost: true,
+    speed: 0.9,
   },
   disappointed_parent: {
     stability: 0.65,
     similarity_boost: 0.8,
     style: 0.25,
     use_speaker_boost: true,
+    speed: 0.9,
   },
 };
 
@@ -63,7 +67,7 @@ ${USER_AMMO_GUARDRAIL_EN}
 STRICT OUTPUT RULES:
 1. Language: Write ENTIRELY in natural, punchy American English.
 2. Length: 100 to 130 words MAX for final_roast (about 35 to 45 seconds when spoken aloud).
-3. TTS-Ready: Write final_roast strictly for spoken audio. NEVER use asterisks, stage directions, emojis, hashtags, em-dashes, or markdown. Spell out dollar figures naturally or use clean punctuation (commas, periods, ellipses ..., and exclamation points) for comedic timing and pauses.
+3. TTS-Ready: Write final_roast strictly for spoken audio. NEVER use asterisks, stage directions, emojis, hashtags, em-dashes, or markdown. Spell out dollar figures naturally or use clean punctuation (commas, periods, ellipses ..., and exclamation points) for comedic timing and pauses. When calling out a diner by name before a punchline, isolate their name with a period or ellipsis (e.g., "Dave... you left a two dollar tip?" or "Dave. Two dollars?") so the voice pauses naturally instead of rushing through a comma.
 4. Content: Call out specific diners by name based on what they ordered, who ordered the most drinks, who tried to split cheap items, any unclaimed items, and the tip percentage. Keep it sharp and hilarious, never hateful or slurs.
 5. 3-Angle Brainstorm & Format: First brainstorm three 1-line premises in "angles", throw away Option 1 (the obvious cliché), and write "final_roast" strictly expanding Option 3 (anchored to the assigned TARGET_FOCUS). Return ONLY valid JSON matching this exact schema:
 {
@@ -90,7 +94,7 @@ ${USER_AMMO_GUARDRAIL_ES}
 REGLAS ESTRICTAS DE SALIDA:
 1. Idioma: Escribe TOTALMENTE en español natural, usando modismos, jerga y cadencia regional auténtica de stand-up (NUNCA uses frases traducidas literalmente del inglés).
 2. Longitud: 100 a 130 palabras MÁXIMO en final_roast (unos 35 a 45 segundos hablado en voz alta).
-3. Listo para Voz (TTS): Escribe final_roast estrictamente para ser leído en voz alta. NUNCA uses asteriscos, acotaciones teatrales, emojis, hashtags, guiones largos ni markdown. Escribe las cantidades de dinero de forma natural para voz (por ejemplo "veintidós dólares") y usa comas, puntos, puntos suspensivos (...) y signos de exclamación/interrogación para marcar las pausas cómicas.
+3. Listo para Voz (TTS): Escribe final_roast estrictamente para ser leído en voz alta. NUNCA uses asteriscos, acotaciones teatrales, emojis, hashtags, guiones largos ni markdown. Escribe las cantidades de dinero de forma natural para voz (por ejemplo "veintidós dólares") y usa comas, puntos, puntos suspensivos (...) y signos de exclamación/interrogación para marcar las pausas cómicas. Cuando menciones el nombre de un comensal antes de un remate, sepáralo con punto o puntos suspensivos (por ejemplo, "Diego... ¿dejaste dos dólares de propina?" o "Diego. ¿En serio?") para que la voz haga una pausa natural en lugar de correr sobre una coma.
 4. Contenido: Menciona por su nombre a los comensales según lo que pidieron, quién pidió más tragos, quién dejó platillos sin reclamar y el porcentaje de propina. Que sea filoso e hilarante, jamás ofensivo con características protegidas.
 5. Lluvia de 3 Ángulos y Formato: Primero inventa tres premisas de una línea en "angles", descarta la Opción 1 (el cliché obvio), y escribe "final_roast" desarrollando estrictamente la Opción 3 (anclada al TARGET_FOCUS asignado). Devuelve ÚNICAMENTE JSON válido con este esquema exacto:
 {

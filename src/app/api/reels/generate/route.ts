@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  receiptDiners,
   receipts,
   type CachedReelAudioSegment,
   type ElevenLabsAlignment,
@@ -221,6 +222,11 @@ export async function POST(req: NextRequest) {
       ...(receipt.reelAudioCacheJson ?? {}),
     };
     let audioCacheDirty = false;
+    const dinerRows = await db
+      .select({ firstName: receiptDiners.firstName })
+      .from(receiptDiners)
+      .where(eq(receiptDiners.receiptId, receipt.id));
+    const dinerNames = dinerRows.map((d) => d.firstName);
 
     async function getOrCreateTtsSegment(params: {
       text: string;
@@ -273,6 +279,7 @@ export async function POST(req: NextRequest) {
         text: params.text,
         locale: roastLocale,
         voiceSettings: params.voiceSettings,
+        dinerNames,
       });
 
       const s3Key = `reels/audio-cache/${slug}/${segHash}.mp3`;

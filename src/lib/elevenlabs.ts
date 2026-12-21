@@ -36,15 +36,76 @@ function buildFallbackAlignment(
   };
 }
 
+const DEFAULT_ELEVENLABS_MODEL_ID = "eleven_turbo_v2_5";
+const DINER_CALLOUT_BREAK_TAG = '<break time="0.35s" />';
+const LIST_CONJUNCTIONS = new Set(["and", "or", "y", "o", "e", "u", "ni"]);
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
- * Calls ElevenLabs `eleven_turbo_v2_5` via `/with-timestamps` so we obtain both
- * the MP3 audio buffer and character-level alignment timestamps in a single API call.
+ * Formats roast text for ElevenLabs TTS by adding a short SSML pause after
+ * direct diner-name callouts followed by a comma (e.g., "Dave, you..." ->
+ * "Dave, <break time=\"0.35s\" /> you...") while skipping comma-separated lists
+ * of names and keeping the UI-stored script clean.
+ */
+export function formatTextForElevenLabsTts(
+  text: string,
+  dinerNames?: string[]
+): string {
+  const cleaned = text.replace(/\s*\u2014\s*/g, ", ").trim();
+  if (!cleaned || !dinerNames || dinerNames.length === 0) {
+    return cleaned;
+  }
+
+  const uniqueNames = Array.from(
+    new Set(
+      dinerNames
+        .map((name) => name.trim())
+        .filter((name) => name.length >= 2)
+    )
+  ).sort((a, b) => b.length - a.length);
+
+  if (uniqueNames.length === 0) {
+    return cleaned;
+  }
+
+  const lowerNames = new Set(uniqueNames.map((n) => n.toLowerCase()));
+  const namesPattern = uniqueNames.map(escapeRegExp).join("|");
+  const calloutRegex = new RegExp(
+    `(^|[\\s"'(\u00BF\u00A1])(${namesPattern}),\\s+(?!<break\\b)([^\\s,.;:!?]+)`,
+    "giu"
+  );
+
+  return cleaned.replace(
+    calloutRegex,
+    (fullMatch, prefix: string, matchedName: string, nextWord: string) => {
+      const normalizedNext = nextWord
+        .toLowerCase()
+        .replace(/^["'(\u00BF\u00A1]+|["'),.;:!?]+$/g, "");
+      if (
+        !normalizedNext ||
+        LIST_CONJUNCTIONS.has(normalizedNext) ||
+        lowerNames.has(normalizedNext)
+      ) {
+        return fullMatch;
+      }
+      return `${prefix}${matchedName}, ${DINER_CALLOUT_BREAK_TAG} ${nextWord}`;
+    }
+  );
+}
+
+/**
+ * Calls ElevenLabs (`eleven_turbo_v2_5` by default) via `/with-timestamps` so we obtain
+ * both the MP3 audio buffer and character-level alignment timestamps in a single API call.
  */
 export async function synthesizeElevenLabsWithTimestamps(params: {
   voiceId: string;
   text: string;
   locale: AppLocale;
   voiceSettings: ElevenLabsVoiceSettings;
+  dinerNames?: string[];
 }): Promise<{
   buffer: Buffer;
   alignment: ElevenLabsAlignment;
@@ -57,6 +118,10 @@ export async function synthesizeElevenLabsWithTimestamps(params: {
     );
   }
 
+  const modelId =
+    process.env.ELEVENLABS_MODEL_ID?.trim() || DEFAULT_ELEVENLABS_MODEL_ID;
+  const ttsText = formatTextForElevenLabsTts(params.text, params.dinerNames);
+
   const res = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${params.voiceId}/with-timestamps?output_format=mp3_44100_128`,
     {
@@ -66,8 +131,8 @@ export async function synthesizeElevenLabsWithTimestamps(params: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        text: params.text,
-        model_id: "eleven_turbo_v2_5",
+        text: ttsText,
+        model_id: modelId,
         language_code: params.locale,
         voice_settings: params.voiceSettings,
       }),

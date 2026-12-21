@@ -152,6 +152,7 @@ export async function POST(req: NextRequest) {
     // 1. Generate script + superlatives via OpenRouter (DeepSeek V4.1 Flash, ZDR) if not yet saved
     let script = existingScript;
     let superlatives = existingSuperlatives;
+    let dinerNames: string[] | null = null;
 
     if (!script) {
       const [items, diners, ammoRows, priorRoundRows] = await Promise.all([
@@ -313,6 +314,7 @@ export async function POST(req: NextRequest) {
       const recentAngles = await getRecentRoastAngles(roastLocale);
 
       const dinerNameById = new Map(diners.map((d) => [d.id, d.firstName]));
+      dinerNames = diners.map((d) => d.firstName);
       const slangTerms = sampleSlangForPersona(persona.id, roastLocale, 3);
       const userAmmoLines = formatUserAmmoLines({
         ammoRows,
@@ -446,6 +448,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      if (!dinerNames) {
+        const dinerRows = await db
+          .select({ firstName: receiptDiners.firstName })
+          .from(receiptDiners)
+          .where(eq(receiptDiners.receiptId, receipt.id));
+        dinerNames = dinerRows.map((d) => d.firstName);
+      }
+
       const { buffer: audioBuffer, alignment } =
         await synthesizeElevenLabsWithTimestamps({
           voiceId: persona.elevenLabsVoiceId,
@@ -456,6 +466,7 @@ export async function POST(req: NextRequest) {
               targetRoast?.smackLevel ?? receipt.smackLevel,
               Boolean(targetRoast?.explicitMode ?? receipt.explicitMode)
             ) ?? persona.voiceSettings,
+          dinerNames,
         });
       roastAudioUrl = await uploadRoastAudio({
         buffer: audioBuffer,

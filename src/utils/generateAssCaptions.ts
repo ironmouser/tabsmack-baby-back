@@ -70,6 +70,18 @@ export function groupCharactersIntoWords(
 
   for (let i = 0; i < chars.length; i++) {
     const ch = chars[i] ?? "";
+
+    // Strip SSML <break .../> tags injected for TTS pacing so they never appear in captions
+    if (ch === "<") {
+      const lookahead = chars.slice(i, i + 48).join("");
+      const ssmlMatch = lookahead.match(/^<break\b[^>]*\/?>/i);
+      if (ssmlMatch) {
+        flushWord();
+        i += ssmlMatch[0].length - 1;
+        continue;
+      }
+    }
+
     const chStart = Number.isFinite(starts[i]) ? starts[i] : wordEnd;
     const chEnd = Number.isFinite(ends[i]) ? ends[i] : chStart + 0.05;
 
