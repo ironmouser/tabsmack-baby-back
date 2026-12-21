@@ -1,8 +1,10 @@
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   serial,
   text,
   integer,
+  smallint,
   boolean,
   timestamp,
   uniqueIndex,
@@ -11,6 +13,7 @@ import {
   jsonb,
   varchar,
   uuid,
+  check,
 } from "drizzle-orm/pg-core";
 
 export interface TableSuperlative {
@@ -377,5 +380,31 @@ export const roasts = pgTable(
     index("roasts_stripe_payment_intent_id_idx").on(
       table.stripePaymentIntentId
     ),
+  ]
+);
+
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    rating: smallint("rating").notNull(),
+    comment: varchar("comment", { length: 500 }),
+    source: varchar("source", { length: 32 }).notNull(),
+    locale: varchar("locale", { length: 8 }).notNull(),
+    theme: varchar("theme", { length: 16 }).notNull(),
+    userAgent: varchar("user_agent", { length: 256 }),
+    tableId: varchar("table_id", { length: 64 }),
+    ipHash: varchar("ip_hash", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "feedback_rating_check",
+      sql`${table.rating} >= 1 AND ${table.rating} <= 5`
+    ),
+    index("feedback_created_at_idx").on(table.createdAt),
+    index("feedback_ip_hash_idx").on(table.ipHash),
   ]
 );

@@ -21,6 +21,7 @@ import {
   ChevronRight,
   ChevronUp,
   Lock,
+  MessageSquareHeart,
   Target,
 } from "lucide-react";
 import {
@@ -49,6 +50,7 @@ import {
   type PaymentHandlesValue,
 } from "@/components/PaymentHandlesDrawer";
 import { PostSettlementCard } from "@/components/PostSettlementCard";
+import { FeedbackDrawer } from "@/components/FeedbackDrawer";
 import { SettingsMenuDrawer } from "@/components/SettingsMenuDrawer";
 import {
   RoastPopUpToast,
@@ -232,7 +234,24 @@ export function TableSplitView({
   const [joinPhone, setJoinPhone] = useState("");
   const [joinedGroup, setJoinedGroup] = useState(false);
 
+  const [summaryFeedbackOpen, setSummaryFeedbackOpen] = useState(false);
+  const [summaryFeedbackSubmitted, setSummaryFeedbackSubmitted] =
+    useState(false);
+
   const slug = state.receipt.slug;
+
+  useEffect(() => {
+    try {
+      const submittedFlag = window.sessionStorage.getItem(
+        `tabsmack_summary_feedback_${slug}`
+      );
+      if (submittedFlag === "1") {
+        setSummaryFeedbackSubmitted(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [slug]);
 
   useEffect(() => {
     if (isHostView) return;
@@ -2736,6 +2755,37 @@ export function TableSplitView({
                 />
               </section>
           )}
+
+          {/* Section 4: Subtle Summary Screen Feedback CTA */}
+          <section className="px-4">
+            {summaryFeedbackSubmitted ? (
+              <div className="flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-[#16A34A]/10 px-4 py-2.5 text-[13px] font-semibold text-[#16A34A] border border-[#16A34A]/20">
+                <Check className="h-4 w-4 stroke-[2.75]" aria-hidden="true" />
+                <span>{t.feedback.summarySubmittedBadge}</span>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#110c0b] px-4 py-3 border border-[#EBE8E2] dark:border-white/[0.08]">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F04E23]/12 text-[#F04E23]">
+                    <MessageSquareHeart
+                      className="h-4 w-4"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="truncate text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB]">
+                    {t.feedback.summaryCtaPrompt}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSummaryFeedbackOpen(true)}
+                  className="shrink-0 rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-3.5 py-2 text-[12px] font-bold text-[#18181B] dark:text-[#E4DFDB] hover:bg-[#E5E1D8] dark:hover:bg-white/[0.14] active:scale-[0.98] transition-all"
+                >
+                  {t.feedback.summaryCtaBtn}
+                </button>
+              </div>
+            )}
+          </section>
         </>
       )}
 
@@ -3082,6 +3132,25 @@ export function TableSplitView({
         handles={handles}
         onOpenHandles={currentUser ? () => setHandlesOpen(true) : undefined}
         isAuthenticated={Boolean(currentUser)}
+        tableId={slug}
+      />
+
+      <FeedbackDrawer
+        open={summaryFeedbackOpen}
+        onOpenChange={setSummaryFeedbackOpen}
+        source="summary_screen"
+        tableId={slug}
+        onSubmitted={() => {
+          setSummaryFeedbackSubmitted(true);
+          try {
+            window.sessionStorage.setItem(
+              `tabsmack_summary_feedback_${slug}`,
+              "1"
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }}
       />
 
       {currentUser && (

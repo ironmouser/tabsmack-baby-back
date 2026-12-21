@@ -33,12 +33,10 @@ export function getClientIp(req: NextRequest): string {
 /**
  * Bounded in-memory sliding-window rate limiter for single-instance deployments.
  */
-export function checkRateLimit(
-  req: NextRequest,
-  options: { keyPrefix: string; limit: number; windowMs: number }
+export function checkKeyRateLimit(
+  key: string,
+  options: { limit: number; windowMs: number }
 ): { allowed: true } | { allowed: false; retryAfterSec: number } {
-  const ip = getClientIp(req);
-  const key = `${options.keyPrefix}:${ip}`;
   const now = Date.now();
   const cutoff = now - options.windowMs;
 
@@ -63,4 +61,15 @@ export function checkRateLimit(
   bucket.timestamps.push(now);
   buckets.set(key, bucket);
   return { allowed: true };
+}
+
+/**
+ * Bounded in-memory sliding-window rate limiter keyed by prefix + client IP.
+ */
+export function checkRateLimit(
+  req: NextRequest,
+  options: { keyPrefix: string; limit: number; windowMs: number }
+): { allowed: true } | { allowed: false; retryAfterSec: number } {
+  const ip = getClientIp(req);
+  return checkKeyRateLimit(`${options.keyPrefix}:${ip}`, options);
 }
