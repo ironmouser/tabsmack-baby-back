@@ -10,8 +10,8 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Send,
   Share2,
-  Sparkles,
   Trophy,
 } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
@@ -336,7 +336,7 @@ export function RoastAccordionFeed({
                               <>
                                 <Clapperboard className="studio-trio-1 absolute inset-0 h-[18px] w-[18px]" />
                                 <Camera className="studio-trio-2 absolute inset-0 h-[18px] w-[18px]" />
-                                <Sparkles className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
+                                <Send className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
                               </>
                             )}
                           </span>
@@ -391,7 +391,7 @@ export function RoastAccordionFeed({
                         >
                           <Clapperboard className="studio-trio-1 absolute inset-0 h-[18px] w-[18px]" />
                           <Camera className="studio-trio-2 absolute inset-0 h-[18px] w-[18px]" />
-                          <Sparkles className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
+                          <Send className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
                         </span>
                         <span>{t.banter.smackShotBtn}</span>
                       </button>
