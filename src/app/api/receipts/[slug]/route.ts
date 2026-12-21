@@ -4,12 +4,15 @@ import { z } from "zod";
 import { db } from "@/db";
 import {
   receipts,
+  receiptDiners,
   groups,
   lineItems,
   banterEvents,
+  roastAmmo,
 } from "@/db/schema";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { generateTableRoast } from "@/lib/receipt-ocr";
+import { formatUserAmmoLines } from "@/lib/roast-variety";
 import { resolveRequestUserId } from "@/lib/auth";
 import { normalizeLocale } from "@/lib/i18n";
 import { resolveServerLocale } from "@/lib/i18n-server";
@@ -176,11 +179,33 @@ export async function PATCH(
   });
 
   if (roastNeedsRegen) {
-    const items = await db
-      .select()
-      .from(lineItems)
-      .where(eq(lineItems.receiptId, receipt.id))
-      .orderBy(asc(lineItems.id));
+    const [items, diners, ammoRows] = await Promise.all([
+      db
+        .select()
+        .from(lineItems)
+        .where(eq(lineItems.receiptId, receipt.id))
+        .orderBy(asc(lineItems.id)),
+      db
+        .select({ id: receiptDiners.id, firstName: receiptDiners.firstName })
+        .from(receiptDiners)
+        .where(eq(receiptDiners.receiptId, receipt.id)),
+      db
+        .select({
+          scope: roastAmmo.scope,
+          targetDinerId: roastAmmo.targetDinerId,
+          text: roastAmmo.text,
+        })
+        .from(roastAmmo)
+        .where(eq(roastAmmo.sessionId, receipt.id))
+        .orderBy(asc(roastAmmo.createdAt)),
+    ]);
+
+    const dinerNameById = new Map(diners.map((d) => [d.id, d.firstName]));
+    const userAmmoLines = formatUserAmmoLines({
+      ammoRows,
+      dinerNameById,
+      locale: nextLocale,
+    });
 
     let roastContent: string;
     try {
@@ -195,6 +220,7 @@ export async function PATCH(
         smackLevel: nextSmackLevel,
         locale: nextLocale,
         explicitMode: receipt.tier !== "free" && receipt.explicitMode,
+        userAmmoLines,
       });
     } catch {
       roastContent =

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { and, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -7,9 +7,11 @@ import {
   receiptDiners,
   groupMembers,
   banterEvents,
+  roastAmmo,
 } from "@/db/schema";
 import { generateCashRoast } from "@/lib/receipt-ocr";
 import { normalizeLocale } from "@/lib/i18n";
+import { formatUserAmmoLines } from "@/lib/roast-variety";
 import { publishTableEvent } from "@/lib/sse-bus";
 
 const UpdatePaymentSchema = z.object({
@@ -105,12 +107,40 @@ export async function POST(
   });
 
   if (isNewCashSelection) {
+    const locale = normalizeLocale(receipt.locale);
+    const [ammoRows, allDiners] = await Promise.all([
+      db
+        .select({
+          scope: roastAmmo.scope,
+          targetDinerId: roastAmmo.targetDinerId,
+          text: roastAmmo.text,
+        })
+        .from(roastAmmo)
+        .where(eq(roastAmmo.sessionId, receipt.id))
+        .orderBy(asc(roastAmmo.createdAt)),
+      db
+        .select({ id: receiptDiners.id, firstName: receiptDiners.firstName })
+        .from(receiptDiners)
+        .where(eq(receiptDiners.receiptId, receipt.id)),
+    ]);
+
+    const dinerNameById = new Map(allDiners.map((d) => [d.id, d.firstName]));
+    const relevantAmmo = ammoRows.filter(
+      (a) => a.scope === "table" || a.targetDinerId === diner.id
+    );
+    const userAmmoLines = formatUserAmmoLines({
+      ammoRows: relevantAmmo,
+      dinerNameById,
+      locale,
+    });
+
     const roast = await generateCashRoast({
       dinerName: diner.firstName,
       cashPaymentCount: updatedCashCount,
       smackLevel: receipt.smackLevel,
-      locale: normalizeLocale(receipt.locale),
+      locale,
       explicitMode: receipt.tier !== "free" && receipt.explicitMode,
+      userAmmoLines,
     });
 
     await db.insert(banterEvents).values({

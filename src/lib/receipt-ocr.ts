@@ -16,6 +16,7 @@ import {
   computeReceiptFacts,
   containsBannedClapBackCliche,
   containsBannedCliche,
+  formatUserAmmoBlock,
   HARD_GROUNDING_RULE_EN,
   HARD_GROUNDING_RULE_ES,
   parseRoastJsonResponse,
@@ -430,6 +431,7 @@ function getComedySystemPrompt(
 
 const TABLE_ROAST_JSON_RULES_EN = `${HARD_GROUNDING_RULE_EN}
 ${CLICHE_BAN_LIST_EN}
+${USER_AMMO_GUARDRAIL_EN}
 3-ANGLE JSON OUTPUT SCHEMA: Brainstorm three 1-line premises first in "angles", throw away Option 1 (the obvious cliché), and write "final_roast" (1-2 sentences, max 35 words) strictly expanding Option 3 (anchored to TARGET_FOCUS). Return ONLY valid JSON:
 {
   "angles": [
@@ -442,6 +444,7 @@ ${CLICHE_BAN_LIST_EN}
 
 const TABLE_ROAST_JSON_RULES_ES = `${HARD_GROUNDING_RULE_ES}
 ${CLICHE_BAN_LIST_ES}
+${USER_AMMO_GUARDRAIL_ES}
 ESQUEMA JSON DE 3 ÁNGULOS: Primero inventa tres premisas de una línea en "angles", descarta la Opción 1 (el cliché obvio), y escribe "final_roast" (1-2 oraciones, máximo 35 palabras) desarrollando estrictamente la Opción 3 (anclada a TARGET_FOCUS). Devuelve ÚNICAMENTE JSON válido:
 {
   "angles": [
@@ -466,6 +469,7 @@ export async function generateTableRoast(params: {
   hasAlcohol?: boolean;
   taxCents?: number;
   surchargeCents?: number;
+  userAmmoLines?: string[];
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const sortedItems = [...params.items].sort(
@@ -548,6 +552,7 @@ export async function generateTableRoast(params: {
       recentAngles: avoidAngles,
       receiptData,
       extraInstruction,
+      userAmmoLines: params.userAmmoLines,
     });
     const completion = await callOpenRouter({
       model: getRoastModel(),
@@ -591,10 +596,12 @@ export async function generateCashRoast(params: {
   smackLevel: number;
   locale?: "en" | "es";
   explicitMode?: boolean;
+  userAmmoLines?: string[];
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
+  const ammoBlock = formatUserAmmoBlock(locale, params.userAmmoLines);
   const userPrompt =
-    locale === "es"
+    (locale === "es"
       ? `Tono: ${getToneDescription(params.smackLevel, "es")}
 Comensal: ${params.dinerName}
 Pagos previos en efectivo en este grupo: ${params.cashPaymentCount}
@@ -604,7 +611,13 @@ Escribe UN roast en español porque quiere pagar en efectivo (1-2 oraciones, má
 Diner: ${params.dinerName}
 Prior cash payments in this group: ${params.cashPaymentCount}
 
-Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaymentCount > 1 ? " Escalate with Group Lore because they keep paying cash." : ""}`;
+Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaymentCount > 1 ? " Escalate with Group Lore because they keep paying cash." : ""}`) +
+    ammoBlock;
+
+  const baseSystem = getComedySystemPrompt(locale, Boolean(params.explicitMode));
+  const systemPrompt = ammoBlock
+    ? `${baseSystem}\n\n${locale === "es" ? USER_AMMO_GUARDRAIL_ES : USER_AMMO_GUARDRAIL_EN}`
+    : baseSystem;
 
   const completion = await callOpenRouter({
     model: getRoastModel(),
@@ -614,10 +627,7 @@ Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaym
     ),
     max_tokens: 110,
     messages: [
-      {
-        role: "system",
-        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
-      },
+      { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
     ],
   });
@@ -634,15 +644,17 @@ export async function generateUnclaimedInterrogation(params: {
   smackLevel: number;
   locale?: "en" | "es";
   explicitMode?: boolean;
+  userAmmoLines?: string[];
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
   const summary = params.unclaimedItems
     .slice(0, 4)
     .map((i) => `${i.name} ($${(i.priceCents / 100).toFixed(2)})`)
     .join(", ");
+  const ammoBlock = formatUserAmmoBlock(locale, params.userAmmoLines);
 
   const userPrompt =
-    locale === "es"
+    (locale === "es"
       ? `Tono: ${getToneDescription(params.smackLevel, "es")}
 Platillos sin reclamar: ${summary}
 
@@ -650,7 +662,13 @@ Escribe UN interrogatorio cómico en español por los platillos sin dueño (1-2 
       : `Tone: ${getToneDescription(params.smackLevel, "en")}
 Unclaimed items: ${summary}
 
-Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER threaten an automatic even split. Use pure social pressure.`;
+Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER threaten an automatic even split. Use pure social pressure.`) +
+    ammoBlock;
+
+  const baseSystem = getComedySystemPrompt(locale, Boolean(params.explicitMode));
+  const systemPrompt = ammoBlock
+    ? `${baseSystem}\n\n${locale === "es" ? USER_AMMO_GUARDRAIL_ES : USER_AMMO_GUARDRAIL_EN}`
+    : baseSystem;
 
   const completion = await callOpenRouter({
     model: getRoastModel(),
@@ -660,10 +678,7 @@ Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER thre
     ),
     max_tokens: 110,
     messages: [
-      {
-        role: "system",
-        content: getComedySystemPrompt(locale, Boolean(params.explicitMode)),
-      },
+      { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
     ],
   });
@@ -679,7 +694,7 @@ const CLAPBACK_JSON_RULES_EN = `${CLAPBACK_CLICHE_BAN_EN}
 ${USER_AMMO_GUARDRAIL_EN}
 STRICT CLAP BACK RULES:
 1. Reference at least ONE specific detail from the diner's excuse, claimed items, or payment status.
-2. Length: STRICTLY under 15 words in "final_roast". Land the laugh and end the round. No em-dashes.
+2. Length: STRICTLY under 25 words in "final_roast". Land the laugh and end the round. No em-dashes.
 3. 3-Angle JSON Schema: Brainstorm three 1-line comeback ideas in "angles", throw away Option 1 (the obvious cliché), and write "final_roast" strictly expanding Option 3 (anchored to TARGET_FOCUS). Return ONLY valid JSON:
 {
   "angles": [
@@ -687,14 +702,14 @@ STRICT CLAP BACK RULES:
     "Option 2 (a sharp jab at their excuse or item)",
     "Option 3 (an unexpected, hyper-specific closer using TARGET_FOCUS)"
   ],
-  "final_roast": "The final Mic-Drop closer strictly under 15 words, based on Option 3."
+  "final_roast": "The final Mic-Drop closer strictly under 25 words, based on Option 3."
 }`;
 
 const CLAPBACK_JSON_RULES_ES = `${CLAPBACK_CLICHE_BAN_ES}
 ${USER_AMMO_GUARDRAIL_ES}
 REGLAS ESTRICTAS DE REMATE:
 1. Menciona al menos UN detalle específico de su excusa, de los platillos que pidió o de su estado de pago.
-2. Longitud: ESTRICTAMENTE menos de 15 palabras en "final_roast". Cierra con broche de oro, en español natural (sin guiones largos).
+2. Longitud: ESTRICTAMENTE menos de 25 palabras en "final_roast". Cierra con broche de oro, en español natural (sin guiones largos).
 3. Esquema JSON de 3 Ángulos: Primero inventa tres premisas en "angles", descarta la Opción 1 (el cliché obvio), y escribe "final_roast" desarrollando estrictamente la Opción 3 (anclada a TARGET_FOCUS). Devuelve ÚNICAMENTE JSON válido:
 {
   "angles": [
@@ -702,7 +717,7 @@ REGLAS ESTRICTAS DE REMATE:
     "Opción 2 (un golpe filoso contra su excusa o platillo)",
     "Opción 3 (un cierre inesperado e hiperespecífico usando TARGET_FOCUS)"
   ],
-  "final_roast": "El remate final Mic-Drop de menos de 15 palabras, basado en la Opción 3."
+  "final_roast": "El remate final Mic-Drop de menos de 25 palabras, basado en la Opción 3."
 }`;
 
 export async function generateClapBackMicDrop(params: {
@@ -761,7 +776,7 @@ export async function generateClapBackMicDrop(params: {
       response_format: { type: "json_object" },
       ...ROAST_GENERATION_SAMPLING,
       ...(temperatureOverride ? { temperature: temperatureOverride } : {}),
-      max_tokens: 180,
+      max_tokens: 220,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },

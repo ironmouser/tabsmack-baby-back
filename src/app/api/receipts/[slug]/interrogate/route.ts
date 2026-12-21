@@ -1,8 +1,11 @@
+import { asc, eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { banterEvents } from "@/db/schema";
+import { banterEvents, roastAmmo } from "@/db/schema";
+import { normalizeLocale } from "@/lib/i18n";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { generateUnclaimedInterrogation } from "@/lib/receipt-ocr";
+import { formatUserAmmoLines } from "@/lib/roast-variety";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { publishTableEvent } from "@/lib/sse-bus";
 
@@ -39,11 +42,30 @@ export async function POST(
     );
   }
 
+  const locale = normalizeLocale(state.receipt.locale);
+  const ammoRows = await db
+    .select({
+      scope: roastAmmo.scope,
+      targetDinerId: roastAmmo.targetDinerId,
+      text: roastAmmo.text,
+    })
+    .from(roastAmmo)
+    .where(eq(roastAmmo.sessionId, state.receipt.id))
+    .orderBy(asc(roastAmmo.createdAt));
+
+  const dinerNameById = new Map(state.diners.map((d) => [d.id, d.firstName]));
+  const userAmmoLines = formatUserAmmoLines({
+    ammoRows,
+    dinerNameById,
+    locale,
+  });
+
   const interrogation = await generateUnclaimedInterrogation({
     unclaimedItems,
     smackLevel: state.receipt.smackLevel,
-    locale: state.receipt.locale,
+    locale,
     explicitMode: state.receipt.tier !== "free" && state.receipt.explicitMode,
+    userAmmoLines,
   });
 
   const [event] = await db
