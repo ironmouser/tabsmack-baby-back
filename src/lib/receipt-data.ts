@@ -11,6 +11,7 @@ import {
   banterEvents,
   banterReactions,
   roastAmmo,
+  roasts,
   type TableSuperlative,
 } from "@/db/schema";
 import {
@@ -71,6 +72,27 @@ export interface HydratedBanterEvent {
   reactions: BanterReactionSummary[];
 }
 
+export interface HydratedRoast {
+  id: string;
+  session_id: number;
+  round_number: number;
+  persona_id: string;
+  tier: "text" | "audio";
+  unlocked_by: string;
+  unlocked_by_diner_id: number | null;
+  status: "generating" | "ready" | "failed";
+  script: string | null;
+  audio_url: string | null;
+  superlatives: TableSuperlative[];
+  error_message: string | null;
+  explicit_mode: boolean;
+  smack_level: number;
+  locale: AppLocale;
+  stripe_payment_intent_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface HydratedReceiptState {
   receipt: {
     id: number;
@@ -105,6 +127,8 @@ export interface HydratedReceiptState {
     ammoCount: number;
     createdAt: string;
   };
+  roasts: HydratedRoast[];
+  is_encore_eligible: boolean;
   items: HydratedLineItem[];
   diners: HydratedDiner[];
   banter: HydratedBanterEvent[];
@@ -127,36 +151,42 @@ export async function getReceiptStateBySlug(
     return null;
   }
 
-  const [items, diners, banter, ownerRows, ammoCountRows] = await Promise.all([
-    db
-      .select()
-      .from(lineItems)
-      .where(eq(lineItems.receiptId, receipt.id))
-      .orderBy(asc(lineItems.id)),
-    db
-      .select()
-      .from(receiptDiners)
-      .where(eq(receiptDiners.receiptId, receipt.id))
-      .orderBy(asc(receiptDiners.id)),
-    db
-      .select()
-      .from(banterEvents)
-      .where(eq(banterEvents.receiptId, receipt.id))
-      .orderBy(asc(banterEvents.id)),
-    db
-      .select({
-        venmoHandle: users.venmoHandle,
-        cashappHandle: users.cashappHandle,
-        zelleContact: users.zelleContact,
-      })
-      .from(users)
-      .where(eq(users.id, receipt.ownerId))
-      .limit(1),
-    db
-      .select({ value: count() })
-      .from(roastAmmo)
-      .where(eq(roastAmmo.sessionId, receipt.id)),
-  ]);
+  const [items, diners, banter, ownerRows, ammoCountRows, roastRows] =
+    await Promise.all([
+      db
+        .select()
+        .from(lineItems)
+        .where(eq(lineItems.receiptId, receipt.id))
+        .orderBy(asc(lineItems.id)),
+      db
+        .select()
+        .from(receiptDiners)
+        .where(eq(receiptDiners.receiptId, receipt.id))
+        .orderBy(asc(receiptDiners.id)),
+      db
+        .select()
+        .from(banterEvents)
+        .where(eq(banterEvents.receiptId, receipt.id))
+        .orderBy(asc(banterEvents.id)),
+      db
+        .select({
+          venmoHandle: users.venmoHandle,
+          cashappHandle: users.cashappHandle,
+          zelleContact: users.zelleContact,
+        })
+        .from(users)
+        .where(eq(users.id, receipt.ownerId))
+        .limit(1),
+      db
+        .select({ value: count() })
+        .from(roastAmmo)
+        .where(eq(roastAmmo.sessionId, receipt.id)),
+      db
+        .select()
+        .from(roasts)
+        .where(eq(roasts.sessionId, receipt.id))
+        .orderBy(desc(roasts.roundNumber)),
+    ]);
   const ownerHandles = ownerRows[0];
 
   const itemIds = items.map((i) => i.id);
@@ -240,6 +270,31 @@ export async function getReceiptStateBySlug(
     locale: viewerLocale ?? receiptLocale,
   });
 
+  const hydratedRoasts: HydratedRoast[] = roastRows.map((r) => ({
+    id: r.id,
+    session_id: r.sessionId,
+    round_number: r.roundNumber,
+    persona_id: r.personaId,
+    tier: r.tier,
+    unlocked_by: r.unlockedBy,
+    unlocked_by_diner_id: r.unlockedByDinerId ?? null,
+    status: r.status,
+    script: r.script ?? null,
+    audio_url: r.audioUrl ?? null,
+    superlatives: r.superlativesJson ?? [],
+    error_message: r.errorMessage ?? null,
+    explicit_mode: r.explicitMode,
+    smack_level: r.smackLevel,
+    locale: normalizeLocale(r.locale),
+    stripe_payment_intent_id: r.stripePaymentIntentId ?? null,
+    created_at: r.createdAt.toISOString(),
+    updated_at: r.updatedAt.toISOString(),
+  }));
+
+  const isEncoreEligible = hydratedRoasts.some((r) => r.status === "ready");
+  // Backward compatibility: populate legacy single-roast fields from the latest roast (`roasts[0]`)
+  const latestRoast = hydratedRoasts[0] ?? null;
+
   return {
     receipt: {
       id: receipt.id,
@@ -260,10 +315,14 @@ export async function getReceiptStateBySlug(
       cuisine: receipt.cuisine,
       hasAlcohol: receipt.hasAlcohol,
       ticketSize: receipt.ticketSize,
-      tier: receipt.tier,
-      selectedPersona: receipt.selectedPersona,
-      roastScript: receipt.roastScript,
-      roastAudioUrl: receipt.roastAudioUrl,
+      tier: latestRoast
+        ? latestRoast.tier === "audio"
+          ? "audio_upgrade"
+          : "text_upgrade"
+        : receipt.tier,
+      selectedPersona: latestRoast?.persona_id ?? receipt.selectedPersona,
+      roastScript: latestRoast?.script ?? receipt.roastScript,
+      roastAudioUrl: latestRoast?.audio_url ?? receipt.roastAudioUrl,
       roastReelUrl:
         receipt.roastReelUrl &&
         (!receipt.roastReelCreatedAt ||
@@ -277,13 +336,20 @@ export async function getReceiptStateBySlug(
             receipt.roastReelCreatedAt.getTime() + 72 * 60 * 60 * 1000
           ).toISOString()
         : null,
-      superlatives: receipt.superlativesJson ?? [],
-      upgradedByName: receipt.upgradedByName,
-      upgradedByDinerId: receipt.upgradedByDinerId ?? null,
-      explicitMode: receipt.tier !== "free" && receipt.explicitMode,
+      superlatives: latestRoast
+        ? latestRoast.superlatives
+        : (receipt.superlativesJson ?? []),
+      upgradedByName: latestRoast?.unlocked_by ?? receipt.upgradedByName,
+      upgradedByDinerId:
+        latestRoast?.unlocked_by_diner_id ?? receipt.upgradedByDinerId ?? null,
+      explicitMode: latestRoast
+        ? latestRoast.explicit_mode
+        : receipt.tier !== "free" && receipt.explicitMode,
       ammoCount: Number(ammoCountRows[0]?.value ?? 0),
       createdAt: receipt.createdAt.toISOString(),
     },
+    roasts: hydratedRoasts,
+    is_encore_eligible: isEncoreEligible,
     items: hydratedItems,
     diners: hydratedDiners,
     banter: banter.map((b) => {

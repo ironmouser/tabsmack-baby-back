@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
-import { receipts } from "@/db/schema";
-import { publishTableEvent } from "@/lib/sse-bus";
+import {
+  parseRoastPaymentMetadata,
+  processRoastPaymentSucceeded,
+} from "@/lib/stripe-roast";
+import { toLegacyTableTier } from "@/lib/upgrade-pricing";
 
 const ConfirmIntentSchema = z.object({
   paymentIntentId: z.string().trim().min(1),
@@ -40,86 +41,47 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const receiptId = Number(paymentIntent.metadata?.receiptId);
-  const slug = paymentIntent.metadata?.slug;
-  const tier = paymentIntent.metadata?.tier;
-  const personaId = paymentIntent.metadata?.personaId || "east_coast";
-  const hostName = paymentIntent.metadata?.hostName || "Host";
-  const rawUpgraderId = Number(paymentIntent.metadata?.upgradedByDinerId);
-  const upgradedByDinerId =
-    Number.isInteger(rawUpgraderId) && rawUpgraderId > 0 ? rawUpgraderId : null;
-  const explicitMode = paymentIntent.metadata?.explicitMode === "true";
-  const rawSmackLevel = Number(paymentIntent.metadata?.smackLevel);
-  const metaSmackLevel = [1, 2, 3, 4].includes(rawSmackLevel)
-    ? rawSmackLevel
-    : undefined;
-  const metaLocale =
-    paymentIntent.metadata?.locale === "es"
-      ? "es"
-      : paymentIntent.metadata?.locale === "en"
-        ? "en"
-        : undefined;
-
-  if (
-    !Number.isInteger(receiptId) ||
-    receiptId <= 0 ||
-    !slug ||
-    (tier !== "text_upgrade" && tier !== "audio_upgrade")
-  ) {
+  const meta = parseRoastPaymentMetadata(paymentIntent.metadata);
+  if (!meta) {
     return NextResponse.json(
       { error: "Invalid PaymentIntent metadata" },
       { status: 400 }
     );
   }
 
-  const [existingReceipt] = await db
-    .select({
-      tier: receipts.tier,
-      selectedPersona: receipts.selectedPersona,
-      locale: receipts.locale,
-      smackLevel: receipts.smackLevel,
-      explicitMode: receipts.explicitMode,
-    })
-    .from(receipts)
-    .where(eq(receipts.id, receiptId))
-    .limit(1);
+  const result = await processRoastPaymentSucceeded({
+    stripe,
+    paymentIntentId: paymentIntent.id,
+    meta,
+  });
 
-  const settingsChanged =
-    !existingReceipt ||
-    existingReceipt.tier === "free" ||
-    existingReceipt.selectedPersona !== personaId ||
-    (metaLocale !== undefined && existingReceipt.locale !== metaLocale) ||
-    (metaSmackLevel !== undefined &&
-      existingReceipt.smackLevel !== metaSmackLevel) ||
-    existingReceipt.explicitMode !== explicitMode;
-
-  await db
-    .update(receipts)
-    .set({
-      tier,
-      selectedPersona: personaId,
-      ...(metaLocale ? { locale: metaLocale } : {}),
-      stripePaymentIntentId: paymentIntent.id,
-      upgradedByName: hostName,
-      upgradedByDinerId,
-      explicitMode,
-      ...(metaSmackLevel !== undefined ? { smackLevel: metaSmackLevel } : {}),
-      ...(settingsChanged ? { roastScript: null } : {}),
-      roastAudioUrl: null,
-      roastAlignmentJson: null,
-    })
-    .where(eq(receipts.id, receiptId));
-
-  publishTableEvent(slug, "table_upgraded");
+  if (result.status === "duplicate_round_1") {
+    return NextResponse.json(
+      {
+        ok: false,
+        duplicate: true,
+        refunded: result.refunded,
+        unlockedByOriginal: result.originalUnlockedBy,
+        message:
+          meta.locale === "es"
+            ? `Ya lo desbloqueó ${result.originalUnlockedBy}: tu cargo fue reembolsado.`
+            : `Already unlocked by ${result.originalUnlockedBy}: your charge was refunded.`,
+      },
+      { status: 409 }
+    );
+  }
 
   return NextResponse.json({
     ok: true,
-    slug,
-    tier,
-    personaId,
-    locale: metaLocale,
-    upgradedByName: hostName,
-    upgradedByDinerId,
-    explicitMode,
+    slug: meta.slug,
+    roastId: result.roastId,
+    roundNumber: result.roundNumber,
+    tier: toLegacyTableTier(meta.tier),
+    roastTier: meta.tier,
+    personaId: meta.personaId,
+    locale: meta.locale,
+    upgradedByName: meta.unlockedBy,
+    upgradedByDinerId: meta.unlockedByDinerId,
+    explicitMode: meta.explicitMode,
   });
 }

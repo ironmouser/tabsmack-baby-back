@@ -1,23 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { receipts } from "@/db/schema";
+import { receipts, roasts } from "@/db/schema";
 import { getPersonaMetaById } from "@/lib/personas";
 import { publishTableEvent } from "@/lib/sse-bus";
 import {
-  normalizeUpgradeTargetTier,
-  resolveUpgradePricing,
+  countActiveRoasts,
+  getStripePriceIdForSlot,
+} from "@/lib/stripe-roast";
+import {
+  resolveRoundPricing,
+  toLegacyTableTier,
+  toRoastTier,
 } from "@/lib/upgrade-pricing";
 
 const CreateIntentSchema = z.object({
   slug: z.string().trim().min(1),
-  tier: z.enum(["text_upgrade", "audio_upgrade", "t_roast", "full"]),
+  tier: z.enum(["text_upgrade", "audio_upgrade", "t_roast", "full", "text", "audio"]),
   personaId: z.string().trim().min(1),
   locale: z.enum(["en", "es"]).optional(),
   hostName: z.string().trim().min(1).max(60).optional(),
   upgradedByDinerId: z.number().int().positive().nullable().optional(),
+  dinerClientId: z.string().trim().max(128).optional(),
   explicitMode: z.boolean().optional(),
   smackLevel: z.number().int().min(1).max(4).optional(),
   promoCode: z.string().trim().max(64).optional(),
@@ -42,7 +48,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { slug, personaId, locale } = parsed.data;
-  const tier = normalizeUpgradeTargetTier(parsed.data.tier);
+  const roastTier = toRoastTier(parsed.data.tier);
+  const legacyTier = toLegacyTableTier(roastTier);
   const persona = getPersonaMetaById(personaId, locale ?? "en");
 
   const [receipt] = await db
@@ -64,33 +71,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
   }
 
-  const pricing = resolveUpgradePricing(receipt.tier, tier);
-  if (pricing.amountCents <= 0 || !pricing.priceSlot) {
-    return NextResponse.json(
-      { error: "This table already has that upgrade" },
-      { status: 409 }
-    );
-  }
-
-  const configuredStripePriceId =
-    pricing.priceSlot === "PRICE_T_ROAST_199"
-      ? process.env.PRICE_T_ROAST_199?.trim() ||
-        process.env.STRIPE_PRICE_T_ROAST_199?.trim() ||
-        ""
-      : process.env.PRICE_FULL_UPGRADE_399?.trim() ||
-        process.env.STRIPE_PRICE_FULL_UPGRADE_399?.trim() ||
-        "";
+  // Determine Base vs. Encore pricing strictly server-side from the roasts table
+  const existingActiveRoastCount = await countActiveRoasts(receipt.id);
+  const pricing = resolveRoundPricing(existingActiveRoastCount, roastTier);
+  const configuredStripePriceId = getStripePriceIdForSlot(pricing.priceEnvKey);
 
   const baseAmountCents = pricing.amountCents;
   const hostName = parsed.data.hostName?.trim() || "Host";
   const resolvedLocale = locale ?? (receipt.locale === "es" ? "es" : "en");
   const resolvedSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
   const resolvedExplicitMode = Boolean(parsed.data.explicitMode);
-  const settingsChanged =
-    receipt.selectedPersona !== persona.id ||
-    receipt.locale !== resolvedLocale ||
-    receipt.smackLevel !== resolvedSmackLevel ||
-    receipt.explicitMode !== resolvedExplicitMode;
+  const dinerClientId = parsed.data.dinerClientId?.trim() || "";
 
   const stripe = new Stripe(secretKey);
   let amountCents: number = baseAmountCents;
@@ -149,28 +140,68 @@ export async function POST(req: NextRequest) {
 
   // 100% off promo code unlocks immediately without charging a card
   if (amountCents === 0) {
-    await db
-      .update(receipts)
-      .set({
-        tier,
-        selectedPersona: persona.id,
-        locale: resolvedLocale,
-        upgradedByName: hostName,
-        upgradedByDinerId: parsed.data.upgradedByDinerId ?? null,
-        explicitMode: resolvedExplicitMode,
-        smackLevel: resolvedSmackLevel,
-        ...(receipt.tier === "free" || settingsChanged
-          ? { roastScript: null }
-          : {}),
-        roastAudioUrl: null,
-        roastAlignmentJson: null,
-      })
-      .where(eq(receipts.id, receipt.id));
+    const createdRoast = await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${receipt.id})`);
+      const [maxRow] = await tx
+        .select({
+          maxRound: sql<number>`COALESCE(MAX(${roasts.roundNumber}), 0)`,
+        })
+        .from(roasts)
+        .where(eq(roasts.sessionId, receipt.id));
+      const nextRoundNumber = Number(maxRow?.maxRound ?? 0) + 1;
 
+      const [inserted] = await tx
+        .insert(roasts)
+        .values({
+          sessionId: receipt.id,
+          roundNumber: nextRoundNumber,
+          personaId: persona.id,
+          tier: roastTier,
+          unlockedBy: hostName,
+          unlockedByDinerId: parsed.data.upgradedByDinerId ?? null,
+          status: "generating",
+          explicitMode: resolvedExplicitMode,
+          smackLevel: resolvedSmackLevel,
+          locale: resolvedLocale,
+          stripePaymentIntentId: null,
+        })
+        .returning({ id: roasts.id, roundNumber: roasts.roundNumber });
+
+      await tx
+        .update(receipts)
+        .set({
+          tier: legacyTier,
+          selectedPersona: persona.id,
+          locale: resolvedLocale,
+          upgradedByName: hostName,
+          upgradedByDinerId: parsed.data.upgradedByDinerId ?? null,
+          explicitMode: resolvedExplicitMode,
+          smackLevel: resolvedSmackLevel,
+          roastScript: null,
+          roastAudioUrl: null,
+          roastAlignmentJson: null,
+        })
+        .where(eq(receipts.id, receipt.id));
+
+      return inserted;
+    });
+
+    publishTableEvent(slug, "roast_started", {
+      roast_id: createdRoast.id,
+      round_number: createdRoast.roundNumber,
+      persona_id: persona.id,
+      tier: roastTier,
+      unlocked_by: hostName,
+      status: "generating",
+    });
     publishTableEvent(slug, "table_upgraded");
 
     return NextResponse.json({
       freeUpgrade: true,
+      roastId: createdRoast.id,
+      roundNumber: createdRoast.roundNumber,
+      pricingTier: pricing.pricingTier,
+      targetRound: createdRoast.roundNumber,
       amountCents: 0,
       discountCents,
       appliedPromoCode,
@@ -183,27 +214,36 @@ export async function POST(req: NextRequest) {
     discountCents = baseAmountCents - 50;
   }
 
+  // Express Wallets & Link: automatic_payment_methods enables Apple Pay, Google Pay, and Stripe Link
   const paymentIntent = await stripe.paymentIntents.create({
     amount: amountCents,
     currency: "usd",
     automatic_payment_methods: { enabled: true },
-    description: `TabSmack ${
-      tier === "audio_upgrade"
-        ? pricing.isPayTheDifference
-          ? "Upgrade to Full Table + RoastReel (Difference)"
-          : "Full Table + RoastReel"
-        : "T-Roast Text Upgrade"
-    } (${persona.name}) for ${receipt.restaurantName}`,
+    description: `TabSmack Round ${pricing.targetRound} ${
+      pricing.pricingTier === "encore" ? "Encore " : ""
+    }${roastTier === "audio" ? "Audio Roast + RoastReel" : "T-Roast Text"} (${
+      persona.name
+    }) for ${receipt.restaurantName}`,
     metadata: {
+      // Phase 2 multi-round metadata
+      session_id: String(receipt.id),
+      persona_id: persona.id,
+      tier: roastTier,
+      unlocked_by: hostName,
+      diner_client_id: dinerClientId,
+      target_round: String(pricing.targetRound),
+      pricing_tier: pricing.pricingTier,
+      priceSlot: pricing.priceEnvKey,
+      ...(configuredStripePriceId
+        ? { stripePriceId: configuredStripePriceId }
+        : {}),
+      // Legacy metadata aliases for backward compatibility
       receiptId: String(receipt.id),
       slug: receipt.slug,
-      tier,
-      priceSlot: pricing.priceSlot,
-      ...(configuredStripePriceId ? { stripePriceId: configuredStripePriceId } : {}),
-      isPayTheDifference: pricing.isPayTheDifference ? "true" : "false",
+      legacyTier,
       personaId: persona.id,
-      locale: resolvedLocale,
       hostName,
+      locale: resolvedLocale,
       upgradedByDinerId: parsed.data.upgradedByDinerId
         ? String(parsed.data.upgradedByDinerId)
         : "",
@@ -219,5 +259,7 @@ export async function POST(req: NextRequest) {
     amountCents,
     discountCents,
     appliedPromoCode,
+    pricingTier: pricing.pricingTier,
+    targetRound: pricing.targetRound,
   });
 }

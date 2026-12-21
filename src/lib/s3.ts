@@ -122,19 +122,23 @@ export async function getReceiptImage(key: string): Promise<{
 }
 
 /**
- * Uploads an ElevenLabs MP3 buffer to `roasts/<slug>.mp3` in the private S3 bucket
- * and returns the same-origin proxy URL `/api/receipts/<slug>/audio`.
+ * Uploads an ElevenLabs MP3 buffer to `roasts/<slug>/<roastId>.mp3` (or legacy
+ * `roasts/<slug>.mp3` when `roastId` is omitted) in the private S3 bucket and
+ * returns the same-origin proxy URL.
  */
 export async function uploadRoastAudio(params: {
   buffer: Buffer;
   slug: string;
+  roastId?: string;
 }): Promise<string> {
   if (!isS3Configured()) {
     throw new Error("S3 storage is not configured for roast audio upload");
   }
 
   const bucket = getS3Bucket()!;
-  const key = `roasts/${params.slug}.mp3`;
+  const key = params.roastId
+    ? `roasts/${params.slug}/${params.roastId}.mp3`
+    : `roasts/${params.slug}.mp3`;
 
   await getS3Client().send(
     new PutObjectCommand({
@@ -146,7 +150,9 @@ export async function uploadRoastAudio(params: {
     })
   );
 
-  return `/api/receipts/${params.slug}/audio`;
+  return params.roastId
+    ? `/api/receipts/${params.slug}/audio?roastId=${encodeURIComponent(params.roastId)}`
+    : `/api/receipts/${params.slug}/audio`;
 }
 
 /**

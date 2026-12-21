@@ -4,6 +4,10 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { banterEvents, receiptDiners, receipts } from "@/db/schema";
 import { publishTableEvent } from "@/lib/sse-bus";
+import {
+  parseRoastPaymentMetadata,
+  processRoastPaymentSucceeded,
+} from "@/lib/stripe-roast";
 
 export async function POST(req: NextRequest) {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
@@ -37,101 +41,80 @@ export async function POST(req: NextRequest) {
 
   if (event.type === "payment_intent.succeeded") {
     const paymentIntent = event.data.object as Stripe.PaymentIntent;
-    const receiptId = Number(paymentIntent.metadata?.receiptId);
-    const slug = paymentIntent.metadata?.slug;
-    const tier = paymentIntent.metadata?.tier;
-    const personaId = paymentIntent.metadata?.personaId || "east_coast";
-    const hostName = paymentIntent.metadata?.hostName || "Host";
-    const rawUpgraderId = Number(paymentIntent.metadata?.upgradedByDinerId);
-    const upgradedByDinerId =
-      Number.isInteger(rawUpgraderId) && rawUpgraderId > 0
-        ? rawUpgraderId
-        : null;
-    const explicitMode = paymentIntent.metadata?.explicitMode === "true";
-    const rawSmackLevel = Number(paymentIntent.metadata?.smackLevel);
-    const metaSmackLevel = [1, 2, 3, 4].includes(rawSmackLevel)
-      ? rawSmackLevel
-      : undefined;
-    const metaLocale =
-      paymentIntent.metadata?.locale === "es"
-        ? "es"
-        : paymentIntent.metadata?.locale === "en"
-          ? "en"
-          : undefined;
+    const meta = parseRoastPaymentMetadata(paymentIntent.metadata);
 
-    if (
-      Number.isInteger(receiptId) &&
-      receiptId > 0 &&
-      slug &&
-      (tier === "text_upgrade" || tier === "audio_upgrade")
-    ) {
-      await db
-        .update(receipts)
-        .set({
-          tier,
-          selectedPersona: personaId,
-          ...(metaLocale ? { locale: metaLocale } : {}),
-          stripePaymentIntentId: paymentIntent.id,
-          upgradedByName: hostName,
-          upgradedByDinerId,
-          explicitMode,
-          ...(metaSmackLevel !== undefined
-            ? { smackLevel: metaSmackLevel }
-            : {}),
-        })
-        .where(eq(receipts.id, receiptId));
-
-      publishTableEvent(slug, "table_upgraded");
+    if (meta) {
+      await processRoastPaymentSucceeded({
+        stripe,
+        paymentIntentId: paymentIntent.id,
+        meta,
+      });
     }
   } else if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const receiptId = Number(session.metadata?.receiptId);
-    const dinerId = Number(session.metadata?.dinerId);
-    const slug = session.metadata?.slug;
+    const roastMeta = parseRoastPaymentMetadata(session.metadata);
+    const paymentIntentId =
+      typeof session.payment_intent === "string"
+        ? session.payment_intent
+        : session.payment_intent?.id;
 
-    if (
-      Number.isInteger(receiptId) &&
-      receiptId > 0 &&
-      Number.isInteger(dinerId) &&
-      dinerId > 0 &&
-      slug
-    ) {
-      await db.transaction(async (tx) => {
-        const [[diner], [recRow]] = await Promise.all([
-          tx
-            .update(receiptDiners)
-            .set({
-              collectionsNotifiedAt: new Date(),
-              collectionsSessionId: session.id,
-            })
-            .where(
-              and(
-                eq(receiptDiners.id, dinerId),
-                eq(receiptDiners.receiptId, receiptId)
-              )
-            )
-            .returning({ firstName: receiptDiners.firstName }),
-          tx
-            .select({ locale: receipts.locale })
-            .from(receipts)
-            .where(eq(receipts.id, receiptId))
-            .limit(1),
-        ]);
-
-        if (diner) {
-          const isEs = recRow?.locale === "es";
-          await tx.insert(banterEvents).values({
-            receiptId,
-            type: "collections_notice",
-            authorName: isEs ? "Cobranza TabSmack" : "TabSmack Collections",
-            content: isEs
-              ? `Aviso oficial de cobranza emitido contra ${diner.firstName}.`
-              : `Official Petty Collections Notice filed against ${diner.firstName}.`,
-          });
-        }
+    // Multi-round roast Checkout Session path
+    if (roastMeta && paymentIntentId) {
+      await processRoastPaymentSucceeded({
+        stripe,
+        paymentIntentId,
+        meta: roastMeta,
       });
+    } else {
+      // Legacy Petty Collections Checkout Session path
+      const receiptId = Number(session.metadata?.receiptId);
+      const dinerId = Number(session.metadata?.dinerId);
+      const slug = session.metadata?.slug;
 
-      publishTableEvent(slug, "banter_posted");
+      if (
+        Number.isInteger(receiptId) &&
+        receiptId > 0 &&
+        Number.isInteger(dinerId) &&
+        dinerId > 0 &&
+        slug
+      ) {
+        await db.transaction(async (tx) => {
+          const [[diner], [recRow]] = await Promise.all([
+            tx
+              .update(receiptDiners)
+              .set({
+                collectionsNotifiedAt: new Date(),
+                collectionsSessionId: session.id,
+              })
+              .where(
+                and(
+                  eq(receiptDiners.id, dinerId),
+                  eq(receiptDiners.receiptId, receiptId)
+                )
+              )
+              .returning({ firstName: receiptDiners.firstName }),
+            tx
+              .select({ locale: receipts.locale })
+              .from(receipts)
+              .where(eq(receipts.id, receiptId))
+              .limit(1),
+          ]);
+
+          if (diner) {
+            const isEs = recRow?.locale === "es";
+            await tx.insert(banterEvents).values({
+              receiptId,
+              type: "collections_notice",
+              authorName: isEs ? "Cobranza TabSmack" : "TabSmack Collections",
+              content: isEs
+                ? `Aviso oficial de cobranza emitido contra ${diner.firstName}.`
+                : `Official Petty Collections Notice filed against ${diner.firstName}.`,
+            });
+          }
+        });
+
+        publishTableEvent(slug, "banter_posted");
+      }
     }
   }
 

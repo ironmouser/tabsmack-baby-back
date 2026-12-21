@@ -15,8 +15,74 @@ export function normalizeUpgradeTargetTier(
   return "audio_upgrade";
 }
 
+export type RoastTier = "text" | "audio";
+export type PricingTier = "base" | "encore";
+export type RoastPriceEnvKey =
+  | "STRIPE_PRICE_ROAST_TEXT_BASE"
+  | "STRIPE_PRICE_ROAST_AUDIO_BASE"
+  | "STRIPE_PRICE_ROAST_TEXT_ENCORE"
+  | "STRIPE_PRICE_ROAST_AUDIO_ENCORE";
+
 /**
- * Pay-the-difference pricing ladder:
+ * Maps DB enum (`text_upgrade` / `audio_upgrade`) or spec tier (`t_roast` / `full` / `text` / `audio`)
+ * to the multi-round roast tier (`text` | `audio`).
+ */
+export function toRoastTier(
+  tier: "text_upgrade" | "audio_upgrade" | "t_roast" | "full" | "text" | "audio"
+): RoastTier {
+  if (tier === "text" || tier === "t_roast" || tier === "text_upgrade") {
+    return "text";
+  }
+  return "audio";
+}
+
+/**
+ * Converts a multi-round roast tier (`text` | `audio`) to the legacy table tier enum.
+ */
+export function toLegacyTableTier(tier: RoastTier): UpgradeTargetTier {
+  return tier === "audio" ? "audio_upgrade" : "text_upgrade";
+}
+
+/**
+ * Server-authoritative Base vs. Encore pricing for multi-round roasts:
+ * - Round 1 (`existingActiveRoastCount === 0`): Base ($1.99 text / $3.99 audio)
+ * - Round 2+ (`existingActiveRoastCount >= 1`): Encore ($0.99 text / $2.99 audio)
+ */
+export function resolveRoundPricing(
+  existingActiveRoastCount: number,
+  tier: RoastTier
+): {
+  pricingTier: PricingTier;
+  targetRound: number;
+  amountCents: number;
+  priceEnvKey: RoastPriceEnvKey;
+} {
+  const isEncore = existingActiveRoastCount >= 1;
+  if (isEncore) {
+    return {
+      pricingTier: "encore",
+      targetRound: existingActiveRoastCount + 1,
+      amountCents: tier === "audio" ? 299 : 99,
+      priceEnvKey:
+        tier === "audio"
+          ? "STRIPE_PRICE_ROAST_AUDIO_ENCORE"
+          : "STRIPE_PRICE_ROAST_TEXT_ENCORE",
+    };
+  }
+
+  return {
+    pricingTier: "base",
+    targetRound: 1,
+    amountCents: tier === "audio" ? 399 : 199,
+    priceEnvKey:
+      tier === "audio"
+        ? "STRIPE_PRICE_ROAST_AUDIO_BASE"
+        : "STRIPE_PRICE_ROAST_TEXT_BASE",
+  };
+}
+
+/**
+ * Pay-the-difference pricing ladder (kept for backward compatibility with single-roast UI):
  * - `free` -> `text_upgrade` (`t_roast`): $1.99 (`PRICE_T_ROAST_199`)
  * - `free` -> `audio_upgrade` (`full`): $3.99 (`PRICE_FULL_UPGRADE_399`)
  * - `text_upgrade` (`t_roast`) -> `audio_upgrade` (`full`): $1.99 (`PRICE_T_ROAST_199`, pay just the difference)

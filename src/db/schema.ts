@@ -64,6 +64,14 @@ export const banterEventTypeEnum = pgEnum("banter_event_type", [
   "collections_notice",
 ]);
 
+export const roastTierEnum = pgEnum("roast_tier", ["text", "audio"]);
+
+export const roastStatusEnum = pgEnum("roast_status", [
+  "generating",
+  "ready",
+  "failed",
+]);
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
@@ -323,6 +331,43 @@ export const roastAmmo = pgTable(
     index("roast_ammo_session_created_at_idx").on(
       table.sessionId,
       table.createdAt
+    ),
+  ]
+);
+
+export const roasts = pgTable(
+  "roasts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    sessionId: integer("session_id")
+      .notNull()
+      .references(() => receipts.id, { onDelete: "cascade" }),
+    roundNumber: integer("round_number").notNull(),
+    personaId: text("persona_id").notNull(),
+    tier: roastTierEnum("tier").notNull(),
+    unlockedBy: text("unlocked_by").notNull(),
+    unlockedByDinerId: integer("unlocked_by_diner_id"),
+    status: roastStatusEnum("status").default("generating").notNull(),
+    script: text("script"),
+    audioUrl: text("audio_url"),
+    alignmentJson: jsonb("alignment_json").$type<ElevenLabsAlignment>(),
+    superlativesJson: jsonb("superlatives_json").$type<TableSuperlative[]>(),
+    errorMessage: text("error_message"),
+    explicitMode: boolean("explicit_mode").default(false).notNull(),
+    smackLevel: integer("smack_level").default(2).notNull(),
+    locale: text("locale").default("en").notNull(),
+    stripePaymentIntentId: text("stripe_payment_intent_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("roasts_session_round_idx").on(
+      table.sessionId,
+      table.roundNumber
+    ),
+    index("roasts_session_id_idx").on(table.sessionId),
+    index("roasts_stripe_payment_intent_id_idx").on(
+      table.stripePaymentIntentId
     ),
   ]
 );
