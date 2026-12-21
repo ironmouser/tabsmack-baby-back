@@ -427,6 +427,7 @@ export const UI_COPY = {
       playTableRoast: "Play Table Roast",
       listenOnPhone: "Listen on Phone",
       shareBtn: "Share",
+      sendBtn: "Send",
       generatingVoice: "Generating Voice Roast...",
       generateVoice: "Generate Voice Roast",
       viewEarlier: (n: number) =>
@@ -1138,6 +1139,7 @@ export const UI_COPY = {
       playTableRoast: "Escuchar Roast",
       listenOnPhone: "Oír en mi Cel",
       shareBtn: "Compartir",
+      sendBtn: "Enviar",
       generatingVoice: "Generando Voz IA...",
       generateVoice: "Generar Roast de Voz",
       viewEarlier: (n: number) =>

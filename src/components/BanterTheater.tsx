@@ -14,7 +14,7 @@ import {
   MessageCircle,
   Pause,
   Play,
-  Share2,
+  Send,
   SmilePlus,
   Target,
   Trophy,
@@ -831,13 +831,13 @@ export function BanterTheater({
                           <button
                             type="button"
                             disabled={sharingAudio}
-                            aria-label={t.banter.shareBtn}
+                            aria-label={t.banter.sendBtn}
                             onClick={onShareAudio}
                             className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/10 px-2.5 text-[12px] font-medium text-white/90 border border-white/10 hover:bg-white/15 active:scale-95 transition-transform"
                           >
-                            <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <Send className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>
-                              {sharingAudio ? "..." : t.banter.shareBtn}
+                              {sharingAudio ? "..." : t.banter.sendBtn}
                             </span>
                           </button>
                         </div>

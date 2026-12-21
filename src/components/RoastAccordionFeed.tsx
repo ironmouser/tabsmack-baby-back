@@ -336,7 +336,7 @@ export function RoastAccordionFeed({
                               <>
                                 <Clapperboard className="studio-trio-1 absolute inset-0 h-[18px] w-[18px]" />
                                 <Camera className="studio-trio-2 absolute inset-0 h-[18px] w-[18px]" />
-                                <Send className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
+                                <Share2 className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
                               </>
                             )}
                           </span>
@@ -349,9 +349,9 @@ export function RoastAccordionFeed({
                           onClick={() => onShareRoastAudio(roast)}
                           className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#EBE8E2] bg-white px-4 text-[12.5px] font-semibold text-[#18181B] transition-colors hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.06] dark:text-[#FAF9F6] dark:hover:bg-white/[0.1]"
                         >
-                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Send className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
-                            {sharingAudio ? "..." : t.banter.shareBtn}
+                            {sharingAudio ? "..." : t.banter.sendBtn}
                           </span>
                         </button>
                       </div>
@@ -391,7 +391,7 @@ export function RoastAccordionFeed({
                         >
                           <Clapperboard className="studio-trio-1 absolute inset-0 h-[18px] w-[18px]" />
                           <Camera className="studio-trio-2 absolute inset-0 h-[18px] w-[18px]" />
-                          <Send className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
+                          <Share2 className="studio-trio-3 absolute inset-0 h-[18px] w-[18px]" />
                         </span>
                         <span>{t.banter.smackShotBtn}</span>
                       </button>
