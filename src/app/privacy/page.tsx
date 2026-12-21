@@ -146,7 +146,18 @@ export default async function PrivacyPage() {
 
         <div>
           <h2 className="text-[15px] font-extrabold text-[#18181B]">
-            {isEs ? "4. Contacto y eliminación de datos" : "4. Contact & Data Deletion"}
+            {isEs ? "4. Analítica agregada de uso" : "4. Aggregated Usage Analytics"}
+          </h2>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A]">
+            {isEs
+              ? "Usamos Google Analytics 4 para medir eventos agregados del producto (como tickets escaneados, tamaño de la mesa, mejoras y enlaces compartidos) y así mejorar TabSmack. Nunca enviamos nombres de amigos, texto de tickets ni notas de roast (ammo) a herramientas de analítica."
+              : "We use Google Analytics 4 to measure aggregated product events (such as receipts scanned, table size, upgrades, and shared links) so we can improve TabSmack. We never send friend names, receipt text, or custom roast ammo notes to analytics tools."}
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-[15px] font-extrabold text-[#18181B]">
+            {isEs ? "5. Contacto y eliminación de datos" : "5. Contact & Data Deletion"}
           </h2>
           <p className="mt-1.5 text-[13px] leading-relaxed text-[#71717A]">
             {isEs

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { ArrowUp, Eye, EyeOff, Loader2, Target, X } from "lucide-react";
 import { toast } from "sonner";
+import { analytics } from "@/lib/analytics";
 import { handlePlainTextPaste } from "@/lib/paste-guard";
 import type { HydratedDiner } from "@/lib/receipt-data";
 import { useLocale } from "./LocaleProvider";
@@ -15,6 +16,7 @@ interface AmmoComposerSheetProps {
   diners: HydratedDiner[];
   activeDinerId: number | null;
   initialTargetDinerId?: number | null;
+  roundNumber?: number;
   onAmmoAdded: (newCount: number) => void;
   /** Optional external ref so callers can focus synchronously in onClick for iOS Safari keyboard. */
   inputRef?: RefObject<HTMLInputElement | null>;
@@ -27,6 +29,7 @@ export function AmmoComposerSheet({
   diners,
   activeDinerId,
   initialTargetDinerId = null,
+  roundNumber = 1,
   onAmmoAdded,
   inputRef: externalInputRef,
 }: AmmoComposerSheetProps) {
@@ -148,7 +151,10 @@ export function AmmoComposerSheet({
           ? data.dinerAmmoCount
           : Math.min(3, dinerAmmoUsed + 1);
       setDinerAmmoUsed(nextUsed);
-      onAmmoAdded(typeof data.ammoCount === "number" ? data.ammoCount : 1);
+      const nextAmmoCount =
+        typeof data.ammoCount === "number" ? data.ammoCount : 1;
+      analytics.ammoSubmitted(nextAmmoCount, trimmed.length, roundNumber);
+      onAmmoAdded(nextAmmoCount);
       toast.success(t.ammo.droppedToast);
 
       if (nextUsed >= 3) {

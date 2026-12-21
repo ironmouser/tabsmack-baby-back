@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
+import { analytics } from "@/lib/analytics";
 import { RoastReelBackdrop } from "@/components/RoastReelBackdrop";
 import { SmackShotCard } from "@/components/SmackShotCard";
 import type { TableTier } from "@/lib/personas";
@@ -269,6 +270,8 @@ export interface TableReelSheetProps {
   roastScript?: string | null;
   roastAudioUrl?: string | null;
   existingReelUrl: string | null;
+  persona?: string;
+  smackLevel?: number;
   onRequestFullUpgrade: () => void;
   onReelGenerated: () => Promise<void>;
 }
@@ -289,6 +292,8 @@ export function TableReelSheet({
   roastScript = null,
   roastAudioUrl = null,
   existingReelUrl,
+  persona,
+  smackLevel,
   onRequestFullUpgrade,
   onReelGenerated,
 }: TableReelSheetProps) {
@@ -1111,6 +1116,14 @@ export function TableReelSheet({
           files: [smackShotFile],
           title: `TabSmack: ${restaurantName}`,
         })
+        .then(() => {
+          analytics.share({
+            method: "native_share",
+            contentType: "smackshot",
+            persona,
+            smackLevel,
+          });
+        })
         .catch(() => {
           // User dismissed share sheet; Step 4 fallback remains visible
         });
@@ -1241,6 +1254,14 @@ export function TableReelSheet({
           files: [reelFile],
           title: `TabSmack RoastReel: ${restaurantName}`,
         })
+        .then(() => {
+          analytics.share({
+            method: "native_share",
+            contentType: "roastreel",
+            persona,
+            smackLevel,
+          });
+        })
         .catch(() => {
           // User cancelled share sheet
         });
@@ -1278,6 +1299,12 @@ export function TableReelSheet({
 
     try {
       await navigator.clipboard.writeText(shareUrl);
+      analytics.share({
+        method: "copy_link",
+        contentType: "bill_split",
+        persona,
+        smackLevel,
+      });
       announce(true);
     } catch {
       announce(false);

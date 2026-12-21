@@ -19,6 +19,7 @@ import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
+import { analytics } from "@/lib/analytics";
 import { downsampleImageFile } from "@/lib/image-downsample";
 import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
@@ -414,6 +415,11 @@ export function ReceiptScannerForm({
 
       const scannedPayload = data as ScannedReceiptResponse;
       setScanned(scannedPayload);
+      analytics.receiptScanned({
+        itemCount: scannedPayload.items.length,
+        hasAutoGratuity: scannedPayload.receipt.hasAutoGratuity,
+        language: roastLocale,
+      });
       if (scannedPayload.receipt.hasAutoGratuity) {
         setTipPercent(0);
         toast(t.scanner.autoGratToast);
@@ -519,10 +525,25 @@ export function ReceiptScannerForm({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ slug: scanned.slug }),
-        }).catch(() => {
-          // Non-blocking: table page can also retry if needed
-        });
+        })
+          .then((r) => {
+            if (r.ok) {
+              analytics.roastGenerated({
+                persona: selectedPersonaId,
+                language: roastLocale,
+                smackLevel,
+                roundNumber: 1,
+                usedAmmo: false,
+                partySize: Math.max(1, selectedCrew.length),
+              });
+            }
+          })
+          .catch(() => {
+            // Non-blocking: table page can also retry if needed
+          });
       }
+
+      analytics.tableCreated(Math.max(1, selectedCrew.length));
 
       toast.success(
         uiLocale === "es"
@@ -1732,6 +1753,10 @@ export function ReceiptScannerForm({
                 : explicitMode
           }
           initialSmackLevel={smackLevel}
+          partySize={Math.max(1, selectedCrew.length)}
+          roundNumber={1}
+          usedAmmo={false}
+          isRunback={false}
           onUpgraded={({
             tier,
             personaId,

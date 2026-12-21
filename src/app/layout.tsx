@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import Script from "next/script";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
@@ -60,6 +61,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const initialLocale = await resolveServerLocale();
+  const gaId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() || "";
 
   return (
     <html
@@ -82,6 +84,20 @@ export default async function RootLayout({
         suppressHydrationWarning
         className="m-0 min-h-dvh bg-[#FAF9F6] dark:bg-[#000000] font-sans text-[#18181B] dark:text-[#E4DFDB] antialiased"
       >
+        {gaId && (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gaId)}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', ${JSON.stringify(gaId)}, { send_page_view: true });`}
+            </Script>
+          </>
+        )}
         <ThemeProvider>
           <LocaleProvider initialLocale={initialLocale}>
             <div

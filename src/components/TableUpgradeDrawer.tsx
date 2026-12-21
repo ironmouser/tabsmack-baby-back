@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
 import { useLocale } from "@/components/LocaleProvider";
+import { analytics, toUpgradeType } from "@/lib/analytics";
 import {
   Drawer,
   DrawerContent,
@@ -52,6 +53,10 @@ interface TableUpgradeDrawerProps {
   initialExplicitMode?: boolean;
   initialSmackLevel?: number;
   lockedToFullUpgrade?: boolean;
+  partySize?: number;
+  roundNumber?: number;
+  usedAmmo?: boolean;
+  isRunback?: boolean;
   onUpgraded: (result: {
     tier: "text_upgrade" | "audio_upgrade";
     personaId: string;
@@ -239,6 +244,10 @@ export function TableUpgradeDrawer({
   initialExplicitMode = false,
   initialSmackLevel = 2,
   lockedToFullUpgrade = false,
+  partySize = 1,
+  roundNumber = 1,
+  usedAmmo = false,
+  isRunback = false,
   onUpgraded,
 }: TableUpgradeDrawerProps) {
   const { locale: uiLocale, t } = useLocale();
@@ -427,9 +436,25 @@ export function TableUpgradeDrawer({
     stopPreview();
     setLoadingIntent(true);
     setPromoError(null);
+    const upgradeType = toUpgradeType(selectedTier);
+    analytics.upgradeSelected({
+      upgradeType,
+      persona: selectedPersona,
+      smackLevel,
+      isRunback,
+      roundNumber,
+      partySize,
+    });
     try {
       const data = await requestUpgradeIntent(appliedPromoCode);
       if (data.freeUpgrade) {
+        analytics.promoUpgradeRedeemed({
+          coupon: data.appliedPromoCode || appliedPromoCode || "promo_100",
+          upgradeType,
+          persona: selectedPersona,
+          smackLevel,
+          partySize,
+        });
         await completeUpgradeSuccess();
         return;
       }
@@ -437,6 +462,16 @@ export function TableUpgradeDrawer({
       setDiscountCents(data.discountCents ?? 0);
       setAppliedPromoCode(data.appliedPromoCode ?? null);
       setClientSecret(data.clientSecret ?? null);
+      analytics.beginCheckout({
+        value: data.amountCents / 100,
+        upgradeType,
+        persona: selectedPersona,
+        smackLevel,
+        isRunback,
+        roundNumber,
+        usedAmmo,
+        partySize,
+      });
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : "Could not start checkout"
@@ -454,6 +489,13 @@ export function TableUpgradeDrawer({
     try {
       const data = await requestUpgradeIntent(code);
       if (data.freeUpgrade) {
+        analytics.promoUpgradeRedeemed({
+          coupon: data.appliedPromoCode || code,
+          upgradeType: toUpgradeType(selectedTier),
+          persona: selectedPersona,
+          smackLevel,
+          partySize,
+        });
         await completeUpgradeSuccess();
         return;
       }
@@ -498,6 +540,20 @@ export function TableUpgradeDrawer({
     if (!confirmRes.ok) {
       const err = await confirmRes.json().catch(() => ({}));
       throw new Error(err.error || "Could not confirm upgrade");
+    }
+
+    if (displayAmountCents > 0) {
+      analytics.purchase({
+        value: displayAmountCents / 100,
+        upgradeType: toUpgradeType(selectedTier),
+        persona: selectedPersona,
+        smackLevel,
+        isRunback,
+        roundNumber,
+        usedAmmo,
+        partySize,
+        transactionId: paymentIntentId,
+      });
     }
 
     await completeUpgradeSuccess();

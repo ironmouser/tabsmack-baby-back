@@ -37,6 +37,7 @@ import { AppHeader } from "@/components/AppHeader";
 import { AmmoComposerSheet } from "@/components/AmmoComposerSheet";
 import { BanterTheater } from "@/components/BanterTheater";
 import { useLocale } from "@/components/LocaleProvider";
+import { analytics } from "@/lib/analytics";
 import { MissingHandlesToast } from "@/components/MissingHandlesToast";
 import {
   PaymentHandlesDrawer,
@@ -621,6 +622,7 @@ export function TableSplitView({
       }
       setJoinedGroup(true);
       setJoinPhone("");
+      analytics.groupOptIn(true, 1, Math.max(1, state.diners.length));
       toast.success(t.table.toasts.joinedFutureGroup);
     } catch (err) {
       toast.error(
@@ -672,6 +674,11 @@ export function TableSplitView({
 
   async function handleGenerateUpgradedRoast() {
     setGeneratingRoast(true);
+    const previousRoast = state.roasts[0] ?? null;
+    const isRunback = state.roasts.length >= 1;
+    const roundNumber = isRunback ? state.roasts.length + 1 : 1;
+    const usedAmmo = (ammoCountOverride ?? state.receipt.ammoCount) > 0;
+    const partySize = Math.max(1, state.diners.length);
     try {
       const res = await fetch("/api/roast/generate", {
         method: "POST",
@@ -681,6 +688,26 @@ export function TableSplitView({
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || t.table.toasts.generateRoastError);
+      }
+      analytics.roastGenerated({
+        persona: state.receipt.selectedPersona,
+        language: state.receipt.locale,
+        smackLevel: state.receipt.smackLevel,
+        roundNumber,
+        usedAmmo,
+        partySize,
+      });
+      if (isRunback) {
+        analytics.roastRunback({
+          roundNumber,
+          persona: state.receipt.selectedPersona,
+          changedPersona:
+            previousRoast !== null &&
+            previousRoast.persona_id !== state.receipt.selectedPersona,
+          smackLevel: state.receipt.smackLevel,
+          usedAmmo,
+          partySize,
+        });
       }
       await refreshState();
     } catch (err) {
@@ -746,6 +773,12 @@ export function TableSplitView({
           files: [file],
           title: `TabSmack Roast: ${state.receipt.restaurantName}`,
         });
+        analytics.share({
+          method: "native_share",
+          contentType: "audio_clip",
+          persona: state.receipt.selectedPersona,
+          smackLevel: state.receipt.smackLevel,
+        });
         return;
       }
     } catch {
@@ -756,6 +789,12 @@ export function TableSplitView({
 
     try {
       await navigator.clipboard.writeText(shareUrl);
+      analytics.share({
+        method: "copy_link",
+        contentType: "audio_clip",
+        persona: state.receipt.selectedPersona,
+        smackLevel: state.receipt.smackLevel,
+      });
       toast.success(t.table.toasts.roastLinkCopied);
     } catch {
       toast.error(t.table.toasts.shareRoastError);
@@ -774,11 +813,23 @@ export function TableSplitView({
 
   async function executeShareAction(action: "sms" | "copy") {
     if (action === "sms") {
+      analytics.share({
+        method: "sms",
+        contentType: "bill_split",
+        persona: state.receipt.selectedPersona,
+        smackLevel: state.receipt.smackLevel,
+      });
       window.location.href = inviteSmsHref;
       return;
     }
     try {
       await navigator.clipboard.writeText(shareUrl);
+      analytics.share({
+        method: "copy_link",
+        contentType: "bill_split",
+        persona: state.receipt.selectedPersona,
+        smackLevel: state.receipt.smackLevel,
+      });
       toast.success(t.table.toasts.tableLinkCopied);
     } catch {
       toast.error(t.table.toasts.copyLinkError);
@@ -803,7 +854,14 @@ export function TableSplitView({
       e.preventDefault();
       setShareOpen(false);
       promptHandlesThenShare("sms");
+      return;
     }
+    analytics.share({
+      method: "sms",
+      contentType: "bill_split",
+      persona: state.receipt.selectedPersona,
+      smackLevel: state.receipt.smackLevel,
+    });
   }
 
   async function handleCopyLink() {
@@ -2123,6 +2181,9 @@ export function TableSplitView({
             dockHidden={ammoOpen}
             chatOpen={chatOpen}
             onChatOpenChange={setChatOpen}
+            roundNumber={Math.max(1, state.roasts.length)}
+            partySize={Math.max(1, state.diners.length)}
+            smackLevel={state.receipt.smackLevel}
             onRefreshState={async () => {
               await refreshState();
             }}
@@ -2510,6 +2571,7 @@ export function TableSplitView({
         diners={state.diners}
         activeDinerId={activeDinerId}
         initialTargetDinerId={ammoTargetDinerId}
+        roundNumber={Math.max(1, state.roasts.length)}
         onAmmoAdded={(newCount) => {
           setAmmoCountOverride(newCount);
         }}
@@ -2696,6 +2758,8 @@ export function TableSplitView({
         roastScript={state.receipt.roastScript}
         roastAudioUrl={state.receipt.roastAudioUrl}
         existingReelUrl={state.receipt.roastReelUrl}
+        persona={state.receipt.selectedPersona}
+        smackLevel={state.receipt.smackLevel}
         onRequestFullUpgrade={() => {
           setReelOpen(false);
           pendingNudgeAfterUpgradeRef.current = null;
@@ -2732,6 +2796,10 @@ export function TableSplitView({
         initialExplicitMode={state.receipt.explicitMode}
         initialSmackLevel={state.receipt.smackLevel}
         lockedToFullUpgrade={upgradeLockedToFull}
+        partySize={Math.max(1, state.diners.length)}
+        roundNumber={Math.max(1, state.roasts.length)}
+        usedAmmo={(ammoCountOverride ?? state.receipt.ammoCount) > 0}
+        isRunback={state.roasts.length >= 1}
         onUpgraded={async ({ tier }) => {
           markUpgraded();
           const pendingNudge = pendingNudgeAfterUpgradeRef.current;

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
+import { analytics } from "@/lib/analytics";
 import { ModerationMemeModal } from "@/components/ModerationMemeModal";
 import { InChatLockedAudioBar } from "@/components/UpgradePlacements";
 import {
@@ -105,6 +106,9 @@ export interface BanterTheaterProps {
   onProceedSummary?: () => void;
   /** Hide the bottom dock (e.g. while the Ammo composer is open). */
   dockHidden?: boolean;
+  roundNumber?: number;
+  partySize?: number;
+  smackLevel?: number;
 }
 
 export function BanterTheater({
@@ -135,6 +139,9 @@ export function BanterTheater({
   standalone = false,
   onProceedSummary,
   dockHidden = false,
+  roundNumber = 1,
+  partySize = 1,
+  smackLevel = 2,
 }: BanterTheaterProps) {
   const { t } = useLocale();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -366,6 +373,11 @@ export function BanterTheater({
         }
         return;
       }
+      analytics.clapBackSent({
+        roundNumber,
+        partySize,
+        smackLevel,
+      });
       setClapBackText("");
       setIsComposerFocused(false);
       inlineComposerRef.current?.blur();
@@ -1288,7 +1300,12 @@ export function BanterTheater({
         tryAgainLabel={t.ammo.tryAgainBtn}
         onTryAgain={() => {
           setMemeRejection({ open: false, memeUrl: null, message: "" });
-          setClapBackText("");
+          analytics.clapBackSent({
+        roundNumber,
+        partySize,
+        smackLevel,
+      });
+      setClapBackText("");
           setClapBackError(null);
           setTimeout(() => {
             if (standalone) {
