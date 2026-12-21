@@ -248,16 +248,23 @@ export const itemClaims = pgTable(
   ]
 );
 
-export const banterEvents = pgTable("banter_events", {
-  id: serial("id").primaryKey(),
-  receiptId: integer("receipt_id")
-    .notNull()
-    .references(() => receipts.id, { onDelete: "cascade" }),
-  type: banterEventTypeEnum("type").notNull(),
-  authorName: text("author_name").notNull(),
-  content: text("content").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-});
+export const banterEvents = pgTable(
+  "banter_events",
+  {
+    id: serial("id").primaryKey(),
+    receiptId: integer("receipt_id")
+      .notNull()
+      .references(() => receipts.id, { onDelete: "cascade" }),
+    roastId: uuid("roast_id").references(() => roasts.id, {
+      onDelete: "set null",
+    }),
+    type: banterEventTypeEnum("type").notNull(),
+    authorName: text("author_name").notNull(),
+    content: text("content").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("banter_events_roast_id_idx").on(table.roastId)]
+);
 
 export const banterReactions = pgTable(
   "banter_reactions",

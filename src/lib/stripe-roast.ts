@@ -3,7 +3,7 @@ import "server-only";
 import type Stripe from "stripe";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { receipts, roasts } from "@/db/schema";
+import { receiptDiners, receipts, roasts } from "@/db/schema";
 import { publishTableEvent } from "@/lib/sse-bus";
 import {
   toLegacyTableTier,
@@ -257,6 +257,12 @@ export async function processRoastPaymentSucceeded(params: {
         id: roasts.id,
         roundNumber: roasts.roundNumber,
       });
+
+    // Reset each diner's 1-turn Clap Back allowance for the newly unlocked round
+    await tx
+      .update(receiptDiners)
+      .set({ clapBackUsed: false })
+      .where(eq(receiptDiners.receiptId, meta.sessionId));
 
     // Mirror to legacy single-roast columns on receipts for backward compatibility
     await tx

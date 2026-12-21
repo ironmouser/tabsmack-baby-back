@@ -2261,19 +2261,16 @@ export function TableSplitView({
           {state.roasts.length >= 1 && (
             <div className="mb-4">
               <RoastAccordionFeed
+                slug={slug}
                 roasts={state.roasts}
+                banter={state.banter}
+                activeDiner={activeDiner}
+                partySize={Math.max(1, state.diners.length)}
                 playingRoastId={playingRoastId}
                 sharingAudio={sharingAudio}
                 onTogglePlayRoast={handleTogglePlayRoast}
                 onShareRoastAudio={(roast) => {
                   void handleShareRoastAudio(roast);
-                }}
-                onClapBackRoast={() => {
-                  if (!activeDiner) {
-                    setWhoAreYouOpen(true);
-                    return;
-                  }
-                  setChatOpen(true);
                 }}
                 onOpenReelForRoast={(roast) => {
                   setReelTargetRoast(roast);
@@ -2288,6 +2285,10 @@ export function TableSplitView({
                   void handleGenerateUpgradedRoast(roast.id);
                 }}
                 onOpenRunItBack={() => openUpgradeDrawer(null)}
+                onPromptSelectDiner={() => setWhoAreYouOpen(true)}
+                onRefreshState={async () => {
+                  await refreshState();
+                }}
               />
             </div>
           )}
@@ -2326,6 +2327,7 @@ export function TableSplitView({
             roundNumber={Math.max(1, state.roasts.length)}
             partySize={Math.max(1, state.diners.length)}
             smackLevel={state.receipt.smackLevel}
+            targetRoastId={state.roasts[0]?.id ?? null}
             onRefreshState={async () => {
               await refreshState();
             }}

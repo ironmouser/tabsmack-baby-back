@@ -9,6 +9,7 @@ import {
   itemClaims,
   lineItems,
   roastAmmo,
+  roasts,
 } from "@/db/schema";
 import { getPersonaServerById } from "@/lib/personas-server";
 import { moderateRoastSubmission } from "@/lib/moderation";
@@ -21,6 +22,7 @@ import { publishTableEvent } from "@/lib/sse-bus";
 const ClapBackSchema = z.object({
   dinerId: z.number().int().positive(),
   content: z.string().trim().min(1).max(140),
+  roastId: z.string().uuid().optional(),
 });
 
 export async function POST(
@@ -82,7 +84,36 @@ export async function POST(
     );
   }
 
-  const locale = normalizeLocale(receipt.locale);
+  // Resolve target roast round (explicit roastId if tapped on a specific accordion card,
+  // otherwise the newest ready round for this session, or null for free tables)
+  const [targetRoast] = parsed.data.roastId
+    ? await db
+        .select()
+        .from(roasts)
+        .where(
+          and(
+            eq(roasts.id, parsed.data.roastId),
+            eq(roasts.sessionId, receipt.id)
+          )
+        )
+        .limit(1)
+    : await db
+        .select()
+        .from(roasts)
+        .where(
+          and(eq(roasts.sessionId, receipt.id), eq(roasts.status, "ready"))
+        )
+        .orderBy(desc(roasts.roundNumber))
+        .limit(1);
+
+  if (parsed.data.roastId && !targetRoast) {
+    return NextResponse.json(
+      { error: "Target roast round not found" },
+      { status: 404 }
+    );
+  }
+
+  const locale = normalizeLocale(targetRoast?.locale ?? receipt.locale);
 
   // Instant moderation check on the 140-char Clap Back defense before generating Mic Drop.
   const moderation = await moderateRoastSubmission({
@@ -102,10 +133,26 @@ export async function POST(
     });
   }
 
-  const isUpgraded = receipt.tier !== "free";
-  const persona = isUpgraded
-    ? getPersonaServerById(receipt.selectedPersona, locale)
-    : null;
+  const isUpgraded = Boolean(targetRoast) || receipt.tier !== "free";
+  const effectivePersonaId = targetRoast
+    ? targetRoast.personaId
+    : isUpgraded
+      ? receipt.selectedPersona
+      : null;
+  const effectiveSmackLevel = targetRoast
+    ? targetRoast.smackLevel
+    : receipt.smackLevel;
+  const effectiveExplicitMode = targetRoast
+    ? targetRoast.explicitMode
+    : isUpgraded && receipt.explicitMode;
+  const effectiveRoastScript = targetRoast
+    ? (targetRoast.script ?? null)
+    : (receipt.roastScript ?? null);
+
+  const persona =
+    isUpgraded && effectivePersonaId
+      ? getPersonaServerById(effectivePersonaId, locale)
+      : null;
 
   const [claimedRows, recentMicDropRows, ammoRows, allDiners] = await Promise.all([
     db
@@ -153,18 +200,20 @@ export async function POST(
   const micDrop = await generateClapBackMicDrop({
     dinerName: diner.firstName,
     defenseText: moderation.normalized,
-    smackLevel: receipt.smackLevel,
+    smackLevel: effectiveSmackLevel,
     locale,
-    explicitMode: isUpgraded && receipt.explicitMode,
-    personaId: isUpgraded ? receipt.selectedPersona : null,
+    explicitMode: effectiveExplicitMode,
+    personaId: effectivePersonaId,
     restaurantName: receipt.restaurantName,
     claimedItems,
     paymentMethod: diner.paymentMethod,
     paymentStatus: diner.paymentStatus,
-    tableRoastSnippet: receipt.roastScript ?? null,
+    tableRoastSnippet: effectiveRoastScript,
     recentMicDrops: recentMicDropRows.map((r) => r.content),
     userAmmoLines,
   });
+
+  const scopedRoastId = targetRoast?.id ?? null;
 
   await db.transaction(async (tx) => {
     await tx
@@ -175,12 +224,14 @@ export async function POST(
     await tx.insert(banterEvents).values([
       {
         receiptId: receipt.id,
+        roastId: scopedRoastId,
         type: "clap_back",
         authorName: diner.firstName,
         content: moderation.normalized,
       },
       {
         receiptId: receipt.id,
+        roastId: scopedRoastId,
         type: "mic_drop",
         authorName: persona?.name ?? "TabSmack AI",
         content: micDrop,
@@ -189,5 +240,5 @@ export async function POST(
   });
 
   publishTableEvent(slug, "banter_posted");
-  return NextResponse.json({ ok: true }, { status: 201 });
+  return NextResponse.json({ ok: true, roastId: scopedRoastId }, { status: 201 });
 }

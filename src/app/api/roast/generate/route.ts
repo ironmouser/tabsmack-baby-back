@@ -491,6 +491,7 @@ export async function POST(req: NextRequest) {
 
     await db.insert(banterEvents).values({
       receiptId: receipt.id,
+      roastId: targetRoast?.id ?? null,
       type: "table_roast",
       authorName: persona.name,
       content: script,

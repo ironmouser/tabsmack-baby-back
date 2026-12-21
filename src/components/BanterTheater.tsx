@@ -109,6 +109,7 @@ export interface BanterTheaterProps {
   roundNumber?: number;
   partySize?: number;
   smackLevel?: number;
+  targetRoastId?: string | null;
 }
 
 export function BanterTheater({
@@ -142,6 +143,7 @@ export function BanterTheater({
   roundNumber = 1,
   partySize = 1,
   smackLevel = 2,
+  targetRoastId = null,
 }: BanterTheaterProps) {
   const { t } = useLocale();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -212,6 +214,13 @@ export function BanterTheater({
     }, 30_000);
     return () => window.clearInterval(interval);
   }, []);
+
+  // Reset any stale Clap Back validation error when an Encore resets clapBackUsed via SSE
+  useEffect(() => {
+    if (activeDiner && !activeDiner.clapBackUsed) {
+      setClapBackError(null);
+    }
+  }, [activeDiner]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -355,6 +364,7 @@ export function BanterTheater({
         body: JSON.stringify({
           dinerId: activeDiner.id,
           content: trimmed,
+          ...(targetRoastId ? { roastId: targetRoastId } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));

@@ -3,7 +3,7 @@ import Stripe from "stripe";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { receipts, roasts } from "@/db/schema";
+import { receiptDiners, receipts, roasts } from "@/db/schema";
 import { getPersonaMetaById } from "@/lib/personas";
 import { publishTableEvent } from "@/lib/sse-bus";
 import {
@@ -166,6 +166,11 @@ export async function POST(req: NextRequest) {
           stripePaymentIntentId: null,
         })
         .returning({ id: roasts.id, roundNumber: roasts.roundNumber });
+
+      await tx
+        .update(receiptDiners)
+        .set({ clapBackUsed: false })
+        .where(eq(receiptDiners.receiptId, receipt.id));
 
       await tx
         .update(receipts)

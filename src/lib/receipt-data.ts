@@ -59,6 +59,7 @@ export interface BanterReactionSummary {
 
 export interface HydratedBanterEvent {
   id: number;
+  roastId: string | null;
   type:
     | "table_roast"
     | "cash_roast"
@@ -363,6 +364,7 @@ export async function getReceiptStateBySlug(
         : [];
       return {
         id: b.id,
+        roastId: b.roastId ?? null,
         type: b.type,
         authorName: b.authorName,
         content: b.content,
