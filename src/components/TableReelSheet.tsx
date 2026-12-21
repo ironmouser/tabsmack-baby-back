@@ -455,6 +455,16 @@ export function TableReelSheet({
   // Moment & quote selection state
   const [selectedMomentKind, setSelectedMomentKind] =
     useState<SelectedMomentKind>("audio");
+
+  // Lock background document scrolling only while the full-screen studio overlay is open
+  useEffect(() => {
+    if (!open || typeof document === "undefined") return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
   const [browsingRoastId, setBrowsingRoastId] = useState<string | null>(null);
   const [momentTab, setMomentTab] = useState<MomentContentTab>("audio");
   const [pendingMoment, setPendingMoment] =
@@ -2926,16 +2936,17 @@ export function TableReelSheet({
                     )}
                   </div>
 
-                  {/* Confirm CTA: Full-width white Apply Moment button */}
+                  {/* Confirm CTA: Full-width #F04E23 Apply Moment button */}
                   <div className="shrink-0 px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),14px)]">
                     <button
                       type="button"
                       onClick={handleApplyMoment}
-                      className="relative flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-white px-5 text-[14.5px] font-extrabold text-[#18181B] shadow-lg active:scale-[0.98] transition-transform"
+                      style={{ backgroundColor: BRAND_ORANGE }}
+                      className="relative flex min-h-[48px] w-full items-center justify-center rounded-2xl px-5 text-[14.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] active:scale-[0.98] transition-transform"
                     >
                       <span>{t.reels.applyMomentBtn}</span>
                       <ChevronRight
-                        className="absolute right-4 h-4 w-4 text-[#18181B]/55"
+                        className="absolute right-4 h-4 w-4 text-white/80"
                         aria-hidden="true"
                       />
                     </button>

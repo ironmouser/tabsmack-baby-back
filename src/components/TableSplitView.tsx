@@ -69,7 +69,6 @@ import {
 } from "@/components/UpgradePlacements";
 import { Separator } from "@/components/ui/separator";
 import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
-import { useVisualViewportHeight } from "@/lib/use-keyboard-offset";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
 
@@ -110,7 +109,6 @@ export function TableSplitView({
   initialHandles?: PaymentHandlesValue;
 }) {
   const { locale: uiLocale, t } = useLocale();
-  const { viewportHeight, viewportTop } = useVisualViewportHeight(true);
   const [state, setState] = useState<HydratedReceiptState>(initialState);
   const prevStateRef = useRef<HydratedReceiptState>(initialState);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -1078,21 +1076,8 @@ export function TableSplitView({
     );
 
   return (
-    <main
-      style={
-        viewportHeight
-          ? { top: `${viewportTop}px`, height: `${viewportHeight}px` }
-          : undefined
-      }
-      onScroll={(e) => {
-        // iOS can programmatically scroll overflow:hidden containers to reveal a focused input; pin to origin.
-        const el = e.currentTarget;
-        if (el.scrollTop !== 0) el.scrollTop = 0;
-        if (el.scrollLeft !== 0) el.scrollLeft = 0;
-      }}
-      className="fixed inset-x-0 top-0 flex h-[100dvh] flex-col overflow-hidden [overflow:clip]"
-    >
-      <div ref={headerRef} className="shrink-0">
+    <main className="relative flex min-h-dvh flex-col [overflow-x:clip]">
+      <div ref={headerRef} className="sticky top-0 z-30 shrink-0">
         <AppHeader
           title="TabSmack"
           subtitle={
@@ -1123,7 +1108,7 @@ export function TableSplitView({
         onMouseLeave={roastPopup.handleMouseLeave}
       />
 
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain">
+      <div className="flex-1">
       <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pt-3">
         {/* Segmented Pill 4-Tab Phase Switcher */}
         <div className="px-4">
@@ -1602,7 +1587,7 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA with Safe-Area Padding */}
           {hasUserClaimedOrSplitItem && (
-            <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/85 dark:bg-[#000000]/80 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("settle")}
@@ -2272,7 +2257,7 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA routing to Roast tab */}
           {activeDiner?.paymentStatus === "paid" && (
-            <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/85 dark:bg-[#000000]/80 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("roast")}

@@ -66,7 +66,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} dark bg-[#f0ece9] dark:bg-[#110c0b]`}
+      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#000000]`}
       suppressHydrationWarning
     >
       <head>

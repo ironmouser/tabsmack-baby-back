@@ -1305,12 +1305,12 @@ export function ReceiptScannerForm({
               <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
                 {/* CHOSEN TIP SUMMARY WITH OPTIONAL UPDATE */}
                 <section>
-                  <div className="surface-recessed flex items-center justify-between rounded-xl px-3.5 py-2.5">
-                    <div className="flex items-center gap-2">
+                  <div className="surface-recessed flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                         {t.scanner.chosenTipLabel}
                       </span>
-                      <span className="text-sm font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+                      <span className="inline-flex shrink-0 items-center whitespace-nowrap text-sm font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
                         {tipPercent}% (
                         <NumberFlow
                           value={reviewTipCents / 100}
@@ -1323,7 +1323,7 @@ export function ReceiptScannerForm({
                       type="button"
                       disabled={isLaunching}
                       onClick={() => setEditingTip((v) => !v)}
-                      className="min-h-[30px] rounded-lg bg-white px-2.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] active:scale-[0.98] transition-transform duration-150"
+                      className="min-h-[30px] shrink-0 rounded-lg bg-white dark:bg-white/[0.08] px-2.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.12] hover:bg-[#FAF9F6] dark:hover:bg-white/[0.12] active:scale-[0.98] transition-transform duration-150"
                     >
                       {editingTip ? t.common.done : t.scanner.updateBtn}
                     </button>

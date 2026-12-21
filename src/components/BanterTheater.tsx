@@ -1080,9 +1080,9 @@ export function BanterTheater({
         )}
       </section>
 
-      {/* Option A: Persistent IG/Facebook-Style Bottom Composer & Summary Dock (Sticky inside vvHeight scroll shell) */}
+      {/* Option A: Persistent IG/Facebook-Style Bottom Composer & Summary Dock */}
       {standalone && (
-        <div className={`sticky bottom-0 z-20 flex flex-col gap-2.5 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${dockHidden ? "hidden" : ""}`}>
+        <div className={`sticky bottom-0 z-20 flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/85 dark:bg-[#000000]/80 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${dockHidden ? "hidden" : ""}`}>
           {!activeDiner ? (
             <button
               type="button"
