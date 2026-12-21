@@ -36,6 +36,8 @@ import { Badge } from "@/components/ui/badge";
 import { AppHeader } from "@/components/AppHeader";
 import { AmmoComposerSheet } from "@/components/AmmoComposerSheet";
 import { BanterTheater } from "@/components/BanterTheater";
+import { RoastAccordionFeed } from "@/components/RoastAccordionFeed";
+import type { HydratedRoast } from "@/lib/receipt-data";
 import { useLocale } from "@/components/LocaleProvider";
 import { analytics } from "@/lib/analytics";
 import { MissingHandlesToast } from "@/components/MissingHandlesToast";
@@ -170,6 +172,22 @@ export function TableSplitView({
   const [ammoOpen, setAmmoOpen] = useState(false);
   const [ammoTargetDinerId, setAmmoTargetDinerId] = useState<number | null>(null);
   const [ammoCountOverride, setAmmoCountOverride] = useState<number | null>(null);
+  const [playingRoastId, setPlayingRoastId] = useState<string | null>(null);
+  const [reelTargetRoast, setReelTargetRoast] = useState<HydratedRoast | null>(
+    null
+  );
+  const [dinerClientId] = useState<string>(() => {
+    if (typeof window === "undefined") return "";
+    const key = `tabsmack_client_id_${initialState.receipt.slug}`;
+    const existing = window.sessionStorage.getItem(key);
+    if (existing) return existing;
+    const generated =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `diner_${Math.random().toString(36).slice(2, 12)}`;
+    window.sessionStorage.setItem(key, generated);
+    return generated;
+  });
   const ammoInputRef = useRef<HTMLInputElement | null>(null);
   const openAmmoOverlay = useCallback((targetDinerId: number | null = null) => {
     setAmmoTargetDinerId(targetDinerId);
@@ -398,7 +416,18 @@ export function TableSplitView({
     es.onmessage = (event) => {
       try {
         const parsed = JSON.parse(event.data);
-        if (parsed.type && parsed.type !== "connected") {
+        if (parsed.type === "roast_duplicate_refunded") {
+          if (
+            !parsed.diner_client_id ||
+            parsed.diner_client_id === dinerClientId
+          ) {
+            toast.info(
+              parsed.message ||
+                "Already unlocked by another diner: your charge was refunded."
+            );
+          }
+          void refreshState(parsed.type);
+        } else if (parsed.type && parsed.type !== "connected") {
           void refreshState(parsed.type);
         }
       } catch {
@@ -408,7 +437,7 @@ export function TableSplitView({
     return () => {
       es.close();
     };
-  }, [slug, refreshState]);
+  }, [slug, refreshState, dinerClientId]);
 
   const activeBreakdown = state.split.diners.find(
     (d) => d.dinerId === activeDinerId
@@ -672,7 +701,7 @@ export function TableSplitView({
     }
   }
 
-  async function handleGenerateUpgradedRoast() {
+  async function handleGenerateUpgradedRoast(roastId?: string) {
     setGeneratingRoast(true);
     const previousRoast = state.roasts[0] ?? null;
     const isRunback = state.roasts.length >= 1;
@@ -683,7 +712,10 @@ export function TableSplitView({
       const res = await fetch("/api/roast/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug }),
+        body: JSON.stringify({
+          slug,
+          ...(roastId ? { roastId } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -716,6 +748,82 @@ export function TableSplitView({
       );
     } finally {
       setGeneratingRoast(false);
+    }
+  }
+
+  function handleTogglePlayRoast(roast: HydratedRoast) {
+    const audioUrl = roast.audio_url;
+    if (!audioUrl) return;
+
+    // Shared playback controller: tapping Play on the active round pauses it;
+    // tapping Play on a different round pauses the previous one first.
+    if (playingRoastId === roast.id && roastAudioRef.current) {
+      roastAudioRef.current.pause();
+      setPlayingRoastId(null);
+      setIsPlayingRoast(false);
+      return;
+    }
+
+    if (roastAudioRef.current) {
+      roastAudioRef.current.pause();
+      roastAudioRef.current.onended = null;
+      roastAudioRef.current.onerror = null;
+      roastAudioRef.current.src = "";
+    }
+
+    const audio = new Audio(audioUrl);
+    roastAudioRef.current = audio;
+    audio.onended = () => {
+      setPlayingRoastId(null);
+      setIsPlayingRoast(false);
+    };
+    audio.onerror = () => {
+      setPlayingRoastId(null);
+      setIsPlayingRoast(false);
+      toast.error(t.table.toasts.playAudioError);
+    };
+
+    setAmmoOpen(false);
+    setChatOpen(false);
+    setPlayingRoastId(roast.id);
+    setIsPlayingRoast(true);
+    void audio.play().catch(() => {
+      setPlayingRoastId(null);
+      setIsPlayingRoast(false);
+      toast.error(t.table.toasts.tapAgainAudio);
+    });
+  }
+
+  async function handleShareRoastAudio(roast: HydratedRoast) {
+    const audioUrl = roast.audio_url;
+    if (!audioUrl) return;
+    setSharingAudio(true);
+    try {
+      const res = await fetch(audioUrl);
+      const blob = await res.blob();
+      const file = new File(
+        [blob],
+        `tabsmack-${slug}-r${roast.round_number}.mp3`,
+        { type: "audio/mpeg" }
+      );
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: `${state.receipt.restaurantName} Roast (Round ${roast.round_number})`,
+          text: `${state.receipt.restaurantName} TabSmack Roast`,
+          files: [file],
+        });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `tabsmack-${slug}-r${roast.round_number}.mp3`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      // user cancelled share
+    } finally {
+      setSharingAudio(false);
     }
   }
 
@@ -2150,6 +2258,40 @@ export function TableSplitView({
             </motion.button>
           </div>
 
+          {state.roasts.length >= 1 && (
+            <div className="mb-4">
+              <RoastAccordionFeed
+                roasts={state.roasts}
+                playingRoastId={playingRoastId}
+                sharingAudio={sharingAudio}
+                onTogglePlayRoast={handleTogglePlayRoast}
+                onShareRoastAudio={(roast) => {
+                  void handleShareRoastAudio(roast);
+                }}
+                onClapBackRoast={() => {
+                  if (!activeDiner) {
+                    setWhoAreYouOpen(true);
+                    return;
+                  }
+                  setChatOpen(true);
+                }}
+                onOpenReelForRoast={(roast) => {
+                  setReelTargetRoast(roast);
+                  setReelInitialMode(
+                    roast.tier === "audio" ? "roastreel" : "smackshot"
+                  );
+                  setReelInitialStep("camera");
+                  setReelSkipPhotoPrompt(false);
+                  setReelOpen(true);
+                }}
+                onRetryRoast={(roast) => {
+                  void handleGenerateUpgradedRoast(roast.id);
+                }}
+                onOpenRunItBack={() => openUpgradeDrawer(null)}
+              />
+            </div>
+          )}
+
           <BanterTheater
             standalone
             slug={slug}
@@ -2738,14 +2880,29 @@ export function TableSplitView({
       {/* Full-Screen 4-Step Studio: SmackShots (4:5 Free PNG) & RoastReels (9:16 Paid MP4) */}
       <TableReelSheet
         open={reelOpen}
-        onOpenChange={setReelOpen}
+        onOpenChange={(nextOpen) => {
+          setReelOpen(nextOpen);
+          if (!nextOpen) {
+            setReelTargetRoast(null);
+          }
+        }}
         initialMode={reelInitialMode}
         initialStep={reelInitialStep}
         skipPhotoPromptInitially={reelSkipPhotoPrompt}
         slug={slug}
         restaurantName={state.receipt.restaurantName}
-        tier={state.receipt.tier}
-        explicitMode={state.receipt.explicitMode}
+        tier={
+          reelTargetRoast
+            ? reelTargetRoast.tier === "audio"
+              ? "audio_upgrade"
+              : "text_upgrade"
+            : state.receipt.tier
+        }
+        explicitMode={
+          reelTargetRoast
+            ? reelTargetRoast.explicit_mode
+            : state.receipt.explicitMode
+        }
         banter={state.banter}
         creatorName={
           isHostView
@@ -2755,11 +2912,13 @@ export function TableSplitView({
               t.table.hostFallback
         }
         dinersCount={state.diners.length}
-        roastScript={state.receipt.roastScript}
-        roastAudioUrl={state.receipt.roastAudioUrl}
+        roastScript={reelTargetRoast?.script ?? state.receipt.roastScript}
+        roastAudioUrl={reelTargetRoast?.audio_url ?? state.receipt.roastAudioUrl}
         existingReelUrl={state.receipt.roastReelUrl}
-        persona={state.receipt.selectedPersona}
-        smackLevel={state.receipt.smackLevel}
+        persona={reelTargetRoast?.persona_id ?? state.receipt.selectedPersona}
+        smackLevel={
+          reelTargetRoast?.smack_level ?? state.receipt.smackLevel
+        }
         onRequestFullUpgrade={() => {
           setReelOpen(false);
           pendingNudgeAfterUpgradeRef.current = null;
@@ -2800,6 +2959,10 @@ export function TableSplitView({
         roundNumber={Math.max(1, state.roasts.length)}
         usedAmmo={(ammoCountOverride ?? state.receipt.ammoCount) > 0}
         isRunback={state.roasts.length >= 1}
+        playedPersonaIds={Array.from(
+          new Set(state.roasts.map((r) => r.persona_id))
+        )}
+        dinerClientId={dinerClientId}
         onUpgraded={async ({ tier }) => {
           markUpgraded();
           const pendingNudge = pendingNudgeAfterUpgradeRef.current;

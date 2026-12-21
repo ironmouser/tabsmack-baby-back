@@ -27,6 +27,8 @@ import {
   recordRecentRoastAngleInBackground,
 } from "@/lib/roast-angle-cache";
 import {
+  buildCompactRoastSummary,
+  buildEncoreContextBlock,
   buildRoastUserPrompt,
   computeReceiptFacts,
   containsBannedCliche,
@@ -152,7 +154,7 @@ export async function POST(req: NextRequest) {
     let superlatives = existingSuperlatives;
 
     if (!script) {
-      const [items, diners, ammoRows] = await Promise.all([
+      const [items, diners, ammoRows, priorRoundRows] = await Promise.all([
         db
           .select()
           .from(lineItems)
@@ -172,6 +174,17 @@ export async function POST(req: NextRequest) {
           .from(roastAmmo)
           .where(eq(roastAmmo.sessionId, receipt.id))
           .orderBy(asc(roastAmmo.createdAt)),
+        db
+          .select({
+            id: roasts.id,
+            roundNumber: roasts.roundNumber,
+            personaId: roasts.personaId,
+            summary: roasts.summary,
+            script: roasts.script,
+          })
+          .from(roasts)
+          .where(and(eq(roasts.sessionId, receipt.id), eq(roasts.status, "ready")))
+          .orderBy(asc(roasts.roundNumber)),
       ]);
 
       const itemIds = items.map((i) => i.id);
@@ -196,10 +209,22 @@ export async function POST(req: NextRequest) {
         )
         .map((i) => `${i.name} ($${(i.priceCents / 100).toFixed(2)})`);
 
+      const ammoByDinerId = new Map<number, string[]>();
+      for (const row of ammoRows) {
+        if (row.scope === "diner" && row.targetDinerId !== null) {
+          const clean = row.text.trim();
+          if (!clean) continue;
+          const list = ammoByDinerId.get(row.targetDinerId) ?? [];
+          list.push(clean);
+          ammoByDinerId.set(row.targetDinerId, list);
+        }
+      }
+
       const dinerSummaries = diners.map((d) => {
         const claimed = items.filter((i) =>
           (claimersByItem.get(i.id) ?? []).includes(d.id)
         );
+        const dinerAmmo = ammoByDinerId.get(d.id) ?? [];
         return {
           name: d.firstName,
           paymentMethod: d.paymentMethod,
@@ -211,6 +236,7 @@ export async function POST(req: NextRequest) {
               claimed.reduce((s, i) => s + i.priceCents, 0) / 100
             ).toFixed(2)
           ),
+          ...(dinerAmmo.length > 0 ? { ammo: dinerAmmo } : {}),
         };
       });
 
@@ -294,6 +320,23 @@ export async function POST(req: NextRequest) {
         locale: roastLocale,
       });
 
+      const currentRoundNumber = targetRoast?.roundNumber ?? 1;
+      const completedPriorRounds = priorRoundRows.filter(
+        (r) => !targetRoast || r.id !== targetRoast.id
+      );
+      const priorSummaries = completedPriorRounds
+        .map((r) => r.summary?.trim() || r.script?.trim().slice(0, 140) || "")
+        .filter(Boolean);
+      const samePersonaEncore = completedPriorRounds.some(
+        (r) => r.personaId === persona.id
+      );
+      const encoreContext = buildEncoreContextBlock({
+        locale: roastLocale,
+        roundNumber: currentRoundNumber,
+        priorSummaries,
+        samePersonaEncore,
+      });
+
       const requestRoast = async (
         avoidAngles: string[],
         temperatureOverride?: number
@@ -303,6 +346,7 @@ export async function POST(req: NextRequest) {
           targetFocus,
           recentAngles: avoidAngles,
           receiptData: billSummary,
+          encoreContext,
           userAmmoLines,
           slangTerms,
           slangMaxUse: 2,
@@ -336,9 +380,11 @@ export async function POST(req: NextRequest) {
         }
       }
 
+      let chosenAngleForSummary: string | null = null;
       if (parsedRoast) {
         script = parsedRoast.finalRoast;
         superlatives = parsedRoast.superlatives;
+        chosenAngleForSummary = parsedRoast.chosenAngle;
         recordRecentRoastAngleInBackground(roastLocale, parsedRoast.chosenAngle);
       } else {
         console.error(
@@ -363,10 +409,18 @@ export async function POST(req: NextRequest) {
         .where(eq(receipts.id, receipt.id));
 
       if (targetRoast) {
+        const compactSummary = buildCompactRoastSummary({
+          roundNumber: targetRoast.roundNumber,
+          personaName: persona.name,
+          chosenAngle: chosenAngleForSummary,
+          superlatives,
+          script,
+        });
         await db
           .update(roasts)
           .set({
             script,
+            summary: compactSummary,
             superlativesJson: superlatives,
             ...(!needsAudio ? { status: "ready" as const } : {}),
             updatedAt: new Date(),

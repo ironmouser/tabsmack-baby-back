@@ -349,6 +349,7 @@ export const roasts = pgTable(
     unlockedByDinerId: integer("unlocked_by_diner_id"),
     status: roastStatusEnum("status").default("generating").notNull(),
     script: text("script"),
+    summary: text("summary"),
     audioUrl: text("audio_url"),
     alignmentJson: jsonb("alignment_json").$type<ElevenLabsAlignment>(),
     superlativesJson: jsonb("superlatives_json").$type<TableSuperlative[]>(),

@@ -54,36 +54,43 @@ export function AmmoComposerSheet({
     isQuota: boolean;
   }>({ open: false, memeUrl: null, message: "", isQuota: false });
 
+  const prevOpenRef = useRef(false);
+
   useEffect(() => {
-    if (open) {
+    const justOpened = open && !prevOpenRef.current;
+    prevOpenRef.current = open;
+
+    if (justOpened) {
       setTargetDinerId(initialTargetDinerId ?? null);
       setInlineError(null);
       setPlaceholderIdx((prev) => (prev + 1) % t.ammo.placeholders.length);
-      const qs = new URLSearchParams({ sessionId: String(sessionId) });
-      if (activeDinerId) qs.set("dinerId", String(activeDinerId));
-
-      void fetch(`/api/ammo?${qs.toString()}`)
-        .then((r) => r.json())
-        .then((d) => {
-          if (typeof d?.count === "number") setDinerAmmoUsed(d.count);
-        })
-        .catch(() => {});
 
       // Ensure focus for non-iOS or programmatic opens (iOS uses synchronous focus in onClick).
       if (document.activeElement !== inputRef.current) {
         inputRef.current?.focus({ preventScroll: true });
       }
-    } else if (document.activeElement === inputRef.current) {
+    } else if (!open && document.activeElement === inputRef.current) {
       inputRef.current?.blur();
     }
   }, [
     open,
     initialTargetDinerId,
     t.ammo.placeholders.length,
-    sessionId,
-    activeDinerId,
     inputRef,
   ]);
+
+  useEffect(() => {
+    if (!open) return;
+    const qs = new URLSearchParams({ sessionId: String(sessionId) });
+    if (activeDinerId) qs.set("dinerId", String(activeDinerId));
+
+    void fetch(`/api/ammo?${qs.toString()}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (typeof d?.count === "number") setDinerAmmoUsed(d.count);
+      })
+      .catch(() => {});
+  }, [open, sessionId, activeDinerId]);
 
   useEffect(() => {
     if (!open) return;
@@ -108,6 +115,22 @@ export function AmmoComposerSheet({
     setSubmitting(true);
     setInlineError(null);
 
+    // If user left target on Whole Table but unambiguously named a single diner, lock onto that diner.
+    let resolvedTargetDinerId = targetDinerId;
+    if (resolvedTargetDinerId === null) {
+      const matchedDiners = diners.filter((d) => {
+        const name = d.firstName.trim();
+        if (name.length < 2) return false;
+        const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "iu").test(
+          trimmed
+        );
+      });
+      if (matchedDiners.length === 1) {
+        resolvedTargetDinerId = matchedDiners[0].id;
+      }
+    }
+
     try {
       const res = await fetch("/api/ammo", {
         method: "POST",
@@ -115,8 +138,8 @@ export function AmmoComposerSheet({
         body: JSON.stringify({
           sessionId,
           dinerId: activeDinerId,
-          targetDinerId,
-          scope: targetDinerId === null ? "table" : "diner",
+          targetDinerId: resolvedTargetDinerId,
+          scope: resolvedTargetDinerId === null ? "table" : "diner",
           text: trimmed,
           isAnonymous: activeDinerId ? isAnonymous : true,
           language: locale,

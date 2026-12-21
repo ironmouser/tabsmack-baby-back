@@ -460,6 +460,14 @@ export const UI_COPY = {
         unclaimed_interrogation: "Unclaimed Check",
         collections_notice: "Collections",
       },
+      roundLabel: (n: number) => `Round ${n}`,
+      unlockedBy: (name: string) => `Unlocked by ${name}`,
+      generatingRound: "Generating roast...",
+      failedRound: "Roast generation failed. Tap to retry.",
+      retryRoastBtn: "Retry",
+      runItBackBtn: "Run It Back",
+      runItBackSub: "Encore pricing unlocked ($0.99 / $2.99)",
+      smackShotBtn: "SmackShot / Reel",
     },
     upgrade: {
       eyebrow: "TABLE ROAST UPGRADE",
@@ -491,6 +499,12 @@ export const UI_COPY = {
       roastReelIncludedBullet: "9:16 RoastReel MP4 + Share",
       upgradeDiffCta: (price: string) =>
         `Upgrade to Full Table + RoastReel (${price})`,
+      encoreEyebrow: "ENCORE ROUND",
+      encoreTitle: "Run It Back",
+      encoreDesc:
+        "Keep the table roasting with a fresh set. Encore discount applied.",
+      encoreBadge: "Encore Price",
+      playedBadge: "Played",
     },
     ammo: {
       waitingCardTitle:
@@ -1131,6 +1145,14 @@ export const UI_COPY = {
         unclaimed_interrogation: "Sin Dueño",
         collections_notice: "Cobranza",
       },
+      roundLabel: (n: number) => `Ronda ${n}`,
+      unlockedBy: (name: string) => `Desbloqueado por ${name}`,
+      generatingRound: "Generando roast...",
+      failedRound: "Error al generar el roast. Toca para reintentar.",
+      retryRoastBtn: "Reintentar",
+      runItBackBtn: "Otra Ronda",
+      runItBackSub: "Precio encore activado ($0.99 / $2.99)",
+      smackShotBtn: "SmackShot / Reel",
     },
     upgrade: {
       eyebrow: "MEJORAR ROAST DE MESA",
@@ -1162,6 +1184,12 @@ export const UI_COPY = {
       roastReelIncludedBullet: "RoastReel 9:16 MP4 + Compartir",
       upgradeDiffCta: (price: string) =>
         `Subir a Mesa Completa + RoastReel (${price})`,
+      encoreEyebrow: "RONDA ENCORE",
+      encoreTitle: "Otra Ronda",
+      encoreDesc:
+        "Sigue rostizando la mesa con un set nuevo. Descuento encore aplicado.",
+      encoreBadge: "Precio Encore",
+      playedBadge: "Usado",
     },
     ammo: {
       waitingCardTitle:

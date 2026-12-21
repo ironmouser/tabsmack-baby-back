@@ -200,9 +200,10 @@ export async function PATCH(
         .orderBy(asc(roastAmmo.createdAt)),
     ]);
 
+    const tableAmmoRows = ammoRows.filter((a) => a.scope === "table");
     const dinerNameById = new Map(diners.map((d) => [d.id, d.firstName]));
     const userAmmoLines = formatUserAmmoLines({
-      ammoRows,
+      ammoRows: tableAmmoRows,
       dinerNameById,
       locale: nextLocale,
     });

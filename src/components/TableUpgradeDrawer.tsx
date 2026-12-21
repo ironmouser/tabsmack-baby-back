@@ -23,6 +23,7 @@ import {
 import { toast } from "sonner";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
 import { useLocale } from "@/components/LocaleProvider";
+import { useTheme } from "@/components/ThemeProvider";
 import { analytics, toUpgradeType } from "@/lib/analytics";
 import {
   Drawer,
@@ -35,7 +36,11 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonasForLocale, type TableTier } from "@/lib/personas";
-import { resolveUpgradePricing } from "@/lib/upgrade-pricing";
+import {
+  resolveRoundPricing,
+  resolveUpgradePricing,
+  toRoastTier,
+} from "@/lib/upgrade-pricing";
 
 const publishableKey =
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY?.trim() || "";
@@ -57,6 +62,8 @@ interface TableUpgradeDrawerProps {
   roundNumber?: number;
   usedAmmo?: boolean;
   isRunback?: boolean;
+  playedPersonaIds?: string[];
+  dinerClientId?: string;
   onUpgraded: (result: {
     tier: "text_upgrade" | "audio_upgrade";
     personaId: string;
@@ -132,10 +139,10 @@ function StripeCheckoutForm({
   return (
     <div className="flex flex-col gap-3">
       {/* Promo Code Input */}
-      <div className="rounded-xl bg-[#FAF9F6] p-2.5 ring-1 ring-black/[0.06]">
+      <div className="rounded-xl bg-[#FAF9F6] p-2.5 ring-1 ring-black/[0.06] dark:bg-white/[0.05] dark:ring-white/[0.1]">
         {appliedPromoCode ? (
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[12px] font-bold text-[#16A34A]">
+            <span className="text-[12px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
               {t.upgrade.promoApplied(
                 appliedPromoCode,
                 `$${(discountCents / 100).toFixed(2)}`
@@ -145,7 +152,7 @@ function StripeCheckoutForm({
               type="button"
               disabled={applyingPromo || submitting}
               onClick={onRemovePromo}
-              className="text-[12px] font-semibold text-[#71717A] hover:text-[#18181B] disabled:opacity-50"
+              className="text-[12px] font-semibold text-[#71717A] hover:text-[#18181B] dark:text-[#E4DFDB]/70 dark:hover:text-[#FAF9F6] disabled:opacity-50"
             >
               {t.upgrade.promoRemove}
             </button>
@@ -164,13 +171,13 @@ function StripeCheckoutForm({
               }}
               placeholder={t.upgrade.promoPlaceholder}
               disabled={applyingPromo || submitting}
-              className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-white px-3 text-base text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none sm:text-[13px]"
+              className="min-h-[38px] min-w-0 flex-1 rounded-lg bg-white px-3 text-base text-[#18181B] ring-1 ring-black/[0.08] placeholder:text-[#71717A] focus:ring-2 focus:ring-[#F04E23] focus:outline-none dark:bg-[#18181B] dark:text-[#FAF9F6] dark:ring-white/[0.12] dark:placeholder:text-[#E4DFDB]/45 sm:text-[13px]"
             />
             <button
               type="button"
               disabled={applyingPromo || submitting || !promoInput.trim()}
               onClick={onApplyPromo}
-              className="min-h-[38px] shrink-0 rounded-lg bg-[#18181B] px-3.5 text-[12px] font-bold text-white disabled:opacity-50 active:scale-[0.98]"
+              className="min-h-[38px] shrink-0 rounded-lg bg-[#18181B] px-3.5 text-[12px] font-bold text-white dark:bg-[#F04E23] disabled:opacity-50 active:scale-[0.98]"
             >
               {applyingPromo ? t.upgrade.promoApplying : t.upgrade.promoApply}
             </button>
@@ -190,17 +197,17 @@ function StripeCheckoutForm({
       />
 
       <div className="flex items-center gap-2">
-        <div className="h-px flex-1 bg-black/[0.08]" />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+        <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
+        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/60">
           {t.upgrade.orPayCard}
         </span>
-        <div className="h-px flex-1 bg-black/[0.08]" />
+        <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
       </div>
 
       <PaymentElement />
 
       {errorMsg && (
-        <p className="rounded-xl bg-[#f0ece920] px-3 py-2 text-[12px] font-medium text-[#F04E23]">
+        <p className="rounded-xl bg-[#FEF2F2] dark:bg-[#F04E23]/15 px-3 py-2 text-[12px] font-medium text-[#F04E23]">
           {errorMsg}
         </p>
       )}
@@ -210,7 +217,7 @@ function StripeCheckoutForm({
           type="button"
           disabled={submitting}
           onClick={onBack}
-          className="min-h-[46px] rounded-xl bg-[#FAF9F6] px-4 text-[13px] font-semibold text-[#71717A] ring-1 ring-black/[0.08]"
+          className="min-h-[46px] rounded-xl bg-[#FAF9F6] px-4 text-[13px] font-semibold text-[#71717A] ring-1 ring-black/[0.08] dark:bg-white/[0.06] dark:text-[#E4DFDB]/80 dark:ring-white/[0.12]"
         >
           {t.common.back}
         </button>
@@ -248,9 +255,12 @@ export function TableUpgradeDrawer({
   roundNumber = 1,
   usedAmmo = false,
   isRunback = false,
+  playedPersonaIds = [],
+  dinerClientId,
   onUpgraded,
 }: TableUpgradeDrawerProps) {
   const { locale: uiLocale, t } = useLocale();
+  const { theme } = useTheme();
   const [selectedTier, setSelectedTier] = useState<
     "text_upgrade" | "audio_upgrade"
   >("audio_upgrade");
@@ -407,6 +417,7 @@ export function TableUpgradeDrawer({
         locale: roastLocale,
         hostName,
         upgradedByDinerId,
+        ...(dinerClientId ? { dinerClientId } : {}),
         explicitMode,
         smackLevel,
         ...(promoCodeOverride ? { promoCode: promoCodeOverride } : {}),
@@ -561,10 +572,17 @@ export function TableUpgradeDrawer({
 
   const activePricing = resolveUpgradePricing(currentTier, selectedTier);
   const audioPricing = resolveUpgradePricing(currentTier, "audio_upgrade");
-  const basePriceCents = activePricing.amountCents || 399;
+  const encorePricing = resolveRoundPricing(
+    isRunback ? 1 : 0,
+    toRoastTier(selectedTier)
+  );
+  const basePriceCents = isRunback
+    ? encorePricing.amountCents
+    : activePricing.amountCents || 399;
   const displayAmountCents = effectiveAmountCents ?? basePriceCents;
   const priceLabel = `$${(displayAmountCents / 100).toFixed(2)}`;
   const personas = getPersonasForLocale(roastLocale);
+  const playedPersonaSet = new Set(playedPersonaIds);
   const activeSmack =
     t.scanner.smackLevels.find((s) => s.level === smackLevel) ??
     t.scanner.smackLevels[1];
@@ -580,24 +598,46 @@ export function TableUpgradeDrawer({
         <DrawerHeader className="shrink-0">
           <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F04E23]">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            {t.upgrade.eyebrow}
+            {isRunback ? t.upgrade.encoreEyebrow : t.upgrade.eyebrow}
           </span>
           <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#18181B] dark:text-[#FAF9F6]">
-            {t.upgrade.title}
+            {isRunback ? t.upgrade.encoreTitle : t.upgrade.title}
           </DrawerTitle>
           <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#E4DFDB]/70">
-            {t.upgrade.desc}
+            {isRunback ? t.upgrade.encoreDesc : t.upgrade.desc}
           </DrawerDescription>
         </DrawerHeader>
 
         <div className="min-h-0 flex-1 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-6">
           {clientSecret && stripePromise ? (
             <Elements
-              key={clientSecret}
+              key={`${clientSecret}-${theme}`}
               stripe={stripePromise}
               options={{
                 clientSecret,
-                appearance: { theme: "stripe" },
+                appearance:
+                  theme === "dark"
+                    ? {
+                        theme: "night",
+                        variables: {
+                          colorPrimary: "#F04E23",
+                          colorBackground: "#1C1B1A",
+                          colorText: "#FAF9F6",
+                          colorTextSecondary: "#A1A1AA",
+                          colorDanger: "#F04E23",
+                          borderRadius: "12px",
+                        },
+                      }
+                    : {
+                        theme: "stripe",
+                        variables: {
+                          colorPrimary: "#F04E23",
+                          colorBackground: "#FFFFFF",
+                          colorText: "#18181B",
+                          colorDanger: "#D92D20",
+                          borderRadius: "12px",
+                        },
+                      },
               }}
             >
               <StripeCheckoutForm
@@ -627,7 +667,8 @@ export function TableUpgradeDrawer({
                 <button
                   type="button"
                   disabled={
-                    currentTier === "text_upgrade" || lockedToFullUpgrade
+                    (!isRunback && currentTier === "text_upgrade") ||
+                    lockedToFullUpgrade
                   }
                   onClick={() => setSelectedTier("text_upgrade")}
                   className={`flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] disabled:opacity-50 ${
@@ -640,9 +681,16 @@ export function TableUpgradeDrawer({
                     <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
                       {t.upgrade.textRoastLabel}
                     </span>
-                    <p className="mt-1 text-xl font-extrabold tabular-nums">
-                      $1.99
-                    </p>
+                    <div className="mt-1 flex items-baseline gap-1.5">
+                      <p className="text-xl font-extrabold tabular-nums">
+                        {isRunback ? "$0.99" : "$1.99"}
+                      </p>
+                      {isRunback && (
+                        <span className="text-xs font-semibold tabular-nums line-through opacity-60">
+                          $1.99
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <ul className="mt-2.5 space-y-1 text-[11px] leading-snug opacity-85">
                     <li className="flex items-center gap-1">
@@ -666,9 +714,11 @@ export function TableUpgradeDrawer({
                   }`}
                 >
                   <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#F04E23] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                    {audioPricing.isPayTheDifference
-                      ? t.upgrade.payTheDifferenceBadge
-                      : t.upgrade.bestForTable}
+                    {isRunback
+                      ? t.upgrade.encoreBadge
+                      : audioPricing.isPayTheDifference
+                        ? t.upgrade.payTheDifferenceBadge
+                        : t.upgrade.bestForTable}
                   </span>
                   <div>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider opacity-70">
@@ -677,9 +727,13 @@ export function TableUpgradeDrawer({
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
                       <p className="text-xl font-extrabold tabular-nums">
-                        {audioPricing.isPayTheDifference ? "$1.99" : "$3.99"}
+                        {isRunback
+                          ? "$2.99"
+                          : audioPricing.isPayTheDifference
+                            ? "$1.99"
+                            : "$3.99"}
                       </p>
-                      {audioPricing.isPayTheDifference && (
+                      {(isRunback || audioPricing.isPayTheDifference) && (
                         <span className="text-xs font-semibold tabular-nums line-through opacity-60">
                           $3.99
                         </span>
@@ -770,9 +824,16 @@ export function TableUpgradeDrawer({
                             {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
                           </span>
                           <span className="min-w-0 flex-1">
-                            <p className="text-[13px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
-                              {persona.name}
-                            </p>
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate text-[13px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
+                                {persona.name}
+                              </span>
+                              {playedPersonaSet.has(persona.id) && (
+                                <span className="inline-flex shrink-0 items-center rounded-full bg-[#EFECE6] dark:bg-white/[0.12] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#71717A] dark:text-[#E4DFDB]/80">
+                                  {t.upgrade.playedBadge}
+                                </span>
+                              )}
+                            </span>
                             <p className="truncate text-[12px] text-[#71717A] dark:text-[#E4DFDB]/65">
                               {persona.tagline}
                             </p>
@@ -811,7 +872,7 @@ export function TableUpgradeDrawer({
 
               {/* Smack Level Slider */}
               <div className="surface-recessed rounded-2xl px-3.5 py-3">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A]">
+                <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/65">
                   {t.scanner.smackSliderLabel}
                 </span>
 
@@ -826,7 +887,7 @@ export function TableUpgradeDrawer({
                       if (typeof next === "number") setSmackLevel(next);
                     }}
                     aria-label={t.scanner.smackSliderLabel}
-                    className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#F04E23] [&_[data-slot=slider-thumb]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#F04E23]/20"
+                    className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] dark:[&_[data-slot=slider-track]]:bg-white/15 [&_[data-slot=slider-range]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#F04E23] [&_[data-slot=slider-thumb]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#F04E23]/20"
                   />
                 </div>
 
@@ -841,7 +902,7 @@ export function TableUpgradeDrawer({
                         className={`min-h-[34px] text-center text-[12.5px] transition-colors active:scale-[0.98] ${
                           isSelected
                             ? "font-bold text-[#F04E23]"
-                            : "font-medium text-[#71717A]"
+                            : "font-medium text-[#71717A] dark:text-[#E4DFDB]/65"
                         }`}
                       >
                         {item.label}
@@ -850,7 +911,7 @@ export function TableUpgradeDrawer({
                   })}
                 </div>
 
-                <p className="mt-1 text-center text-[11.5px] leading-snug text-[#71717A]">
+                <p className="mt-1 text-center text-[11.5px] leading-snug text-[#71717A] dark:text-[#E4DFDB]/65">
                   {activeSmack.vibe}
                 </p>
               </div>
@@ -863,14 +924,14 @@ export function TableUpgradeDrawer({
                       className="h-3.5 w-3.5 shrink-0 text-[#F04E23]"
                       aria-hidden="true"
                     />
-                    <span className="text-[12px] font-bold text-[#18181B]">
+                    <span className="text-[12px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
                       {t.explicitMode.toggleLabel}
                     </span>
-                    <span className="rounded-full bg-[#18181B] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
+                    <span className="rounded-full bg-[#18181B] dark:bg-[#F04E23] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
                       {t.explicitMode.badgeShort}
                     </span>
                   </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-[#71717A]">
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#71717A] dark:text-[#E4DFDB]/65">
                     {t.explicitMode.toggleSublabel}
                   </p>
                 </div>
@@ -888,7 +949,7 @@ export function TableUpgradeDrawer({
               </div>
 
               {!stripePromise && (
-                <p className="rounded-xl bg-[#EFECE5] px-3 py-2 text-[12px] text-[#71717A]">
+                <p className="rounded-xl bg-[#EFECE5] dark:bg-white/[0.06] px-3 py-2 text-[12px] text-[#71717A] dark:text-[#E4DFDB]/70">
                   Stripe Checkout activates once{" "}
                   <code>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY</code> is added.
                 </p>
