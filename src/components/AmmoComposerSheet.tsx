@@ -5,6 +5,7 @@ import { ArrowUp, Eye, EyeOff, Loader2, Target, X } from "lucide-react";
 import { toast } from "sonner";
 import { analytics } from "@/lib/analytics";
 import { handlePlainTextPaste } from "@/lib/paste-guard";
+import { useVisualViewportHeight } from "@/lib/use-keyboard-offset";
 import type { HydratedDiner } from "@/lib/receipt-data";
 import { useLocale } from "./LocaleProvider";
 import { ModerationMemeModal } from "./ModerationMemeModal";
@@ -34,6 +35,8 @@ export function AmmoComposerSheet({
   inputRef: externalInputRef,
 }: AmmoComposerSheetProps) {
   const { locale, t } = useLocale();
+  const { isKeyboardOpen, viewportHeight, viewportTop } =
+    useVisualViewportHeight();
   const internalInputRef = useRef<HTMLInputElement | null>(null);
   const inputRef = externalInputRef ?? internalInputRef;
 
@@ -224,9 +227,21 @@ export function AmmoComposerSheet({
         aria-modal={open ? true : undefined}
         aria-label={open ? t.ammo.composerTitle : undefined}
         aria-hidden={!open}
+        style={
+          open && isKeyboardOpen && viewportHeight !== null
+            ? {
+                top: `${viewportTop + viewportHeight}px`,
+                transform: "translateY(-100%)",
+              }
+            : undefined
+        }
         className={
           open
-            ? "sticky bottom-0 z-40 mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 [overflow:clip] rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+            ? `${
+                isKeyboardOpen && viewportHeight !== null
+                  ? "fixed inset-x-0 z-40 pb-2.5"
+                  : "sticky bottom-0 z-40 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+              } mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 [overflow:clip] rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)]`
             : "h-0 w-full max-w-md shrink-0 [overflow:clip] opacity-0 pointer-events-none"
         }
       >

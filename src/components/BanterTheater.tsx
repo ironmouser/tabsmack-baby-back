@@ -192,7 +192,8 @@ export function BanterTheater({
   const [clapBackError, setClapBackError] = useState<string | null>(null);
   const [showAllInline, setShowAllInline] = useState(false);
   const [isComposerFocused, setIsComposerFocused] = useState(false);
-  const { isKeyboardOpen } = useVisualViewportHeight();
+  const { isKeyboardOpen, viewportHeight, viewportTop } =
+    useVisualViewportHeight();
   const [memeRejection, setMemeRejection] = useState<{
     open: boolean;
     memeUrl: string | null;
@@ -1082,7 +1083,21 @@ export function BanterTheater({
 
       {/* Option A: Persistent IG/Facebook-Style Bottom Composer & Summary Dock */}
       {standalone && (
-        <div className={`sticky bottom-0 z-20 flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${dockHidden ? "hidden" : ""}`}>
+        <div
+          style={
+            isKeyboardOpen && viewportHeight !== null && !dockHidden
+              ? {
+                  top: `${viewportTop + viewportHeight}px`,
+                  transform: "translateY(-100%)",
+                }
+              : undefined
+          }
+          className={`${
+            isKeyboardOpen && viewportHeight !== null
+              ? "fixed inset-x-0 z-40 mx-auto w-full max-w-md pb-2.5"
+              : "sticky bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
+        >
           {!activeDiner ? (
             <button
               type="button"
