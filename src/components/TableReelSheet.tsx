@@ -33,6 +33,7 @@ import {
   Share2,
   Shield,
   Sparkles,
+  Trophy,
   Video,
   Volume2,
   VolumeX,
@@ -59,18 +60,26 @@ import {
 
 export type ReelMediaMode = "smackshot" | "roastreel";
 export type ReelStudioStep = "camera" | "studio" | "handoff";
-type MomentContentTab = "audio" | "text" | "clapbacks";
-type SelectedMomentKind = "audio" | "text" | "clapback";
+type MomentContentTab = "audio" | "text" | "awards" | "clapbacks";
+type SelectedMomentKind = "audio" | "text" | "award" | "clapback";
 
 interface RoundMomentClapBackOption extends ReelQuoteOption {
   isMicDrop: boolean;
   banterId: number | null;
 }
 
+interface RoundMomentAwardOption {
+  id: string;
+  dinerName: string;
+  awardTitle: string;
+  reason: string;
+}
+
 interface PendingMomentSelection {
   kind: SelectedMomentKind;
   roastOptionId: string | null;
   preset: ReelMomentPreset;
+  awardId: string | null;
   clapBackId: string | null;
 }
 
@@ -421,9 +430,19 @@ export function TableReelSheet({
         }
       }
 
+      const awards: RoundMomentAwardOption[] = (
+        roastObj?.superlatives ?? []
+      ).map((aw, idx) => ({
+        id: `award-${roundId ?? "default"}-${idx}`,
+        dinerName: aw.dinerName,
+        awardTitle: aw.awardTitle,
+        reason: aw.reason,
+      }));
+
       return {
         catalog: built,
         replies,
+        awards,
       };
     },
     [banter, readyRoasts.length, roastScript]
@@ -435,6 +454,7 @@ export function TableReelSheet({
   );
   const catalog = activeRoundData.catalog;
   const activeRoundReplies = activeRoundData.replies;
+  const activeRoundAwards = activeRoundData.awards;
 
   const resolveOpeningStep = useCallback((): ReelStudioStep => {
     if (initialStep) return initialStep;
@@ -495,6 +515,7 @@ export function TableReelSheet({
   );
   const [activePreset, setActivePreset] = useState<ReelMomentPreset>("highlight");
   const [selectedRoastId, setSelectedRoastId] = useState<string | null>(null);
+  const [selectedAwardId, setSelectedAwardId] = useState<string | null>(null);
   const [selectedClapBackId, setSelectedClapBackId] = useState<string | null>(
     null
   );
@@ -606,19 +627,38 @@ export function TableReelSheet({
     return activeRoundReplies[0] ?? null;
   }, [clapBackEnabled, activeRoundReplies, selectedClapBackId]);
 
-  // Hero quote displayed on the 4:5 SmackShot card (spotlight Clap Back / Mic Drop when selected)
+  const selectedAward: RoundMomentAwardOption | null = useMemo(() => {
+    if (selectedMomentKind !== "award" || activeRoundAwards.length === 0) {
+      return null;
+    }
+    if (selectedAwardId) {
+      const match = activeRoundAwards.find((a) => a.id === selectedAwardId);
+      if (match) return match;
+    }
+    return activeRoundAwards[0] ?? null;
+  }, [selectedMomentKind, activeRoundAwards, selectedAwardId]);
+
+  // Hero quote displayed on the 4:5 SmackShot card (spotlight Award or Clap Back when selected)
   const smackShotDisplayAuthor =
-    selectedMomentKind === "clapback" && selectedClapBack
-      ? selectedClapBack.authorName
-      : selectedRoast.authorName;
+    selectedMomentKind === "award" && selectedAward
+      ? `${selectedAward.dinerName} · ${selectedAward.awardTitle}`
+      : selectedMomentKind === "clapback" && selectedClapBack
+        ? selectedClapBack.authorName
+        : selectedRoast.authorName;
   const smackShotDisplayText =
-    selectedMomentKind === "clapback" && selectedClapBack
-      ? selectedClapBack.text
-      : selectedRoast.text;
+    selectedMomentKind === "award" && selectedAward
+      ? selectedAward.reason
+      : selectedMomentKind === "clapback" && selectedClapBack
+        ? selectedClapBack.text
+        : selectedRoast.text;
   const smackShotSecondaryAuthor =
-    selectedMomentKind === "clapback" ? null : selectedClapBack?.authorName;
+    selectedMomentKind === "clapback" || selectedMomentKind === "award"
+      ? null
+      : selectedClapBack?.authorName;
   const smackShotSecondaryText =
-    selectedMomentKind === "clapback" ? null : selectedClapBack?.text;
+    selectedMomentKind === "clapback" || selectedMomentKind === "award"
+      ? null
+      : selectedClapBack?.text;
 
   // Total untrimmed duration for the currently selected roast + clap back
   const totalClipDurationSec = useMemo(() => {
@@ -671,7 +711,7 @@ export function TableReelSheet({
   const isTrimmedWindow =
     trimStartSec > 0.2 || trimEndSec < totalClipDurationSec - 0.3;
 
-  const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
+  const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedAward?.id ?? "none"}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
 
   const replacePhotoBlobUrl = useCallback((nextUrl: string | null) => {
     if (activePhotoUrlRef.current && activePhotoUrlRef.current !== nextUrl) {
@@ -1207,6 +1247,8 @@ export function TableReelSheet({
     let nextTab: MomentContentTab;
     if (preferredTab === "clapbacks") {
       nextTab = "clapbacks";
+    } else if (preferredTab === "awards") {
+      nextTab = "awards";
     } else if (preferredTab === "audio" && effectiveHasAudio) {
       nextTab = "audio";
     } else if (preferredTab === "text") {
@@ -1220,6 +1262,7 @@ export function TableReelSheet({
       kind: selectedMomentKind,
       roastOptionId: selectedRoast.id,
       preset: activePreset,
+      awardId: selectedAward?.id ?? null,
       clapBackId: clapBackEnabled ? selectedClapBack?.id ?? null : null,
     });
     setMomentSheetOpen(true);
@@ -1242,6 +1285,15 @@ export function TableReelSheet({
           nextData.catalog.roasts[0]?.id ??
           null,
         preset: "highlight",
+        awardId: null,
+        clapBackId: null,
+      });
+    } else if (nextTab === "awards") {
+      setPendingMoment({
+        kind: "award",
+        roastOptionId: nextData.catalog.roasts[0]?.id ?? null,
+        preset: "highlight",
+        awardId: nextData.awards[0]?.id ?? null,
         clapBackId: null,
       });
     } else if (nextTab === "clapbacks") {
@@ -1249,6 +1301,7 @@ export function TableReelSheet({
         kind: "clapback",
         roastOptionId: nextData.catalog.roasts[0]?.id ?? null,
         preset: "clapback",
+        awardId: null,
         clapBackId: nextData.replies[0]?.id ?? null,
       });
     } else {
@@ -1256,6 +1309,7 @@ export function TableReelSheet({
         kind: "text",
         roastOptionId: nextData.catalog.roasts[0]?.id ?? null,
         preset: "highlight",
+        awardId: null,
         clapBackId: null,
       });
     }
@@ -1296,6 +1350,17 @@ export function TableReelSheet({
         setActivePreset("highlight");
         setSelectedRoastId(
           choice.roastOptionId ?? targetData.catalog.roasts[0]?.id ?? null
+        );
+        setClapBackEnabled(false);
+        if (mediaMode === "roastreel") {
+          setMediaMode("smackshot");
+          toast(t.reels.switchedToSmackShotToast);
+        }
+      } else if (choice.kind === "award") {
+        setSelectedMomentKind("award");
+        setActivePreset("highlight");
+        setSelectedAwardId(
+          choice.awardId ?? targetData.awards[0]?.id ?? null
         );
         setClapBackEnabled(false);
         if (mediaMode === "roastreel") {
@@ -2468,8 +2533,8 @@ export function TableReelSheet({
                     </div>
                   )}
 
-                  {/* Level 2: Strict Content Type Tabs (Audio | Text | Clap Backs (N)) */}
-                  <div className="mx-4 mb-2.5 grid shrink-0 grid-cols-3 gap-1.5 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10">
+                  {/* Level 2: Strict Content Type Tabs (Audio | Text | Awards | Clap Backs (N)) */}
+                  <div className="mx-4 mb-2.5 flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10">
                     <button
                       type="button"
                       disabled={!browsingHasAudio}
@@ -2484,6 +2549,7 @@ export function TableReelSheet({
                               browsingData.catalog.roasts[0]?.id ??
                               null,
                             preset: "highlight",
+                            awardId: null,
                             clapBackId: null,
                           });
                         }
@@ -2493,7 +2559,7 @@ export function TableReelSheet({
                           ? { backgroundColor: BRAND_ORANGE }
                           : undefined
                       }
-                      className={`flex min-h-[34px] items-center justify-center rounded-full px-2 text-[12px] font-extrabold transition-colors ${
+                      className={`flex min-h-[34px] flex-1 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
                         !browsingHasAudio
                           ? "cursor-not-allowed text-white/30"
                           : momentTab === "audio"
@@ -2514,6 +2580,7 @@ export function TableReelSheet({
                             roastOptionId:
                               browsingData.catalog.roasts[0]?.id ?? null,
                             preset: "highlight",
+                            awardId: null,
                             clapBackId: null,
                           });
                         }
@@ -2523,13 +2590,42 @@ export function TableReelSheet({
                           ? { backgroundColor: BRAND_ORANGE }
                           : undefined
                       }
-                      className={`flex min-h-[34px] items-center justify-center rounded-full px-2 text-[12px] font-extrabold transition-colors ${
+                      className={`flex min-h-[34px] flex-1 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
                         momentTab === "text"
                           ? "text-white shadow-sm"
                           : "text-white/70 hover:text-white"
                       }`}
                     >
                       {t.reels.tabText}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMomentTab("awards");
+                        if (pendingMoment?.kind !== "award") {
+                          setPendingMoment({
+                            kind: "award",
+                            roastOptionId:
+                              browsingData.catalog.roasts[0]?.id ?? null,
+                            preset: "highlight",
+                            awardId: browsingData.awards[0]?.id ?? null,
+                            clapBackId: null,
+                          });
+                        }
+                      }}
+                      style={
+                        momentTab === "awards"
+                          ? { backgroundColor: BRAND_ORANGE }
+                          : undefined
+                      }
+                      className={`flex min-h-[34px] flex-1 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
+                        momentTab === "awards"
+                          ? "text-white shadow-sm"
+                          : "text-white/70 hover:text-white"
+                      }`}
+                    >
+                      {t.reels.tabAwards}
                     </button>
 
                     <button
@@ -2542,6 +2638,7 @@ export function TableReelSheet({
                             roastOptionId:
                               browsingData.catalog.roasts[0]?.id ?? null,
                             preset: "clapback",
+                            awardId: null,
                             clapBackId:
                               browsingData.replies[0]?.id ?? null,
                           });
@@ -2552,7 +2649,7 @@ export function TableReelSheet({
                           ? { backgroundColor: BRAND_ORANGE }
                           : undefined
                       }
-                      className={`flex min-h-[34px] items-center justify-center rounded-full px-2 text-[12px] font-extrabold transition-colors ${
+                      className={`flex min-h-[34px] shrink-0 items-center justify-center rounded-full px-2.5 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
                         momentTab === "clapbacks"
                           ? "text-white shadow-sm"
                           : "text-white/70 hover:text-white"
@@ -2684,6 +2781,7 @@ export function TableReelSheet({
                                     kind: "audio",
                                     roastOptionId: audioOption.id,
                                     preset: "highlight",
+                                    awardId: null,
                                     clapBackId: null,
                                   });
                                   setActivePreset("highlight");
@@ -2736,6 +2834,7 @@ export function TableReelSheet({
                                     kind: "audio",
                                     roastOptionId: audioOption.id,
                                     preset: "full",
+                                    awardId: null,
                                     clapBackId: null,
                                   });
                                   setActivePreset("full");
@@ -2818,6 +2917,7 @@ export function TableReelSheet({
                                     kind: "text",
                                     roastOptionId: roastOpt.id,
                                     preset: "highlight",
+                                    awardId: null,
                                     clapBackId: null,
                                   })
                                 }
@@ -2863,6 +2963,73 @@ export function TableReelSheet({
                       </>
                     )}
 
+                    {momentTab === "awards" && (
+                      <>
+                        {browsingData.awards.length === 0 ? (
+                          <p className="py-8 text-center text-[13px] font-medium text-white/50">
+                            {t.reels.noAwardsInRound}
+                          </p>
+                        ) : (
+                          browsingData.awards.map((awardOpt) => {
+                            const isSelected =
+                              pendingMoment?.kind === "award" &&
+                              pendingMoment.awardId === awardOpt.id;
+                            return (
+                              <button
+                                key={awardOpt.id}
+                                type="button"
+                                onClick={() =>
+                                  setPendingMoment({
+                                    kind: "award",
+                                    roastOptionId:
+                                      browsingData.catalog.roasts[0]?.id ??
+                                      null,
+                                    preset: "highlight",
+                                    awardId: awardOpt.id,
+                                    clapBackId: null,
+                                  })
+                                }
+                                className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                                  isSelected
+                                    ? "bg-white/12 ring-1 ring-[#F04E23]/80"
+                                    : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                                }`}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <span
+                                    style={{ backgroundColor: BRAND_ORANGE }}
+                                    className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
+                                  >
+                                    <Trophy className="h-3 w-3" aria-hidden="true" />
+                                    {awardOpt.dinerName} · {awardOpt.awardTitle}
+                                  </span>
+                                  <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+                                    {socialSafe
+                                      ? maskProfanity(awardOpt.reason)
+                                      : awardOpt.reason}
+                                  </p>
+                                </div>
+                                <span
+                                  style={
+                                    isSelected
+                                      ? { backgroundColor: BRAND_ORANGE }
+                                      : undefined
+                                  }
+                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                    isSelected
+                                      ? "text-white"
+                                      : "border border-white/25 text-transparent"
+                                  }`}
+                                >
+                                  <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                </span>
+                              </button>
+                            );
+                          })
+                        )}
+                      </>
+                    )}
+
                     {momentTab === "clapbacks" && (
                       <>
                         {browsingData.replies.length === 0 ? (
@@ -2885,6 +3052,7 @@ export function TableReelSheet({
                                       browsingData.catalog.roasts[0]?.id ??
                                       null,
                                     preset: "clapback",
+                                    awardId: null,
                                     clapBackId: clapOpt.id,
                                   })
                                 }

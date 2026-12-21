@@ -1587,11 +1587,11 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA with Safe-Area Padding */}
           {hasUserClaimedOrSplitItem && (
-            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/85 dark:bg-[#000000]/80 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("settle")}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#F04E23] dark:text-white px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
               >
                 <span>
                   {t.table.proceedSettleBtn}
@@ -2257,11 +2257,11 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA routing to Roast tab */}
           {activeDiner?.paymentStatus === "paid" && (
-            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/85 dark:bg-[#000000]/80 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("roast")}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#F04E23] dark:text-white px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
               >
                 <span>{t.table.proceedRoastBtn}</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

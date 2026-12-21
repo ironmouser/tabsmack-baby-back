@@ -34,28 +34,9 @@ const ThemeContext = createContext<ThemeContextValue>({
   setTheme: () => {},
 });
 
-function syncThemeColorMeta(next: AppTheme) {
-  if (typeof document === "undefined") return;
-  const color = next === "dark" ? "#110c0b" : "#f0ece9";
-  const metas = document.querySelectorAll<HTMLMetaElement>(
-    'meta[name="theme-color"]'
-  );
-  if (metas.length > 0) {
-    metas.forEach((meta) => {
-      meta.content = color;
-    });
-    return;
-  }
-  const meta = document.createElement("meta");
-  meta.name = "theme-color";
-  meta.content = color;
-  document.head.appendChild(meta);
-}
-
 function applyResolvedTheme(next: AppTheme) {
   if (typeof document === "undefined") return;
   document.documentElement.classList.toggle("dark", next === "dark");
-  syncThemeColorMeta(next);
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

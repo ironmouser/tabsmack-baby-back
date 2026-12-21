@@ -1082,7 +1082,7 @@ export function BanterTheater({
 
       {/* Option A: Persistent IG/Facebook-Style Bottom Composer & Summary Dock */}
       {standalone && (
-        <div className={`sticky bottom-0 z-20 flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/85 dark:bg-[#000000]/80 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${dockHidden ? "hidden" : ""}`}>
+        <div className={`sticky bottom-0 z-20 flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${dockHidden ? "hidden" : ""}`}>
           {!activeDiner ? (
             <button
               type="button"
@@ -1203,7 +1203,7 @@ export function BanterTheater({
             <button
               type="button"
               onClick={onProceedSummary}
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
+              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#F04E23] dark:text-white px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
             >
               <span>{t.table.proceedSummaryBtn}</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
