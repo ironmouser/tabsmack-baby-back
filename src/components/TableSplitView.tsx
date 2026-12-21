@@ -129,6 +129,10 @@ export function TableSplitView({
       setLastSeenBanterId(latestBanterId);
     }
   }, [activeTab, latestBanterId, lastSeenBanterId]);
+  useEffect(() => {
+    setAmmoOpen(false);
+    setChatOpen(false);
+  }, [activeTab]);
   const [activeDinerId, setActiveDinerId] = useState<number>(
     initialState.diners[0]?.id ?? 0
   );
@@ -714,6 +718,8 @@ export function TableSplitView({
       };
     }
 
+    setAmmoOpen(false);
+    setChatOpen(false);
     setIsPlayingRoast(true);
     void roastAudioRef.current.play().catch(() => {
       setIsPlayingRoast(false);
@@ -844,6 +850,14 @@ export function TableSplitView({
       ? activeBreakdown.cardAtTableCents
       : activeBreakdown.totalWithTipCents
     : 0;
+  const hasUserClaimedOrSplitItem =
+    state.receipt.splitMode === "even" ||
+    state.items.some(
+      (item) =>
+        item.isSharedEvenly ||
+        item.claimedByDinerIds.length > 1 ||
+        (activeDinerId !== null && item.claimedByDinerIds.includes(activeDinerId))
+    );
 
   return (
     <main
@@ -1369,26 +1383,28 @@ export function TableSplitView({
           </section>
 
           {/* Sticky Bottom CTA with Safe-Area Padding */}
-          <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
-            <button
-              type="button"
-              onClick={() => setActiveTab("settle")}
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
-            >
-              <span>
-                {t.table.proceedSettleBtn}
-                {activeBreakdown ? " (" : ""}
-                {activeBreakdown && (
-                  <NumberFlow
-                    value={activeBreakdown.totalWithTipCents / 100}
-                    format={CURRENCY_FORMAT}
-                  />
-                )}
-                {activeBreakdown ? ")" : ""}
-              </span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          {hasUserClaimedOrSplitItem && (
+            <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+              <button
+                type="button"
+                onClick={() => setActiveTab("settle")}
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
+              >
+                <span>
+                  {t.table.proceedSettleBtn}
+                  {activeBreakdown ? " (" : ""}
+                  {activeBreakdown && (
+                    <NumberFlow
+                      value={activeBreakdown.totalWithTipCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                  )}
+                  {activeBreakdown ? ")" : ""}
+                </span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </>
       )}
 
@@ -2011,6 +2027,15 @@ export function TableSplitView({
           )}
           </section>
 
+          {/* Roast Upgrade Banner below payments section */}
+          {!isUpgraded && (
+            <section className="px-4 pb-4">
+              <PostSettlementUpgradeCard
+                onUpgrade={() => openUpgradeDrawer(null)}
+              />
+            </section>
+          )}
+
           {/* Section 3: Post-Settlement Contextual Affiliate Card */}
           {state.receipt.tier === "free" && (
               <section className="flex flex-col gap-3.5 px-4 pb-4">
@@ -2028,16 +2053,18 @@ export function TableSplitView({
           )}
 
           {/* Sticky Bottom CTA routing to Roast tab */}
-          <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
-            <button
-              type="button"
-              onClick={() => setActiveTab("roast")}
-              className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
-            >
-              <span>{t.table.proceedRoastBtn}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
+          {activeDiner?.paymentStatus === "paid" && (
+            <div className={`sticky bottom-0 z-20 bg-gradient-to-t from-[#FAF9F6] via-[#FAF9F6]/95 dark:from-[#000000] dark:via-[#000000]/95 to-transparent px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+              <button
+                type="button"
+                onClick={() => setActiveTab("roast")}
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full bg-[#111111] text-white dark:bg-[#FFFFFF] dark:text-[#000000] px-5 text-[14px] font-bold active:scale-[0.98] transition-transform duration-150"
+              >
+                <span>{t.table.proceedRoastBtn}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </>
       )}
 
@@ -2093,7 +2120,6 @@ export function TableSplitView({
               setReelOpen(true);
             }}
             onPromptSelectDiner={() => setWhoAreYouOpen(true)}
-            onProceedSummary={() => setActiveTab("summary")}
             dockHidden={ammoOpen}
             chatOpen={chatOpen}
             onChatOpenChange={setChatOpen}
