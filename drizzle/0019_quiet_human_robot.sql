@@ -1,0 +1,1 @@
+ALTER TABLE "roasts" ADD COLUMN "featured_diner_ids" jsonb DEFAULT '[]'::jsonb NOT NULL;

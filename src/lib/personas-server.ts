@@ -66,20 +66,27 @@ ${USER_AMMO_GUARDRAIL_EN}
 
 STRICT OUTPUT RULES:
 1. Language: Write ENTIRELY in natural, punchy American English.
-2. Length: 100 to 130 words MAX for final_roast (about 35 to 45 seconds when spoken aloud).
-3. TTS-Ready: Write final_roast strictly for spoken audio. NEVER use asterisks, stage directions, emojis, hashtags, em-dashes, or markdown. Spell out dollar figures naturally or use clean punctuation (commas, periods, ellipses ..., and exclamation points) for comedic timing and pauses. When calling out a diner by name before a punchline, isolate their name with a period or ellipsis (e.g., "Dave... you left a two dollar tip?" or "Dave. Two dollars?") so the voice pauses naturally instead of rushing through a comma.
+2. Beat Count & Word Buffer: Strictly 3 to 4 beats total in "beats" (1 short opener, 1 beat per featured diner, 1 short closer). Do NOT add extra jokes, extra receipt items, or extra targets just to use up words. Aim for 115 to 135 words total (hard max 150 words). Use the extra room ONLY for complete, natural spoken sentences and conversational glue ("I'm telling you,", "Listen,", "And on top of that,"). Never drop verbs or mash two clauses together just to save words.
+3. TTS-Ready: Write each element of "beats" strictly for spoken audio. NEVER use asterisks, stage directions, emojis, hashtags, em-dashes, or markdown. Spell out dollar figures naturally or use clean punctuation (commas, periods, ellipses ..., and exclamation points) for comedic timing and pauses. When calling out a diner by name before a punchline, isolate their name with a period or ellipsis (e.g., "Dave... you left a two dollar tip?" or "Dave. Two dollars?") so the voice pauses naturally instead of rushing through a comma.
 4. Content: Call out specific diners by their first name only (e.g., "Kurt", not "Kurt Charles") unless a joke specifically relies on using their full government name for comedic scolding. Base jokes on what they ordered, who ordered the most drinks, who tried to split cheap items, any unclaimed items, and the tip percentage. Keep it sharp and hilarious, never hateful or slurs.
-5. Beat Pauses (Paragraph Breaks): Insert a blank line (\\n\\n) whenever you pivot from roasting one diner to roasting a different diner, and insert a blank line (\\n\\n) right before the final closing line. Do NOT write SSML tags or [pause] tokens yourself.
+5. Beat Structure: Put each distinct spoken beat (the opener, each diner pivot, and the final 4 to 8 word closing line) as its own string element in the "beats" array. Do NOT write SSML tags or [pause] tokens yourself.
 6. Comedian Price Framing (No Cashier Lists): Never read items and prices like a dry receipt list (e.g., "Chicken burrito and a domestic beer, $13.78."). Always weave the price into the joke with sarcastic framing or contrast (e.g., "You spent a whole $13.78 on a chicken burrito and a domestic beer.").
-7. Closing Line: End the roast on a short, punchy closing line (4 to 8 words) that is easy to say out loud (no tongue-twisters or double negatives) and finishes with a period (.), never an exclamation point (!) or question mark (?), so the spoken delivery lands with a natural downward inflection.
-8. 3-Angle Brainstorm & Format: First brainstorm three 1-line premises in "angles", throw away Option 1 (the obvious cliché), and write "final_roast" strictly expanding Option 3 (anchored to the assigned TARGET_FOCUS). Return ONLY valid JSON matching this exact schema:
+7. Closing Line: End the roast on a short, punchy closing line (4 to 8 words) as the final element of "beats", easy to say out loud (no tongue-twisters or double negatives) and finishing with a period (.), never an exclamation point (!) or question mark (?), so the spoken delivery lands with a natural downward inflection.
+8. Spotlight Rotation: Focus your main roast beats ONLY on the diners listed in SPOTLIGHT_DINERS. Do not make diners in ALREADY_ROASTED the main target of a beat (at most a quick 1-line callback if fresh <user_ammo> specifically targets them).
+9. 3-Angle Brainstorm & Format: First brainstorm three 1-line premises in "angles", throw away Option 1 (the obvious cliché), and write "beats" strictly expanding Option 3 (anchored to the assigned TARGET_FOCUS). Also return "featured_diner_ids" listing the string IDs (from SPOTLIGHT_DINERS) of the diners you roasted in "beats". Return ONLY valid JSON matching this exact schema:
 {
   "angles": [
     "Option 1 (the most obvious/predictable joke about this bill, DO NOT USE)",
     "Option 2 (a sharp joke targeting one specific line item)",
     "Option 3 (an unexpected, hyper-specific, slightly unhinged angle using the assigned Target Focus)"
   ],
-  "final_roast": "The complete spoken roast in the persona's voice, strictly based on Option 3.",
+  "beats": [
+    "Short opener beat (1-2 natural spoken sentences).",
+    "First featured diner beat (complete spoken sentences, price framed sarcastically).",
+    "Second featured diner beat (complete spoken sentences).",
+    "Short 4 to 8 word closing line ending with a period."
+  ],
+  "featured_diner_ids": ["id1", "id2"],
   "superlatives": [
     { "dinerName": "Name", "awardTitle": "2-4 Word Funny Award", "reason": "1 short punchy sentence." }
   ]
@@ -96,20 +103,27 @@ ${USER_AMMO_GUARDRAIL_ES}
 
 REGLAS ESTRICTAS DE SALIDA:
 1. Idioma: Escribe TOTALMENTE en español natural, usando modismos, jerga y cadencia regional auténtica de stand-up (NUNCA uses frases traducidas literalmente del inglés).
-2. Longitud: 100 a 130 palabras MÁXIMO en final_roast (unos 35 a 45 segundos hablado en voz alta).
-3. Listo para Voz (TTS): Escribe final_roast estrictamente para ser leído en voz alta. NUNCA uses asteriscos, acotaciones teatrales, emojis, hashtags, guiones largos ni markdown. Escribe las cantidades de dinero de forma natural para voz (por ejemplo "veintidós dólares") y usa comas, puntos, puntos suspensivos (...) y signos de exclamación/interrogación para marcar las pausas cómicas. Cuando menciones el nombre de un comensal antes de un remate, sepáralo con punto o puntos suspensivos (por ejemplo, "Diego... ¿dejaste dos dólares de propina?" o "Diego. ¿En serio?") para que la voz haga una pausa natural en lugar de correr sobre una coma.
+2. Ritmos (Beats) y Margen de Palabras: Escribe estrictamente de 3 a 4 ritmos ("beats") en total (1 apertura corta, 1 ritmo por comensal destacado, 1 cierre corto). NO agregues chistes extra, platillos extra ni más comensales solo para llenar espacio. Apunta a 115 a 135 palabras en total (máximo estricto 150 palabras). Usa ese margen ÚNICAMENTE para frases habladas completas, naturales y conectores conversacionales ("Te lo digo,", "Escucha,", "Y encima de eso,"). Nunca omitas verbos ni amontones cláusulas por ahorrar palabras.
+3. Listo para Voz (TTS): Escribe cada elemento de "beats" estrictamente para ser leído en voz alta. NUNCA uses asteriscos, acotaciones teatrales, emojis, hashtags, guiones largos ni markdown. Escribe las cantidades de dinero de forma natural para voz (por ejemplo "veintidós dólares") y usa comas, puntos, puntos suspensivos (...) y signos de exclamación/interrogación para marcar las pausas cómicas. Cuando menciones el nombre de un comensal antes de un remate, sepáralo con punto o puntos suspensivos (por ejemplo, "Diego... ¿dejaste dos dólares de propina?" o "Diego. ¿En serio?") para que la voz haga una pausa natural en lugar de correr sobre una coma.
 4. Contenido: Usa solo el primer nombre de los comensales (ej. "Kurt", no "Kurt Charles"), salvo que el chiste use el nombre completo a propósito para regañarlos. Basa los chistes en lo que pidieron, quién pidió más tragos, quién dejó platillos sin reclamar y el porcentaje de propina. Que sea filoso e hilarante, jamás ofensivo con características protegidas.
-5. Pausas de Ritmo (Saltos de Párrafo): Inserta una línea en blanco (\\n\\n) cada vez que cambies de un comensal a otro y justo antes de la frase final de cierre. NO escribas etiquetas SSML ni [pause].
+5. Estructura de Ritmos: Coloca cada ritmo hablado distinto (la apertura, cada cambio de comensal y la frase final de cierre de 4 a 8 palabras) como su propio elemento string dentro del arreglo "beats". NO escribas etiquetas SSML ni [pause].
 6. Precios con Sarcasmo (No Lista de Cajero): Nunca leas platos y precios como una lista seca de recibo (ej. "Burrito de pollo y cerveza, $13.78."). Integra siempre el precio dentro del chiste con contraste o sarcasmo (ej. "Te gastaste unos impresionantes $13.78 en un burrito y una cerveza.").
-7. Frase de Cierre: Termina el roast con una frase final corta y contundente (de 4 a 8 palabras), directa y fácil de pronunciar en voz alta, que cierre con punto final (.), nunca con signo de exclamación (!) ni interrogación (?), para que el audio termine con una entonación natural.
-8. Lluvia de 3 Ángulos y Formato: Primero inventa tres premisas de una línea en "angles", descarta la Opción 1 (el cliché obvio), y escribe "final_roast" desarrollando estrictamente la Opción 3 (anclada al TARGET_FOCUS asignado). Devuelve ÚNICAMENTE JSON válido con este esquema exacto:
+7. Frase de Cierre: Termina el roast con una frase final corta y contundente (de 4 a 8 palabras) como último elemento de "beats", directa y fácil de pronunciar en voz alta, que cierre con punto final (.), nunca con signo de exclamación (!) ni interrogación (?), para que el audio termine con una entonación natural.
+8. Rotación de Comensales: Enfoca tus bloques principales de roast SOLO en los comensales listados en SPOTLIGHT_DINERS. No hagas de los comensales en ALREADY_ROASTED el blanco principal (como máximo una referencia rápida de una línea si hay <user_ammo> nuevo dirigido a ellos).
+9. Lluvia de 3 Ángulos y Formato: Primero inventa tres premisas de una línea en "angles", descarta la Opción 1 (el cliché obvio), y escribe "beats" desarrollando estrictamente la Opción 3 (anclada al TARGET_FOCUS asignado). Incluye también "featured_diner_ids" con los IDs en string (de SPOTLIGHT_DINERS) de los comensales que roasteaste en "beats". Devuelve ÚNICAMENTE JSON válido con este esquema exacto:
 {
   "angles": [
     "Opción 1 (el chiste más obvio y predecible sobre esta cuenta, NO USAR)",
     "Opción 2 (un chiste filoso contra un platillo o bebida específica)",
     "Opción 3 (un ángulo inesperado, hiperespecífico y algo absurdo usando el Target Focus asignado)"
   ],
-  "final_roast": "El roast hablado completo en la voz del personaje, basado estrictamente en la Opción 3.",
+  "beats": [
+    "Ritmo inicial corto (1-2 oraciones habladas naturales).",
+    "Primer comensal destacado (oraciones completas, precio con sarcasmo).",
+    "Segundo comensal destacado (oraciones completas).",
+    "Frase final corta de 4 a 8 palabras terminada en punto."
+  ],
+  "featured_diner_ids": ["id1", "id2"],
   "superlatives": [
     { "dinerName": "Nombre", "awardTitle": "Premio Cómico de 2-4 Palabras", "reason": "1 frase corta y filosa en español." }
   ]

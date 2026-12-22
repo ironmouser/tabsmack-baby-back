@@ -363,6 +363,10 @@ export const roasts = pgTable(
     audioUrl: text("audio_url"),
     alignmentJson: jsonb("alignment_json").$type<ElevenLabsAlignment>(),
     superlativesJson: jsonb("superlatives_json").$type<TableSuperlative[]>(),
+    featuredDinerIds: jsonb("featured_diner_ids")
+      .$type<string[]>()
+      .default([])
+      .notNull(),
     errorMessage: text("error_message"),
     explicitMode: boolean("explicit_mode").default(false).notNull(),
     smackLevel: integer("smack_level").default(2).notNull(),

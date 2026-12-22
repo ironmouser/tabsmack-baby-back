@@ -37,6 +37,7 @@ import {
   pickRandomTargetFocus,
   ROAST_GENERATION_SAMPLING,
   sampleSlangForPersona,
+  selectSpotlightDiners,
 } from "@/lib/roast-variety";
 import { uploadRoastAudio } from "@/lib/s3";
 import { publishTableEvent } from "@/lib/sse-bus";
@@ -171,6 +172,7 @@ export async function POST(req: NextRequest) {
             scope: roastAmmo.scope,
             targetDinerId: roastAmmo.targetDinerId,
             text: roastAmmo.text,
+            createdAt: roastAmmo.createdAt,
           })
           .from(roastAmmo)
           .where(eq(roastAmmo.sessionId, receipt.id))
@@ -182,6 +184,8 @@ export async function POST(req: NextRequest) {
             personaId: roasts.personaId,
             summary: roasts.summary,
             script: roasts.script,
+            featuredDinerIds: roasts.featuredDinerIds,
+            createdAt: roasts.createdAt,
           })
           .from(roasts)
           .where(and(eq(roasts.sessionId, receipt.id), eq(roasts.status, "ready")))
@@ -326,6 +330,37 @@ export async function POST(req: NextRequest) {
       const completedPriorRounds = priorRoundRows.filter(
         (r) => !targetRoast || r.id !== targetRoast.id
       );
+      const lastCompletedRoundAt =
+        completedPriorRounds.length > 0
+          ? completedPriorRounds[completedPriorRounds.length - 1].createdAt
+          : null;
+      const freshAmmoByDinerId = new Set<string>();
+      for (const row of ammoRows) {
+        if (
+          row.scope === "diner" &&
+          row.targetDinerId !== null &&
+          (!lastCompletedRoundAt || row.createdAt > lastCompletedRoundAt)
+        ) {
+          freshAmmoByDinerId.add(String(row.targetDinerId));
+        }
+      }
+
+      const spotlightInputs = diners.map((d, idx) => {
+        const summary = dinerSummaries[idx];
+        return {
+          id: String(d.id),
+          name: d.firstName,
+          claimedSubtotalDollars: summary?.claimedSubtotalDollars ?? 0,
+          itemCount: summary?.items.length ?? 0,
+        };
+      });
+      const { spotlightDiners, alreadyRoasted } = selectSpotlightDiners(
+        spotlightInputs,
+        completedPriorRounds,
+        freshAmmoByDinerId,
+        3
+      );
+
       const priorSummaries = completedPriorRounds
         .map((r) => r.summary?.trim() || r.script?.trim().slice(0, 140) || "")
         .filter(Boolean);
@@ -352,6 +387,8 @@ export async function POST(req: NextRequest) {
           userAmmoLines,
           slangTerms,
           slangMaxUse: 2,
+          spotlightDiners,
+          alreadyRoastedDiners: alreadyRoasted,
         });
         const completion = await callOpenRouter({
           model: getRoastModel(),
@@ -383,10 +420,18 @@ export async function POST(req: NextRequest) {
       }
 
       let chosenAngleForSummary: string | null = null;
+      const validDinerIds = new Set(diners.map((d) => String(d.id)));
+      let featuredDinerIds: string[] = spotlightDiners.map((d) => d.id);
       if (parsedRoast) {
         script = parsedRoast.finalRoast;
         superlatives = parsedRoast.superlatives;
         chosenAngleForSummary = parsedRoast.chosenAngle;
+        const validatedIds = parsedRoast.featuredDinerIds.filter((id) =>
+          validDinerIds.has(id)
+        );
+        if (validatedIds.length > 0) {
+          featuredDinerIds = validatedIds;
+        }
         recordRecentRoastAngleInBackground(roastLocale, parsedRoast.chosenAngle);
       } else {
         console.error(
@@ -424,6 +469,7 @@ export async function POST(req: NextRequest) {
             script,
             summary: compactSummary,
             superlativesJson: superlatives,
+            featuredDinerIds,
             ...(!needsAudio ? { status: "ready" as const } : {}),
             updatedAt: new Date(),
           })

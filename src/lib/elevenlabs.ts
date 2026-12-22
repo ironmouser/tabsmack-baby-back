@@ -97,13 +97,30 @@ export function formatTextForElevenLabsTts(
 }
 
 /**
- * Converts paragraph breaks (\n\n) into spoken beat pauses and appends a trailing
- * pause token to the TTS payload only (never stored in the DB or displayed in
- * the UI) so ElevenLabs paces diner pivots and finishes with natural vocal decay.
+ * Converts a beats array (or a transcript string with \n\n paragraph breaks) into
+ * spoken beat pauses and appends a trailing pause token to the TTS payload only
+ * (never stored in the DB or displayed in the UI) so ElevenLabs paces diner
+ * pivots and finishes with natural vocal decay.
  */
-export function prepareTtsScript(script: string, modelId: string): string {
-  const normalized = script.replace(/\r\n?/g, "\n").trim();
-  if (!normalized) {
+export function prepareTtsScript(
+  scriptOrBeats: string | string[],
+  modelId: string
+): string {
+  const rawBeats = Array.isArray(scriptOrBeats)
+    ? scriptOrBeats
+    : scriptOrBeats.replace(/\r\n?/g, "\n").split(/\n{2,}/);
+
+  const beats = rawBeats
+    .map((beat) =>
+      beat
+        .replace(/\r\n?/g, "\n")
+        .replace(/\n/g, " ")
+        .replace(/ {2,}/g, " ")
+        .trim()
+    )
+    .filter((beat) => beat.length > 0);
+
+  if (beats.length === 0) {
     return "";
   }
 
@@ -112,11 +129,7 @@ export function prepareTtsScript(script: string, modelId: string): string {
     normalizedModel === "eleven_v3" || normalizedModel.startsWith("eleven_v3_");
 
   const beatPause = isV3 ? " [pause] " : ' <break time="0.6s" /> ';
-  let prepared = normalized
-    .replace(/\n{2,}/g, beatPause)
-    .replace(/\n/g, " ")
-    .replace(/ {2,}/g, " ")
-    .trim();
+  let prepared = beats.join(beatPause);
 
   if (!/[.!?]$/.test(prepared)) {
     prepared += ".";

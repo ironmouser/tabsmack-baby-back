@@ -406,8 +406,8 @@ export function formatUserAmmoBlock(
 ): string {
   if (!userAmmoLines || userAmmoLines.length === 0) return "";
   return locale === "es"
-    ? `\n\nMUNICION_DEL_USUARIO (DEBES integrarla en final_roast; aplica cada [Target: <Name>] estrictamente a ese comensal sin atribuirlo a otro, y usa Toda la mesa para el grupo):\n<user_ammo>\n${userAmmoLines.join("\n")}\n</user_ammo>`
-    : `\n\nUSER_AMMO (MUST weave into final_roast; keep each [Target: <Name>] strictly on that diner and never reassign to someone else; apply Whole Table ammo to the group):\n<user_ammo>\n${userAmmoLines.join("\n")}\n</user_ammo>`;
+    ? `\n\nMUNICION_DEL_USUARIO (DEBES integrarla en el roast; aplica cada [Target: <Name>] estrictamente a ese comensal sin atribuirlo a otro, y usa Toda la mesa para el grupo):\n<user_ammo>\n${userAmmoLines.join("\n")}\n</user_ammo>`
+    : `\n\nUSER_AMMO (MUST weave into the roast; keep each [Target: <Name>] strictly on that diner and never reassign to someone else; apply Whole Table ammo to the group):\n<user_ammo>\n${userAmmoLines.join("\n")}\n</user_ammo>`;
 }
 
 export function buildCompactRoastSummary(params: {
@@ -459,6 +459,100 @@ export function buildEncoreContextBlock(params: {
   return `\n\nPRIOR_ROUNDS_FOR_THIS_TABLE (Do NOT repeat these jokes, targets, awards, or angles):\n${summariesList}${encoreNote}`;
 }
 
+export interface SpotlightDinerInput {
+  id: string;
+  name: string;
+  claimedSubtotalDollars: number;
+  itemCount: number;
+}
+
+export interface PreviousRoastSpotlight {
+  featuredDinerIds?: string[] | null;
+}
+
+/**
+ * Deterministically rotates featured diners across multi-round roasts so
+ * large tables get fair coverage before repeating any diner.
+ */
+export function selectSpotlightDiners<T extends SpotlightDinerInput>(
+  diners: T[],
+  previousRoasts: PreviousRoastSpotlight[],
+  freshAmmoByDinerId: Set<string>,
+  maxSpotlight = 3
+): { spotlightDiners: T[]; alreadyRoasted: T[] } {
+  if (diners.length <= maxSpotlight) {
+    return {
+      spotlightDiners: [...diners],
+      alreadyRoasted: [],
+    };
+  }
+
+  const roastCounts = new Map<string, number>();
+  for (const diner of diners) {
+    roastCounts.set(diner.id, 0);
+  }
+  for (const roast of previousRoasts) {
+    const uniqueIds = new Set(roast.featuredDinerIds ?? []);
+    for (const id of uniqueIds) {
+      if (roastCounts.has(id)) {
+        roastCounts.set(id, (roastCounts.get(id) ?? 0) + 1);
+      }
+    }
+  }
+
+  const randomKeys = new Map<string, number>();
+  for (const diner of diners) {
+    randomKeys.set(diner.id, Math.random());
+  }
+
+  const compareWithinPool = (a: T, b: T): number => {
+    const aFresh = freshAmmoByDinerId.has(a.id) ? 1 : 0;
+    const bFresh = freshAmmoByDinerId.has(b.id) ? 1 : 0;
+    if (aFresh !== bFresh) return bFresh - aFresh;
+    if (a.claimedSubtotalDollars !== b.claimedSubtotalDollars) {
+      return b.claimedSubtotalDollars - a.claimedSubtotalDollars;
+    }
+    if (a.itemCount !== b.itemCount) {
+      return b.itemCount - a.itemCount;
+    }
+    return (randomKeys.get(a.id) ?? 0) - (randomKeys.get(b.id) ?? 0);
+  };
+
+  const compareByRoastCountThenTieBreak = (a: T, b: T): number => {
+    const aCount = roastCounts.get(a.id) ?? 0;
+    const bCount = roastCounts.get(b.id) ?? 0;
+    if (aCount !== bCount) return aCount - bCount;
+    return compareWithinPool(a, b);
+  };
+
+  const unroasted = diners.filter((d) => (roastCounts.get(d.id) ?? 0) === 0);
+  let spotlightDiners: T[];
+
+  if (unroasted.length >= 2) {
+    spotlightDiners = [...unroasted]
+      .sort(compareWithinPool)
+      .slice(0, maxSpotlight);
+  } else if (unroasted.length === 1) {
+    const primary = unroasted[0];
+    const fillers = diners
+      .filter((d) => d.id !== primary.id)
+      .sort(compareByRoastCountThenTieBreak)
+      .slice(0, Math.max(0, maxSpotlight - 1));
+    spotlightDiners = [primary, ...fillers];
+  } else {
+    spotlightDiners = [...diners]
+      .sort(compareByRoastCountThenTieBreak)
+      .slice(0, maxSpotlight);
+  }
+
+  const spotlightIds = new Set(spotlightDiners.map((d) => d.id));
+  const alreadyRoasted = diners.filter(
+    (d) => !spotlightIds.has(d.id) && (roastCounts.get(d.id) ?? 0) > 0
+  );
+
+  return { spotlightDiners, alreadyRoasted };
+}
+
 export function buildRoastUserPrompt(params: {
   locale: AppLocale;
   targetFocus: string;
@@ -469,6 +563,8 @@ export function buildRoastUserPrompt(params: {
   userAmmoLines?: string[];
   slangTerms?: string[];
   slangMaxUse?: number;
+  spotlightDiners?: Array<{ id: string; name: string }>;
+  alreadyRoastedDiners?: Array<{ id: string; name: string }>;
 }): string {
   const avoidBlock =
     params.recentAngles.length > 0
@@ -486,12 +582,24 @@ export function buildRoastUserPrompt(params: {
       params.slangMaxUse ?? 2
     ) + formatUserAmmoBlock(params.locale, params.userAmmoLines);
 
+  const formatSpotlightList = (
+    list: Array<{ id: string; name: string }> | undefined
+  ) =>
+    list && list.length > 0
+      ? `[${list.map((d) => `${d.name} (${d.id})`).join(", ")}]`
+      : "[]";
+
+  const spotlightBlock =
+    params.spotlightDiners !== undefined
+      ? `\n\nSPOTLIGHT_DINERS (roast these diners this round): ${formatSpotlightList(params.spotlightDiners)}\nALREADY_ROASTED (already hit in earlier rounds, brief callback max): ${formatSpotlightList(params.alreadyRoastedDiners)}`
+      : "";
+
   if (params.locale === "es") {
     const tail = params.extraInstruction ? `\n\n${params.extraInstruction}` : "";
     return `TARGET_FOCUS: ${params.targetFocus}
 
 RECENT_ANGLES_TO_AVOID (NO repitas, parafrasees ni reutilices las metáforas de estos roasts recientes):
-${avoidBlock}
+${avoidBlock}${spotlightBlock}
 
 RECEIPT_DATA:
 ${receiptJson}${encoreBlock}${tail}${ammoBlock}`;
@@ -501,7 +609,7 @@ ${receiptJson}${encoreBlock}${tail}${ammoBlock}`;
   return `TARGET_FOCUS: ${params.targetFocus}
 
 RECENT_ANGLES_TO_AVOID (Do NOT repeat, paraphrase, or reuse the metaphors in these recent roasts):
-${avoidBlock}
+${avoidBlock}${spotlightBlock}
 
 RECEIPT_DATA:
 ${receiptJson}${encoreBlock}${tail}${ammoBlock}`;
@@ -509,6 +617,8 @@ ${receiptJson}${encoreBlock}${tail}${ammoBlock}`;
 
 const RoastResponseSchema = z.object({
   angles: z.array(z.string()).optional(),
+  beats: z.array(z.string()).optional(),
+  featured_diner_ids: z.array(z.union([z.string(), z.number()])).optional(),
   final_roast: z.string().trim().min(1).optional(),
   script: z.string().trim().min(1).optional(),
   superlatives: z
@@ -526,6 +636,7 @@ export interface ParsedRoastResult {
   finalRoast: string;
   chosenAngle: string | null;
   superlatives: TableSuperlative[];
+  featuredDinerIds: string[];
 }
 
 function stripMarkdownFences(raw: string): string {
@@ -577,7 +688,13 @@ export function parseRoastJsonResponse(
     return null;
   }
 
-  const rawRoast = parsed.data.final_roast ?? parsed.data.script ?? "";
+  const cleanBeats = (parsed.data.beats ?? [])
+    .map((b) => sanitizeNoEmDashes(b))
+    .filter((b) => b.length > 0);
+  const rawRoast =
+    cleanBeats.length > 0
+      ? cleanBeats.join("\n\n")
+      : (parsed.data.final_roast ?? parsed.data.script ?? "");
   const finalRoast = sanitizeNoEmDashes(rawRoast);
   if (!finalRoast) {
     console.error("[roast-variety] Roast JSON contained an empty final_roast");
@@ -594,9 +711,18 @@ export function parseRoastJsonResponse(
     reason: sanitizeNoEmDashes(s.reason),
   }));
 
+  const featuredDinerIds = Array.from(
+    new Set(
+      (parsed.data.featured_diner_ids ?? [])
+        .map((id) => String(id).trim())
+        .filter(Boolean)
+    )
+  );
+
   return {
     finalRoast,
     chosenAngle,
     superlatives,
+    featuredDinerIds,
   };
 }
