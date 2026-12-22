@@ -97,6 +97,28 @@ export function formatTextForElevenLabsTts(
 }
 
 /**
+ * Appends a trailing pause token to the TTS payload only (never stored in the DB
+ * or displayed in the UI) so ElevenLabs finishes with natural vocal decay.
+ */
+export function prepareTtsScript(script: string, modelId: string): string {
+  let prepared = script.trimEnd();
+  if (!prepared) {
+    return prepared;
+  }
+
+  if (!/[.!?]$/.test(prepared)) {
+    prepared += ".";
+  }
+
+  const normalizedModel = modelId.trim().toLowerCase();
+  if (normalizedModel === "eleven_v3" || normalizedModel.startsWith("eleven_v3_")) {
+    return `${prepared} [pause]`;
+  }
+
+  return `${prepared} <break time="0.8s" />`;
+}
+
+/**
  * Calls ElevenLabs (`eleven_turbo_v2_5` by default) via `/with-timestamps` so we obtain
  * both the MP3 audio buffer and character-level alignment timestamps in a single API call.
  */
@@ -120,7 +142,11 @@ export async function synthesizeElevenLabsWithTimestamps(params: {
 
   const modelId =
     process.env.ELEVENLABS_MODEL_ID?.trim() || DEFAULT_ELEVENLABS_MODEL_ID;
-  const ttsText = formatTextForElevenLabsTts(params.text, params.dinerNames);
+  const formattedText = formatTextForElevenLabsTts(
+    params.text,
+    params.dinerNames
+  );
+  const ttsText = prepareTtsScript(formattedText, modelId);
 
   const res = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${params.voiceId}/with-timestamps?output_format=mp3_44100_128`,

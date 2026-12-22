@@ -1,5 +1,10 @@
 import "server-only";
 
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
 import {
   S3Client,
   PutObjectCommand,
@@ -8,6 +13,60 @@ import {
   PutBucketLifecycleConfigurationCommand,
   type LifecycleRule,
 } from "@aws-sdk/client-s3";
+
+const execFileAsync = promisify(execFile);
+
+/**
+ * Pads an MP3 buffer with trailing silence via ffmpeg (`apad=pad_dur=0.4`) so
+ * iOS Safari and HTML5 `<audio>` players do not clip the final MP3 frame.
+ * Falls back to the original buffer if ffmpeg is unavailable or fails.
+ */
+export async function padMp3TrailingSilence(
+  buffer: Buffer,
+  padSeconds = 0.4
+): Promise<Buffer> {
+  if (buffer.byteLength === 0 || padSeconds <= 0) {
+    return buffer;
+  }
+
+  const ffmpegBin = process.env.FFMPEG_PATH?.trim() || "ffmpeg";
+  const workDir = path.join("/tmp", `tabsmack-pad-${randomUUID()}`);
+  const inputPath = path.join(workDir, "input.mp3");
+  const outputPath = path.join(workDir, "output.mp3");
+
+  try {
+    await fs.mkdir(workDir, { recursive: true });
+    await fs.writeFile(inputPath, buffer);
+    await execFileAsync(
+      ffmpegBin,
+      [
+        "-y",
+        "-i",
+        inputPath,
+        "-af",
+        `apad=pad_dur=${padSeconds}`,
+        "-c:a",
+        "libmp3lame",
+        "-b:a",
+        "128k",
+        "-ar",
+        "44100",
+        outputPath,
+      ],
+      { timeout: 15_000 }
+    );
+    const padded = await fs.readFile(outputPath);
+    return padded.byteLength > 0 ? padded : buffer;
+  } catch (err) {
+    console.warn(
+      "[s3] ffmpeg trailing silence padding failed; uploading original MP3:",
+      err
+    );
+    return buffer;
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
+  }
+}
 
 let cachedS3Client: S3Client | undefined;
 
@@ -139,12 +198,13 @@ export async function uploadRoastAudio(params: {
   const key = params.roastId
     ? `roasts/${params.slug}/${params.roastId}.mp3`
     : `roasts/${params.slug}.mp3`;
+  const bodyBuffer = await padMp3TrailingSilence(params.buffer, 0.4);
 
   await getS3Client().send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
-      Body: params.buffer,
+      Body: bodyBuffer,
       ContentType: "audio/mpeg",
       CacheControl: "private, max-age=31536000, immutable",
     })
@@ -288,11 +348,12 @@ export async function uploadAudioBufferByKey(params: {
   }
 
   const bucket = getS3Bucket()!;
+  const bodyBuffer = await padMp3TrailingSilence(params.buffer, 0.4);
   await getS3Client().send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: params.key,
-      Body: params.buffer,
+      Body: bodyBuffer,
       ContentType: "audio/mpeg",
       CacheControl: "private, max-age=259200",
     })

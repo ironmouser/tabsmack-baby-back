@@ -2273,6 +2273,14 @@ export function TableReelSheet({
                       : "h-full pb-10 pr-14 pl-2"
                   }`}
                 >
+                  {!momentSheetOpen && (
+                    <p
+                      className="mb-2.5 text-center text-[11px] font-medium leading-snug text-white/70"
+                      style={{ textShadow: "0 1px 6px rgba(0,0,0,0.85)" }}
+                    >
+                      {t.reels.previewSyncNote}
+                    </p>
+                  )}
                   <p
                     className="text-center text-[24px] sm:text-[28px] font-black uppercase leading-[1.12] tracking-tight text-white"
                     style={{

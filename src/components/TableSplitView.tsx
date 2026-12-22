@@ -631,6 +631,20 @@ export function TableSplitView({
     }
   }
 
+  async function handleCopyZelleHandle() {
+    const contact = state.hostPaymentHandles.zelleContact;
+    if (!contact) {
+      toast(t.table.hostHandleNotSet);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(contact);
+      toast.success(t.table.toasts.copiedZelleHandle(contact));
+    } catch {
+      // ignore clipboard denial
+    }
+  }
+
   useEffect(() => {
     setFocusedPaymentMethod(null);
   }, [activeTab, activeDinerId]);
@@ -2322,6 +2336,20 @@ export function TableSplitView({
                                       {")"}
                                     </span>
                                     <ArrowRight
+                                      className="h-3.5 w-3.5"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                )}
+
+                                {focusedOption.id === "zelle" && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleCopyZelleHandle()}
+                                    className="mt-2.5 flex min-h-[46px] w-full items-center justify-center gap-1.5 rounded-full bg-[#111111] dark:bg-[#E4DFDB] px-4 text-[13.5px] font-bold text-white dark:text-[#000000] active:scale-[0.98] transition-transform duration-150"
+                                  >
+                                    <span>{t.table.copyZelleHandleBtn}</span>
+                                    <Copy
                                       className="h-3.5 w-3.5"
                                       aria-hidden="true"
                                     />

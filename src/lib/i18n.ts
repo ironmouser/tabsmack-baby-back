@@ -290,6 +290,7 @@ export const UI_COPY = {
       hostDefault: "Host default",
       setBtn: "Set",
       openAppBtn: (label: string) => `Open ${label}`,
+      copyZelleHandleBtn: "Copy Zelle Handle",
       alreadyPaidBtn: "Already Paid?",
       alreadyPaidDoneBtn: "Already Paid",
       tonightsPerkTitle: "Tonight's perk",
@@ -374,6 +375,8 @@ export const UI_COPY = {
         copiedZelleTo: (amt: string, contact: string) =>
           `Copied ${amt}. Send via Zelle to ${contact}`,
         copiedZelle: (amt: string) => `Copied ${amt} for Zelle!`,
+        copiedZelleHandle: (contact: string) =>
+          `Copied Zelle handle: ${contact}`,
         gotCashConfirmed: (name: string) =>
           `Got Cash ✓ confirmed for ${name}`,
         markedPaid: (name: string) => `${name} marked paid`,
@@ -632,6 +635,8 @@ export const UI_COPY = {
       buildRoastReelBtn: "Finalize Reel",
       shareReelBtn: "Share Reel",
       previewBadge: "PREVIEW",
+      previewSyncNote:
+        "Preview text may be out of sync, but will be perfectly synced once finalized.",
       reelReadyBadge: "REEL READY",
       reelDroppedToast: "Reel ready and dropped in Table Banter!",
       newBadge: "NEW",
@@ -1035,6 +1040,7 @@ export const UI_COPY = {
       hostDefault: "Default mesa",
       setBtn: "Fijar",
       openAppBtn: (label: string) => `Abrir ${label}`,
+      copyZelleHandleBtn: "Copiar cuenta de Zelle",
       alreadyPaidBtn: "¿Ya pagaste?",
       alreadyPaidDoneBtn: "Ya pagué",
       tonightsPerkTitle: "Beneficio de hoy",
@@ -1118,6 +1124,8 @@ export const UI_COPY = {
         copiedZelleTo: (amt: string, contact: string) =>
           `Copiado ${amt}. Envía por Zelle a ${contact}`,
         copiedZelle: (amt: string) => `¡Copiado ${amt} para Zelle!`,
+        copiedZelleHandle: (contact: string) =>
+          `Cuenta de Zelle copiada: ${contact}`,
         gotCashConfirmed: (name: string) =>
           `Efectivo ✓ confirmado de ${name}`,
         markedPaid: (name: string) => `${name} marcado como pagado`,
@@ -1377,6 +1385,8 @@ export const UI_COPY = {
       buildRoastReelBtn: "Finalizar Reel",
       shareReelBtn: "Compartir Reel",
       previewBadge: "VISTA PREVIA",
+      previewSyncNote:
+        "El texto de vista previa puede estar desfasado, pero quedará sincronizado al finalizar.",
       reelReadyBadge: "REEL LISTO",
       reelDroppedToast: "¡Reel listo y publicado en el Chat de Mesa!",
       newBadge: "NUEVO",
