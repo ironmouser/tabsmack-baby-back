@@ -3056,7 +3056,7 @@ export function TableSplitView({
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             onClick={handleClickNewReelTab}
             aria-label={t.reels.newReelSideTabAria}
-            className="fixed right-0 top-[56%] z-40 flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-2xl border border-r-0 border-white/15 bg-[#18181B] px-2.5 py-2.5 text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] active:scale-95 transition-transform"
+            className="fixed right-0 top-[56%] z-40 flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-2xl border border-r-0 border-white/15 bg-[#fef102e0] px-2.5 py-2.5 text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] active:scale-95 transition-transform"
           >
             <span className="rounded-full bg-[#F04E23] px-1.5 py-0.5 text-[9px] font-black uppercase leading-none tracking-wider text-white">
               {t.reels.newBadge}

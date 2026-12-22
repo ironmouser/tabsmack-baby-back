@@ -760,9 +760,15 @@ export function TableReelSheet({
     };
   }, []);
 
-  // Initialize studio state on open
+  const wasOpenRef = useRef(false);
+
+  // Initialize studio state on open (only on false -> true transition so state refreshes don't reset active work)
   useEffect(() => {
+    const wasOpen = wasOpenRef.current;
+    wasOpenRef.current = open;
+
     if (open) {
+      if (wasOpen) return;
       const targetRoast =
         (initialRoastId
           ? readyRoasts.find((r) => r.id === initialRoastId)
@@ -1627,6 +1633,7 @@ export function TableReelSheet({
       replaceReelObjectUrl(URL.createObjectURL(mp4Blob));
       setReelSignature(currentSelectionSignature);
       setHandoffMuted(false);
+      setStudioStep("handoff");
 
       toast.success(t.reels.reelDroppedToast);
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
