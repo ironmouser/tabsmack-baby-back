@@ -2591,11 +2591,9 @@ export function TableReelSheet({
                   <div className="mx-4 mb-2.5 flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10">
                     <button
                       type="button"
-                      disabled={!browsingHasAudio}
                       onClick={() => {
-                        if (!browsingHasAudio) return;
                         setMomentTab("audio");
-                        if (pendingMoment?.kind !== "audio") {
+                        if (browsingHasAudio && pendingMoment?.kind !== "audio") {
                           setPendingMoment({
                             kind: "audio",
                             roastOptionId:
@@ -2609,16 +2607,14 @@ export function TableReelSheet({
                         }
                       }}
                       style={
-                        momentTab === "audio" && browsingHasAudio
+                        momentTab === "audio"
                           ? { backgroundColor: BRAND_ORANGE }
                           : undefined
                       }
                       className={`flex min-h-[34px] flex-1 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
-                        !browsingHasAudio
-                          ? "cursor-not-allowed text-white/30"
-                          : momentTab === "audio"
-                            ? "text-white shadow-sm"
-                            : "text-white/70 hover:text-white"
+                        momentTab === "audio"
+                          ? "text-white shadow-sm"
+                          : "text-white/70 hover:text-white"
                       }`}
                     >
                       {t.reels.tabAudio}
@@ -2808,6 +2804,30 @@ export function TableReelSheet({
 
                   {/* Tab-Filtered Moment List */}
                   <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-4 py-1">
+                    {momentTab === "audio" && !browsingHasAudio && (
+                      <div className="flex flex-col items-center justify-center gap-3 rounded-2xl bg-white/[0.05] px-5 py-7 text-center ring-1 ring-white/10">
+                        <p className="text-[13.5px] font-medium leading-relaxed text-white/80">
+                          {t.reels.noAudioClipsAvailable}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsPreviewPlaying(false);
+                            setMomentSheetOpen(false);
+                            onRequestFullUpgrade();
+                          }}
+                          style={{ backgroundColor: BRAND_ORANGE }}
+                          className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-5 text-[13.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] active:scale-[0.98] transition-transform"
+                        >
+                          <Sparkles
+                            className="h-4 w-4 shrink-0"
+                            aria-hidden="true"
+                          />
+                          <span>{t.reels.upgradeRoastBtn}</span>
+                        </button>
+                      </div>
+                    )}
+
                     {momentTab === "audio" && browsingHasAudio && (
                       <>
                         {(() => {

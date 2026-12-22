@@ -707,6 +707,9 @@ export const UI_COPY = {
       micDropCardTag: "MIC DROP",
       noTextClipsInRound: "No text excerpts for this round yet",
       noAwardsInRound: "No awards for this round yet",
+      noAudioClipsAvailable:
+        "No audio clips available. Upgrade the table roast to add audio clips.",
+      upgradeRoastBtn: "Upgrade",
       switchedToSmackShotToast: "Switched to SmackShot for text card",
       noAudioInRoundToast:
         "This round is text-only. Pick an audio round for RoastReel.",
@@ -1449,6 +1452,9 @@ export const UI_COPY = {
       micDropCardTag: "REMATE",
       noTextClipsInRound: "Aún no hay extractos de texto en esta ronda",
       noAwardsInRound: "Aún no hay premios en esta ronda",
+      noAudioClipsAvailable:
+        "No hay clips de audio disponibles. Mejora el roast de la mesa para agregar clips de audio.",
+      upgradeRoastBtn: "Mejorar",
       switchedToSmackShotToast: "Cambiado a SmackShot para tarjeta de texto",
       noAudioInRoundToast:
         "Esta ronda es solo texto. Elige una ronda con audio para RoastReel.",
