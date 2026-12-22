@@ -371,7 +371,7 @@ export function RoastAccordionFeed({
                           {persona.name}
                         </span>
                       </div>
-                      <p className="text-[14px] leading-[1.5] text-[#18181B] dark:text-[#FAF9F6]">
+                      <p className="whitespace-pre-line text-[14px] leading-[1.5] text-[#18181B] dark:text-[#FAF9F6]">
                         {roast.script}
                       </p>
                     </div>
