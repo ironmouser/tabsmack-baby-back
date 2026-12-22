@@ -244,7 +244,22 @@ export async function POST(req: NextRequest) {
         receipt.roastScript.trim() === params.text.trim() &&
         receipt.roastAlignmentJson
       ) {
-        const fullMp3 = await getObjectBuffer(`roasts/${slug}.mp3`);
+        let roastIdParam: string | null = null;
+        if (receipt.roastAudioUrl) {
+          try {
+            const parsedUrl = new URL(
+              receipt.roastAudioUrl,
+              "https://tabsmack.local"
+            );
+            roastIdParam = parsedUrl.searchParams.get("roastId");
+          } catch {
+            // ignore malformed URL
+          }
+        }
+        const fullMp3 =
+          (roastIdParam
+            ? await getObjectBuffer(`roasts/${slug}/${roastIdParam}.mp3`)
+            : null) ?? (await getObjectBuffer(`roasts/${slug}.mp3`));
         if (fullMp3) {
           const ends = receipt.roastAlignmentJson.character_end_times_seconds;
           const dur = Math.max(

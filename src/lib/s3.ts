@@ -155,6 +155,23 @@ export async function uploadRoastAudio(params: {
     : `/api/receipts/${params.slug}/audio`;
 }
 
+function isS3MissingObjectError(err: unknown): boolean {
+  const e = err as { name?: string; message?: string };
+  if (e?.name === "NoSuchKey" || e?.name === "NotFound") {
+    return true;
+  }
+  // Without s3:ListBucket on the bucket, AWS S3 returns AccessDenied ("...perform: s3:ListBucket...")
+  // for GetObject requests on non-existent keys instead of 404 NoSuchKey.
+  if (
+    e?.name === "AccessDenied" &&
+    typeof e.message === "string" &&
+    e.message.includes("s3:ListBucket")
+  ) {
+    return true;
+  }
+  return false;
+}
+
 /**
  * Streams an MP3 object from the private S3 bucket with HTTP Range support for iOS Safari `<audio>`.
  */
@@ -194,8 +211,7 @@ export async function getAudioObject(
       status: response.ContentRange ? 206 : 200,
     };
   } catch (err: unknown) {
-    const name = (err as { name?: string })?.name;
-    if (name === "NoSuchKey" || name === "NotFound") {
+    if (isS3MissingObjectError(err)) {
       return null;
     }
     throw err;
@@ -305,8 +321,7 @@ export async function getObjectBuffer(key: string): Promise<Buffer | null> {
     const bytes = await response.Body.transformToByteArray();
     return Buffer.from(bytes);
   } catch (err: unknown) {
-    const name = (err as { name?: string })?.name;
-    if (name === "NoSuchKey" || name === "NotFound") {
+    if (isS3MissingObjectError(err)) {
       return null;
     }
     throw err;
