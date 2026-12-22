@@ -584,6 +584,7 @@ export function TableReelSheet({
   const activePhotoUrlRef = useRef<string | null>(null);
   const activeReelUrlRef = useRef<string | null>(null);
   const activeShotPreviewUrlRef = useRef<string | null>(null);
+  const loadedExistingReelUrlRef = useRef<string | null>(null);
 
   const fallbackRoast: ReelQuoteOption = useMemo(
     () => ({
@@ -1090,16 +1091,21 @@ export function TableReelSheet({
     selectedDurationSec,
   ]);
 
-  // Pre-fetch existing table reel MP4 into a client File when opening "Grab Reel"
+  // Pre-fetch existing table reel MP4 into a client File when opening a dropped reel
   useEffect(() => {
-    if (!open || !existingReelUrl || reelFile) {
+    if (!open || !existingReelUrl) {
       return;
     }
-    if (studioStep !== "handoff" && !skipPhotoPromptInitially) {
+    if (studioStep !== "handoff") {
+      return;
+    }
+    if (reelFile && loadedExistingReelUrlRef.current === existingReelUrl) {
       return;
     }
     let cancelled = false;
     setPreloadingExistingReel(true);
+    setReelFile(null);
+    replaceReelObjectUrl(null);
     (async () => {
       try {
         const res = await fetch(existingReelUrl);
@@ -1109,6 +1115,7 @@ export function TableReelSheet({
         const file = new File([blob], `tabsmack-reel-${slug}.mp4`, {
           type: "video/mp4",
         });
+        loadedExistingReelUrlRef.current = existingReelUrl;
         setReelFile(file);
         replaceReelObjectUrl(URL.createObjectURL(blob));
         setReelSignature(currentSelectionSignature);
@@ -1126,7 +1133,6 @@ export function TableReelSheet({
   }, [
     open,
     studioStep,
-    skipPhotoPromptInitially,
     existingReelUrl,
     reelFile,
     slug,
@@ -1621,8 +1627,8 @@ export function TableReelSheet({
       replaceReelObjectUrl(URL.createObjectURL(mp4Blob));
       setReelSignature(currentSelectionSignature);
       setHandoffMuted(false);
-      setStudioStep("handoff");
 
+      toast.success(t.reels.reelDroppedToast);
       if (typeof navigator !== "undefined" && "vibrate" in navigator) {
         navigator.vibrate?.(50);
       }
@@ -2167,6 +2173,23 @@ export function TableReelSheet({
                 )
               )}
 
+              {/* Prominent PREVIEW vs REEL READY Indicator for RoastReel */}
+              {mediaMode === "roastreel" && !momentSheetOpen && (
+                <div className="mt-2 flex items-center justify-center">
+                  {hasReadyReelForSelection ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16A34A]/20 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#4ADE80] ring-1 ring-[#16A34A]/45 backdrop-blur-md">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
+                      <span>{t.reels.reelReadyBadge}</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#FBBF24] ring-1 ring-[#FBBF24]/45 backdrop-blur-md">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
+                      <span>{t.reels.previewBadge}</span>
+                    </span>
+                  )}
+                </div>
+              )}
+
             </div>
 
             {/* Center Canvas Stage (Morphs between 4:5 SmackShot Card and 9:16 Live Kinetic Captions) */}
@@ -2209,6 +2232,31 @@ export function TableReelSheet({
                     />
                   </div>
                 </motion.div>
+              ) : hasReadyReelForSelection && reelObjectUrl && !momentSheetOpen ? (
+                /* Actual Rendered Looping MP4 with Mute/Unmute Toggle */
+                <div className="relative flex aspect-[9/16] h-[62dvh] max-h-full items-center justify-center overflow-hidden rounded-3xl bg-[#111114] shadow-[0_24px_64px_rgba(0,0,0,0.75)] ring-1 ring-white/20">
+                  <video
+                    src={reelObjectUrl}
+                    autoPlay
+                    loop
+                    playsInline
+                    muted={handoffMuted}
+                    className="h-full w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setHandoffMuted((prev) => !prev)}
+                    aria-label={t.reels.muteToggleLabel}
+                    aria-pressed={handoffMuted}
+                    className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur-md active:scale-95 transition-transform"
+                  >
+                    {handoffMuted ? (
+                      <VolumeX className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <Volume2 className="h-5 w-5" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
               ) : (
                 /* 9:16 Live Kinetic Caption Preview Overlay */
                 <div
@@ -2438,6 +2486,16 @@ export function TableReelSheet({
                       : t.reels.unlockFullReelBtn(upgradePriceFormatted)}
                   </span>
                 </button>
+              ) : hasReadyReelForSelection ? (
+                <button
+                  type="button"
+                  onClick={handleShareRoastReel}
+                  style={{ backgroundColor: BRAND_ORANGE }}
+                  className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full px-5 text-[13.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] active:scale-[0.98] transition-transform"
+                >
+                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{t.reels.shareReelBtn}</span>
+                </button>
               ) : (
                 <button
                   type="button"
@@ -2458,11 +2516,7 @@ export function TableReelSheet({
                   ) : (
                     <>
                       <Film className="h-4 w-4" aria-hidden="true" />
-                      <span>
-                        {hasReadyReelForSelection
-                          ? t.reels.tapToShareReelBtn
-                          : t.reels.buildRoastReelBtn}
-                      </span>
+                      <span>{t.reels.buildRoastReelBtn}</span>
                     </>
                   )}
                 </button>

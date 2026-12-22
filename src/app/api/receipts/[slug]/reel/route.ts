@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { receipts } from "@/db/schema";
+import { receipts, roastReels } from "@/db/schema";
 import { getVideoObject } from "@/lib/s3";
 
 const CORS_HEADERS: Record<string, string> = {
@@ -19,9 +19,11 @@ export async function GET(
   context: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await context.params;
+  const reelId = req.nextUrl.searchParams.get("id")?.trim() || null;
 
   const [receipt] = await db
     .select({
+      id: receipts.id,
       tier: receipts.tier,
       roastReelUrl: receipts.roastReelUrl,
     })
@@ -29,11 +31,30 @@ export async function GET(
     .where(eq(receipts.slug, slug))
     .limit(1);
 
-  if (
-    !receipt ||
-    receipt.tier !== "audio_upgrade" ||
-    !receipt.roastReelUrl
-  ) {
+  if (!receipt || receipt.tier !== "audio_upgrade") {
+    return NextResponse.json(
+      { error: "RoastReel video not found" },
+      { status: 404, headers: CORS_HEADERS }
+    );
+  }
+
+  let s3Key = `reels/${slug}.mp4`;
+  if (reelId) {
+    const [reelRow] = await db
+      .select({ s3Key: roastReels.s3Key })
+      .from(roastReels)
+      .where(
+        and(eq(roastReels.id, reelId), eq(roastReels.receiptId, receipt.id))
+      )
+      .limit(1);
+    if (!reelRow) {
+      return NextResponse.json(
+        { error: "RoastReel video not found" },
+        { status: 404, headers: CORS_HEADERS }
+      );
+    }
+    s3Key = reelRow.s3Key;
+  } else if (!receipt.roastReelUrl) {
     return NextResponse.json(
       { error: "RoastReel video not found" },
       { status: 404, headers: CORS_HEADERS }
@@ -41,7 +62,7 @@ export async function GET(
   }
 
   const range = req.headers.get("range");
-  const video = await getVideoObject(`reels/${slug}.mp4`, range);
+  const video = await getVideoObject(s3Key, range);
   if (!video) {
     return NextResponse.json(
       { error: "RoastReel video unavailable" },

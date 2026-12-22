@@ -12,6 +12,7 @@ import {
   banterReactions,
   roastAmmo,
   roasts,
+  roastReels,
   type TableSuperlative,
 } from "@/db/schema";
 import {
@@ -94,6 +95,17 @@ export interface HydratedRoast {
   updated_at: string;
 }
 
+export interface HydratedRoastReel {
+  id: string;
+  roastId: string | null;
+  videoUrl: string;
+  quoteText: string;
+  clapBackText: string | null;
+  createdBy: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface HydratedReceiptState {
   receipt: {
     id: number;
@@ -129,6 +141,7 @@ export interface HydratedReceiptState {
     createdAt: string;
   };
   roasts: HydratedRoast[];
+  reels: HydratedRoastReel[];
   is_encore_eligible: boolean;
   items: HydratedLineItem[];
   diners: HydratedDiner[];
@@ -152,7 +165,7 @@ export async function getReceiptStateBySlug(
     return null;
   }
 
-  const [items, diners, banter, ownerRows, ammoCountRows, roastRows] =
+  const [items, diners, banter, ownerRows, ammoCountRows, roastRows, reelRows] =
     await Promise.all([
       db
         .select()
@@ -187,6 +200,11 @@ export async function getReceiptStateBySlug(
         .from(roasts)
         .where(eq(roasts.sessionId, receipt.id))
         .orderBy(desc(roasts.roundNumber)),
+      db
+        .select()
+        .from(roastReels)
+        .where(eq(roastReels.receiptId, receipt.id))
+        .orderBy(desc(roastReels.createdAt)),
     ]);
   const ownerHandles = ownerRows[0];
 
@@ -296,6 +314,40 @@ export async function getReceiptStateBySlug(
   // Backward compatibility: populate legacy single-roast fields from the latest roast (`roasts[0]`)
   const latestRoast = hydratedRoasts[0] ?? null;
 
+  const REEL_TTL_MS = 72 * 60 * 60 * 1000;
+  const nowMs = Date.now();
+  const hydratedReels: HydratedRoastReel[] = reelRows
+    .filter((row) => nowMs - row.createdAt.getTime() < REEL_TTL_MS)
+    .map((row) => ({
+      id: row.id,
+      roastId: row.roastId ?? null,
+      videoUrl: row.videoUrl,
+      quoteText: row.quoteText,
+      clapBackText: row.clapBackText ?? null,
+      createdBy: row.createdBy,
+      createdAt: row.createdAt.toISOString(),
+      expiresAt: new Date(row.createdAt.getTime() + REEL_TTL_MS).toISOString(),
+    }));
+
+  if (
+    hydratedReels.length === 0 &&
+    receipt.roastReelUrl &&
+    (!receipt.roastReelCreatedAt ||
+      nowMs - receipt.roastReelCreatedAt.getTime() < REEL_TTL_MS)
+  ) {
+    const createdAtMs = receipt.roastReelCreatedAt?.getTime() ?? nowMs;
+    hydratedReels.push({
+      id: `legacy-${receipt.id}`,
+      roastId: latestRoast?.id ?? null,
+      videoUrl: receipt.roastReelUrl,
+      quoteText: latestRoast?.script ?? receipt.roastScript ?? "",
+      clapBackText: null,
+      createdBy: receipt.roastReelCreatedBy ?? "Host",
+      createdAt: new Date(createdAtMs).toISOString(),
+      expiresAt: new Date(createdAtMs + REEL_TTL_MS).toISOString(),
+    });
+  }
+
   return {
     receipt: {
       id: receipt.id,
@@ -350,6 +402,7 @@ export async function getReceiptStateBySlug(
       createdAt: receipt.createdAt.toISOString(),
     },
     roasts: hydratedRoasts,
+    reels: hydratedReels,
     is_encore_eligible: isEncoreEligible,
     items: hydratedItems,
     diners: hydratedDiners,

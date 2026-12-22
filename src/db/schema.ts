@@ -383,6 +383,34 @@ export const roasts = pgTable(
   ]
 );
 
+export const roastReels = pgTable(
+  "roast_reels",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    receiptId: integer("receipt_id")
+      .notNull()
+      .references(() => receipts.id, { onDelete: "cascade" }),
+    roastId: uuid("roast_id").references(() => roasts.id, {
+      onDelete: "set null",
+    }),
+    s3Key: text("s3_key").notNull(),
+    videoUrl: text("video_url").notNull(),
+    cacheKey: text("cache_key").notNull(),
+    quoteText: text("quote_text").notNull(),
+    clapBackText: text("clap_back_text"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("roast_reels_receipt_created_at_idx").on(
+      table.receiptId,
+      table.createdAt
+    ),
+  ]
+);
+
 export const feedback = pgTable(
   "feedback",
   {

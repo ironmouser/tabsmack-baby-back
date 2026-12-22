@@ -4,11 +4,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
   receiptDiners,
   receipts,
+  roastReels,
   type CachedReelAudioSegment,
   type ElevenLabsAlignment,
 } from "@/db/schema";
@@ -133,10 +134,15 @@ export async function POST(req: NextRequest) {
 
     const roastTextRaw = formData.get("roastText");
     const clapBackTextRaw = formData.get("clapBackText");
+    const roastIdRaw = formData.get("roastId");
     const socialSafeRaw = formData.get("socialSafe");
     const creatorNameRaw = formData.get("creatorName");
     const trimStartRaw = formData.get("trimStart");
     const trimEndRaw = formData.get("trimEnd");
+    const roastId =
+      typeof roastIdRaw === "string" && roastIdRaw.trim()
+        ? roastIdRaw.trim()
+        : null;
 
     const roastText =
       typeof roastTextRaw === "string" && roastTextRaw.trim()
@@ -191,6 +197,34 @@ export async function POST(req: NextRequest) {
     );
 
     // 2. Return cached MP4 immediately if exact photo + quotes + Social-Safe match
+    const [cachedReel] = await db
+      .select()
+      .from(roastReels)
+      .where(
+        and(
+          eq(roastReels.receiptId, receipt.id),
+          eq(roastReels.cacheKey, cacheKey)
+        )
+      )
+      .orderBy(desc(roastReels.createdAt))
+      .limit(1);
+
+    if (
+      cachedReel &&
+      Date.now() - cachedReel.createdAt.getTime() < REEL_TTL_MS
+    ) {
+      const expiresAt = new Date(
+        cachedReel.createdAt.getTime() + REEL_TTL_MS
+      ).toISOString();
+      return NextResponse.json({
+        id: cachedReel.id,
+        videoUrl: cachedReel.videoUrl,
+        expiresAt,
+        createdBy: cachedReel.createdBy,
+        cached: true,
+      });
+    }
+
     const existingAgeMs = receipt.roastReelCreatedAt
       ? Date.now() - receipt.roastReelCreatedAt.getTime()
       : Infinity;
@@ -491,28 +525,46 @@ export async function POST(req: NextRequest) {
       await fs.rm(workDir, { recursive: true, force: true }).catch(() => {});
     }
 
-    // 5. Upload MP4 to S3 (`reels/<slug>.mp4`), save to DB, and broadcast to all diners
+    // 5. Upload MP4 to S3 (`reels/<slug>-<reelId>.mp4`), save to DB, and broadcast to all diners
     const now = new Date();
-    const videoUrl = await uploadRoastReelVideo({
+    const reelId = randomUUID();
+    const { s3Key, videoUrl } = await uploadRoastReelVideo({
       buffer: outputMp4Buffer,
       slug,
       cacheTag: cacheKey.slice(0, 10),
+      reelId,
     });
 
-    await db
-      .update(receipts)
-      .set({
-        roastReelUrl: videoUrl,
-        roastReelCacheKey: cacheKey,
-        roastReelCreatedBy: creatorName,
-        roastReelCreatedAt: now,
-      })
-      .where(eq(receipts.id, receipt.id));
+    await db.transaction(async (tx) => {
+      await tx.insert(roastReels).values({
+        id: reelId,
+        receiptId: receipt.id,
+        roastId,
+        s3Key,
+        videoUrl,
+        cacheKey,
+        quoteText: roastText,
+        clapBackText: clapBackText || null,
+        createdBy: creatorName,
+        createdAt: now,
+      });
+
+      await tx
+        .update(receipts)
+        .set({
+          roastReelUrl: videoUrl,
+          roastReelCacheKey: cacheKey,
+          roastReelCreatedBy: creatorName,
+          roastReelCreatedAt: now,
+        })
+        .where(eq(receipts.id, receipt.id));
+    });
 
     publishTableEvent(slug, "reel_ready");
 
     const expiresAt = new Date(now.getTime() + REEL_TTL_MS).toISOString();
     return NextResponse.json({
+      id: reelId,
       videoUrl,
       expiresAt,
       createdBy: creatorName,

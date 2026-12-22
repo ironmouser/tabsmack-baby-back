@@ -20,8 +20,10 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Film,
   Lock,
   MessageSquareHeart,
+  Play,
   Target,
 } from "lucide-react";
 import {
@@ -195,6 +197,17 @@ export function TableSplitView({
   const [reelInitialBanterId, setReelInitialBanterId] = useState<number | null>(
     null
   );
+  const [selectedDroppedReelUrl, setSelectedDroppedReelUrl] = useState<
+    string | null
+  >(null);
+  const reelsSectionRef = useRef<HTMLElement | null>(null);
+  const [newReelTabVisible, setNewReelTabVisible] = useState<boolean>(
+    () => (initialState.reels?.length ?? 0) > 0
+  );
+  const lastSeenReelIdRef = useRef<string | null>(
+    initialState.reels?.[0]?.id ?? null
+  );
+  const isScrollingToReelsRef = useRef(false);
   const [dinerClientId] = useState<string>(() => {
     if (typeof window === "undefined") return "";
     const key = `tabsmack_client_id_${initialState.receipt.slug}`;
@@ -439,6 +452,12 @@ export function TableSplitView({
       setAmmoCountOverride(null);
       prevStateRef.current = next;
       setState(next);
+
+      const newestReelId = next.reels?.[0]?.id ?? null;
+      if (newestReelId && newestReelId !== lastSeenReelIdRef.current) {
+        lastSeenReelIdRef.current = newestReelId;
+        setNewReelTabVisible(true);
+      }
     },
     [slug, isHostView, t.table, t.reels, t.ammo]
   );
@@ -446,6 +465,44 @@ export function TableSplitView({
   useEffect(() => {
     void refreshState();
   }, [uiLocale, refreshState]);
+
+  useEffect(() => {
+    if (activeTab !== "roast" || !newReelTabVisible) return;
+    const target = reelsSectionRef.current;
+    if (!target || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          isScrollingToReelsRef.current = false;
+          setNewReelTabVisible(false);
+        }
+      },
+      { threshold: 0.25 }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [activeTab, newReelTabVisible, state.reels.length]);
+
+  const handleClickNewReelTab = useCallback(() => {
+    isScrollingToReelsRef.current = true;
+    const alreadyOnRoast = activeTab === "roast";
+    if (!alreadyOnRoast) {
+      setActiveTab("roast");
+    }
+    window.setTimeout(() => {
+      reelsSectionRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+      window.setTimeout(() => {
+        if (isScrollingToReelsRef.current) {
+          isScrollingToReelsRef.current = false;
+          setNewReelTabVisible(false);
+        }
+      }, 750);
+    }, alreadyOnRoast ? 20 : 120);
+  }, [activeTab]);
 
   useEffect(() => {
     const es = new EventSource(`/api/receipts/${slug}/stream`);
@@ -2394,6 +2451,7 @@ export function TableSplitView({
             onOpenUpgrade={() => openUpgradeDrawer(null)}
             onOpenAmmo={() => openAmmoOverlay(null)}
             onOpenReelBuilder={() => {
+              setSelectedDroppedReelUrl(null);
               setReelInitialMode("smackshot");
               setReelInitialStep("camera");
               setReelSkipPhotoPrompt(false);
@@ -2415,6 +2473,102 @@ export function TableSplitView({
               await refreshState();
             }}
           />
+
+          {/* Dropped Roast Reels List (Banter Tab Only) */}
+          {state.reels.length > 0 ? (
+            <section
+              ref={reelsSectionRef}
+              id="table-banter-reels"
+              className="mt-4 px-4"
+            >
+              <div className="rounded-[20px] bg-[#18181B] p-4 text-[#FAF9F6] shadow-[0_8px_28px_rgba(0,0,0,0.22)] ring-1 ring-white/10">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F04E23]/20 text-[#F04E23]">
+                      <Film className="h-4 w-4" aria-hidden="true" />
+                    </span>
+                    <h3 className="text-[14px] font-extrabold tracking-tight text-white">
+                      {t.reels.banterReelsHeading}
+                    </h3>
+                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/80">
+                      {state.reels.length}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedDroppedReelUrl(null);
+                      setReelInitialMode("roastreel");
+                      setReelInitialStep("camera");
+                      setReelSkipPhotoPrompt(false);
+                      setReelOpen(true);
+                    }}
+                    className="inline-flex min-h-[32px] items-center gap-1 rounded-full bg-white/10 px-3 text-[11.5px] font-bold text-white hover:bg-white/15 active:scale-95 transition-transform"
+                  >
+                    <span>+ {t.reels.stickyCta}</span>
+                  </button>
+                </div>
+
+                <div className="mt-3 flex flex-col gap-2.5">
+                  {state.reels.map((reel, idx) => (
+                    <div
+                      key={reel.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl bg-white/[0.06] px-3.5 py-3 ring-1 ring-white/10"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[12px] font-bold text-white">
+                            {reel.createdBy}
+                          </span>
+                          {idx === 0 && (
+                            <span className="rounded-full bg-[#F04E23] px-1.5 py-0.5 text-[9px] font-black uppercase leading-none tracking-wider text-white">
+                              {t.reels.newBadge}
+                            </span>
+                          )}
+                        </div>
+                        {reel.quoteText && (
+                          <p className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-white/70">
+                            &ldquo;{reel.quoteText}&rdquo;
+                          </p>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedDroppedReelUrl(reel.videoUrl);
+                          setReelInitialMode("roastreel");
+                          setReelInitialStep("handoff");
+                          setReelSkipPhotoPrompt(true);
+                          setReelOpen(true);
+                        }}
+                        className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full bg-[#F04E23] px-3.5 text-[12px] font-bold text-white shadow-xs active:scale-[0.97] transition-transform"
+                      >
+                        <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                        <span>{t.reels.grabBtn}</span>
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <div className="mt-3 px-4">
+              <TableReelStickyPrompt
+                banter={state.banter}
+                roastReelUrl={null}
+                roastReelCreatedBy={null}
+                onOpenCapture={() => {
+                  setSelectedDroppedReelUrl(null);
+                  setReelInitialMode("smackshot");
+                  setReelInitialStep("camera");
+                  setReelSkipPhotoPrompt(false);
+                  setReelOpen(true);
+                }}
+                onOpenGrabReel={() => {}}
+              />
+            </div>
+          )}
         </>
       )}
 
@@ -2791,27 +2945,6 @@ export function TableSplitView({
         </>
       )}
 
-      {/* Step A Sticky Bottom Card: Capture the Table Reel / Dropped Reel Broadcast */}
-      <div className="px-4">
-        <TableReelStickyPrompt
-          banter={state.banter}
-          roastReelUrl={state.receipt.roastReelUrl}
-          roastReelCreatedBy={state.receipt.roastReelCreatedBy}
-          onOpenCapture={() => {
-            setReelInitialMode("smackshot");
-            setReelInitialStep("camera");
-            setReelSkipPhotoPrompt(false);
-            setReelOpen(true);
-          }}
-          onOpenGrabReel={() => {
-            setReelInitialMode("roastreel");
-            setReelInitialStep("handoff");
-            setReelSkipPhotoPrompt(true);
-            setReelOpen(true);
-          }}
-        />
-      </div>
-
       {/* Bottom Settlement Summary */}
       <footer className="border-t border-black/[0.08] dark:border-white/[0.06] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[13px] font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
         {t.table.footerSettled(settledCount, state.diners.length)} &bull;{" "}
@@ -2836,6 +2969,27 @@ export function TableSplitView({
       />
       </div>
       </div>
+
+      {/* Sticky Side "NEW" Reel Tab (appears for everyone when a reel is dropped; auto-hides after scroll) */}
+      <AnimatePresence>
+        {newReelTabVisible && state.reels.length > 0 && !reelOpen && (
+          <motion.button
+            type="button"
+            initial={{ x: 64, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 64, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            onClick={handleClickNewReelTab}
+            aria-label={t.reels.newReelSideTabAria}
+            className="fixed right-0 top-[56%] z-40 flex -translate-y-1/2 flex-col items-center gap-1 rounded-l-2xl border border-r-0 border-white/15 bg-[#18181B] px-2.5 py-2.5 text-white shadow-[0_8px_24px_rgba(0,0,0,0.3)] active:scale-95 transition-transform"
+          >
+            <span className="rounded-full bg-[#F04E23] px-1.5 py-0.5 text-[9px] font-black uppercase leading-none tracking-wider text-white">
+              {t.reels.newBadge}
+            </span>
+            <Film className="h-4 w-4 text-[#F04E23]" aria-hidden="true" />
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* Vaul Drawer: + Guest QR & Share */}
       <Drawer open={shareOpen} onOpenChange={setShareOpen}>
@@ -3034,7 +3188,7 @@ export function TableSplitView({
         dinersCount={state.diners.length}
         roastScript={reelTargetRoast?.script ?? state.receipt.roastScript}
         roastAudioUrl={reelTargetRoast?.audio_url ?? state.receipt.roastAudioUrl}
-        existingReelUrl={state.receipt.roastReelUrl}
+        existingReelUrl={selectedDroppedReelUrl ?? state.receipt.roastReelUrl}
         persona={reelTargetRoast?.persona_id ?? state.receipt.selectedPersona}
         smackLevel={
           reelTargetRoast?.smack_level ?? state.receipt.smackLevel

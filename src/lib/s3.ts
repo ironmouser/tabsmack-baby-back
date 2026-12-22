@@ -336,7 +336,8 @@ export async function uploadRoastReelVideo(params: {
   buffer: Buffer;
   slug: string;
   cacheTag: string;
-}): Promise<string> {
+  reelId?: string;
+}): Promise<{ s3Key: string; videoUrl: string }> {
   if (!isS3Configured()) {
     throw new Error("S3 storage is not configured for RoastReel upload");
   }
@@ -344,19 +345,27 @@ export async function uploadRoastReelVideo(params: {
   void ensureReelsLifecycleRule();
 
   const bucket = getS3Bucket()!;
-  const key = `reels/${params.slug}.mp4`;
+  const s3Key = params.reelId
+    ? `reels/${params.slug}-${params.reelId}.mp4`
+    : `reels/${params.slug}.mp4`;
 
   await getS3Client().send(
     new PutObjectCommand({
       Bucket: bucket,
-      Key: key,
+      Key: s3Key,
       Body: params.buffer,
       ContentType: "video/mp4",
       CacheControl: "public, max-age=259200",
     })
   );
 
-  return `/api/receipts/${params.slug}/reel?v=${encodeURIComponent(params.cacheTag)}`;
+  const idQuery = params.reelId
+    ? `id=${encodeURIComponent(params.reelId)}&`
+    : "";
+  return {
+    s3Key,
+    videoUrl: `/api/receipts/${params.slug}/reel?${idQuery}v=${encodeURIComponent(params.cacheTag)}`,
+  };
 }
 
 /**
