@@ -88,9 +88,11 @@ export default async function RootLayout({
             />
             <Script id="ga4-init" strategy="afterInteractive">
               {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', ${JSON.stringify(gaId)}, { send_page_view: true });`}
+window.gtag = function gtag(){window.dataLayer.push(arguments);};
+window.gtag('js', new Date());
+window.gtag('config', ${JSON.stringify(gaId)}, {
+  send_page_view: true${process.env.NODE_ENV !== "production" ? ",\n  debug_mode: true" : ""}
+});`}
             </Script>
           </>
         )}

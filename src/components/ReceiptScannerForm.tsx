@@ -535,6 +535,7 @@ export function ReceiptScannerForm({
                 roundNumber: 1,
                 usedAmmo: false,
                 partySize: Math.max(1, selectedCrew.length),
+                is18Plus: explicitMode,
               });
             }
           })

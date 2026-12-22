@@ -456,6 +456,7 @@ export function TableUpgradeDrawer({
       isRunback,
       roundNumber,
       partySize,
+      is18Plus: explicitMode,
     });
     try {
       const data = await requestUpgradeIntent(appliedPromoCode);
@@ -466,6 +467,7 @@ export function TableUpgradeDrawer({
           persona: selectedPersona,
           smackLevel,
           partySize,
+          is18Plus: explicitMode,
         });
         await completeUpgradeSuccess();
         return;
@@ -483,6 +485,7 @@ export function TableUpgradeDrawer({
         roundNumber,
         usedAmmo,
         partySize,
+        is18Plus: explicitMode,
       });
     } catch (err) {
       toast.error(
@@ -507,6 +510,7 @@ export function TableUpgradeDrawer({
           persona: selectedPersona,
           smackLevel,
           partySize,
+          is18Plus: explicitMode,
         });
         await completeUpgradeSuccess();
         return;
@@ -564,6 +568,7 @@ export function TableUpgradeDrawer({
         roundNumber,
         usedAmmo,
         partySize,
+        is18Plus: explicitMode,
         transactionId: paymentIntentId,
       });
     }

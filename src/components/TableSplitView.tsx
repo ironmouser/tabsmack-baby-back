@@ -764,6 +764,7 @@ export function TableSplitView({
         roundNumber,
         usedAmmo,
         partySize,
+        is18Plus: state.receipt.explicitMode,
       });
       if (isRunback) {
         analytics.roastRunback({
@@ -775,6 +776,7 @@ export function TableSplitView({
           smackLevel: state.receipt.smackLevel,
           usedAmmo,
           partySize,
+          is18Plus: state.receipt.explicitMode,
         });
       }
       await refreshState();

@@ -360,6 +360,21 @@ export function BanterTheater({
       if (!res.ok) {
         throw new Error("Reaction failed");
       }
+      if (!hasReacted) {
+        const totalTableReactions = banter.reduce((sum, item) => {
+          const list =
+            item.id === event.id
+              ? nextList
+              : (optimisticReactions[item.id] ?? item.reactions ?? []);
+          return sum + list.reduce((s, r) => s + r.count, 0);
+        }, 0);
+        analytics.banterReaction({
+          reactionCount: totalTableReactions,
+          roundNumber,
+          partySize,
+          smackLevel,
+        });
+      }
       await onRefreshState();
     } catch {
       setOptimisticReactions((prev) => {

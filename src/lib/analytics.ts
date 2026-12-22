@@ -104,6 +104,7 @@ export const analytics = {
     isRunback: boolean;
     roundNumber: number;
     partySize: number;
+    is18Plus: boolean;
   }) {
     trackEvent("upgrade_selected", {
       upgrade_type: opts.upgradeType,
@@ -112,6 +113,7 @@ export const analytics = {
       is_runback: String(opts.isRunback),
       round_number: opts.roundNumber,
       party_size: opts.partySize,
+      is_18_plus: String(opts.is18Plus),
     });
   },
 
@@ -124,6 +126,7 @@ export const analytics = {
     roundNumber: number;
     usedAmmo: boolean;
     partySize: number;
+    is18Plus: boolean;
   }) {
     trackEvent("begin_checkout", {
       value: opts.value,
@@ -135,6 +138,7 @@ export const analytics = {
       round_number: opts.roundNumber,
       used_ammo: String(opts.usedAmmo),
       party_size: opts.partySize,
+      is_18_plus: String(opts.is18Plus),
     });
   },
 
@@ -147,6 +151,7 @@ export const analytics = {
     roundNumber: number;
     usedAmmo: boolean;
     partySize: number;
+    is18Plus: boolean;
     transactionId?: string;
   }) {
     if (opts.value <= 0) return;
@@ -160,6 +165,7 @@ export const analytics = {
       round_number: opts.roundNumber,
       used_ammo: String(opts.usedAmmo),
       party_size: opts.partySize,
+      is_18_plus: String(opts.is18Plus),
       ...(opts.transactionId ? { transaction_id: opts.transactionId } : {}),
     });
   },
@@ -170,6 +176,7 @@ export const analytics = {
     persona: string;
     smackLevel: number | string;
     partySize: number;
+    is18Plus: boolean;
   }) {
     trackEvent("promo_upgrade_redeemed", {
       coupon: opts.coupon.slice(0, 100),
@@ -177,6 +184,7 @@ export const analytics = {
       persona: opts.persona,
       smack_level: toSmackLevelLabel(opts.smackLevel),
       party_size: opts.partySize,
+      is_18_plus: String(opts.is18Plus),
     });
   },
 
@@ -187,6 +195,7 @@ export const analytics = {
     roundNumber: number;
     usedAmmo: boolean;
     partySize: number;
+    is18Plus: boolean;
   }) {
     trackEvent("roast_generated", {
       persona: opts.persona,
@@ -195,6 +204,7 @@ export const analytics = {
       round_number: opts.roundNumber,
       used_ammo: String(opts.usedAmmo),
       party_size: opts.partySize,
+      is_18_plus: String(opts.is18Plus),
     });
   },
 
@@ -205,6 +215,7 @@ export const analytics = {
     smackLevel: number | string;
     usedAmmo: boolean;
     partySize: number;
+    is18Plus: boolean;
   }) {
     trackEvent("roast_runback", {
       round_number: opts.roundNumber,
@@ -213,6 +224,21 @@ export const analytics = {
       smack_level: toSmackLevelLabel(opts.smackLevel),
       used_ammo: String(opts.usedAmmo),
       party_size: opts.partySize,
+      is_18_plus: String(opts.is18Plus),
+    });
+  },
+
+  banterReaction(opts: {
+    reactionCount: number;
+    roundNumber: number;
+    partySize: number;
+    smackLevel: number | string;
+  }) {
+    trackEvent("banter_reaction", {
+      reaction_count: opts.reactionCount,
+      round_number: opts.roundNumber,
+      party_size: opts.partySize,
+      smack_level: toSmackLevelLabel(opts.smackLevel),
     });
   },
 
