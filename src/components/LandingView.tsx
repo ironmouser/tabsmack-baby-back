@@ -57,6 +57,7 @@ export function LandingView({ isDev }: LandingViewProps) {
     <div className="flex flex-col pb-10">
       <AppHeader
         title="TabSmack"
+        opaque
         onMenuClick={() => setSettingsOpen(true)}
       />
 

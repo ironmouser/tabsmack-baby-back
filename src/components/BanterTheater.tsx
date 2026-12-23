@@ -653,7 +653,7 @@ export function BanterTheater({
               <button
                 type="button"
                 onClick={() => openChatDrawer(false)}
-                className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-[#FAF9F6] dark:bg-white/[0.05] px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
+                className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-white/75 dark:bg-[#1C1110]/72 backdrop-blur-md px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
               >
                 <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
                   {roastTag}
@@ -661,7 +661,7 @@ export function BanterTheater({
                 <span className="mt-1 block">{displayContent}</span>
               </button>
             ) : (
-              <div className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-[#FAF9F6] dark:bg-white/[0.05] px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
+              <div className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-white/75 dark:bg-[#1C1110]/72 backdrop-blur-md px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
                 <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
                   {roastTag}
                 </span>
@@ -1196,7 +1196,7 @@ export function BanterTheater({
                   onKeyDown={(e) =>
                     handleComposerKeyDown(e, inlineFormRef.current)
                   }
-                  className="h-auto max-h-[4lh] min-h-[42px] w-full resize-none rounded-full border border-[#FF4D1C]/50 bg-white dark:bg-[#18181B] px-4 py-2.5 text-[16px] leading-snug text-[#18181B] dark:text-[#FAF9F6] [field-sizing:content] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#FF4D1C] focus:ring-2 focus:ring-[#FF4D1C]/25 focus:outline-none sm:text-[14px]"
+                  className="h-auto max-h-[4lh] min-h-[42px] w-full resize-none rounded-full border border-[#FF4D1C]/50 bg-black/[0.04] dark:bg-white/[0.06] backdrop-blur-md px-4 py-2.5 text-[16px] leading-snug text-[#18181B] dark:text-[#FAF9F6] [field-sizing:content] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#FF4D1C] focus:ring-2 focus:ring-[#FF4D1C]/25 focus:outline-none sm:text-[14px]"
                 />
                 {isComposerFocused && (
                   <button
@@ -1311,7 +1311,7 @@ export function BanterTheater({
                     {superlatives.map((award, idx) => (
                       <div
                         key={`${award.dinerName}-${idx}`}
-                        className="flex items-start gap-2.5 rounded-2xl border border-amber-500/60 bg-amber-500/[0.08] px-3.5 py-2.5 text-[12px]"
+                        className="flex items-start gap-2.5 rounded-2xl border border-amber-500/45 bg-amber-500/10 px-3.5 py-2.5 text-[12px]"
                       >
                         <Trophy
                           className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]"

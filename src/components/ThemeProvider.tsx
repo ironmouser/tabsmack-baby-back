@@ -37,6 +37,16 @@ const ThemeContext = createContext<ThemeContextValue>({
 function applyResolvedTheme(next: AppTheme) {
   if (typeof document === "undefined") return;
   document.documentElement.classList.toggle("dark", next === "dark");
+  const color = next === "dark" ? "#0A0A0A" : "#F8F7F5";
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    metas.forEach((meta) => meta.setAttribute("content", color));
+  } else {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = color;
+    document.head.appendChild(meta);
+  }
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {

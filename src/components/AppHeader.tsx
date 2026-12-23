@@ -14,6 +14,7 @@ interface AppHeaderProps {
   onMenuClick: () => void;
   href?: string;
   transparent?: boolean;
+  opaque?: boolean;
 }
 
 export function AppHeader({
@@ -25,6 +26,7 @@ export function AppHeader({
   onMenuClick,
   href = "/",
   transparent = false,
+  opaque = false,
 }: AppHeaderProps) {
   const { t } = useLocale();
   const initial = userName?.trim().charAt(0).toUpperCase() || null;
@@ -59,7 +61,9 @@ export function AppHeader({
       className={`sticky top-0 z-30 w-full transition-colors ${
         transparent
           ? "bg-transparent"
-          : "bg-[#F8F7F5]/90 dark:bg-[#0A0A0A]/90 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.06]"
+          : opaque
+            ? "bg-[#f0ece9] dark:bg-[#110c0b] border-b border-black/[0.08] dark:border-white/[0.06]"
+            : "bg-white/55 dark:bg-[#0E0A0A]/50 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.08]"
       }`}
     >
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)]">

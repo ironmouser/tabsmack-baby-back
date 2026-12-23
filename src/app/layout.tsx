@@ -10,7 +10,7 @@ import "./globals.css";
 
 const themeInitScript = `(function(){try{var m=localStorage.getItem(${JSON.stringify(
   THEME_MODE_STORAGE_KEY
-)});var r=m==="light"?"light":(m==="auto"?(new Date().getHours()>=6&&new Date().getHours()<18?"light":"dark"):"dark");var root=document.documentElement;root.classList.toggle("dark",r==="dark");}catch(e){}})();`;
+)});var r=m==="light"?"light":(m==="auto"?(new Date().getHours()>=6&&new Date().getHours()<18?"light":"dark"):"dark");var root=document.documentElement;root.classList.toggle("dark",r==="dark");var meta=document.querySelector('meta[name="theme-color"]');if(meta){meta.setAttribute("content",r==="dark"?"#0A0A0A":"#F8F7F5");}}catch(e){}})();`;
 
 const inter = Inter({
   subsets: ["latin"],
@@ -49,6 +49,10 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0A" },
+    { media: "(prefers-color-scheme: light)", color: "#F8F7F5" },
+  ],
 };
 
 export default async function RootLayout({
@@ -62,7 +66,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#000000]`}
+      className={`${inter.variable} dark bg-[#F8F7F5] dark:bg-[#0A0A0A]`}
       suppressHydrationWarning
     >
       <head>
@@ -88,7 +92,7 @@ export default async function RootLayout({
       </head>
       <body
         suppressHydrationWarning
-        className="m-0 min-h-dvh bg-[#FAF9F6] dark:bg-[#000000] font-sans text-[#18181B] dark:text-[#E4DFDB] antialiased"
+        className="m-0 min-h-dvh bg-[#F8F7F5] dark:bg-[#0A0A0A] font-sans text-[#18181B] dark:text-[#E4DFDB] antialiased"
       >
         {gaId && (
           <>
@@ -110,7 +114,7 @@ window.gtag('config', ${JSON.stringify(gaId)}, {
           <LocaleProvider initialLocale={initialLocale}>
             <div
               vaul-drawer-wrapper=""
-              className="relative min-h-dvh bg-[#FAF9F6] dark:bg-[#000000]"
+              className="relative min-h-dvh bg-transparent"
             >
               <div className="relative z-10">{children}</div>
             </div>

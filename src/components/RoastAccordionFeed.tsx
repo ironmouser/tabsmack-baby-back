@@ -367,7 +367,7 @@ export function RoastAccordionFeed({
 
                   {/* Roast Script */}
                   {roast.script && (
-                    <div className="rounded-2xl bg-[#F5F3EF] dark:bg-white/[0.06] px-3.5 py-3">
+                    <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] px-3.5 py-3">
                       <div className="mb-2 flex items-center gap-2.5">
                         <PersonaAvatar
                           personaId={roast.persona_id}
@@ -411,7 +411,7 @@ export function RoastAccordionFeed({
                       {roast.superlatives.map((award, idx) => (
                         <div
                           key={`${roast.id}-award-${idx}`}
-                          className="flex items-start gap-2.5 rounded-xl border border-amber-500/60 bg-amber-500/[0.08] px-3.5 py-2.5 text-[12.5px]"
+                          className="flex items-start gap-2.5 rounded-xl border border-amber-500/45 bg-amber-500/10 px-3.5 py-2.5 text-[12.5px]"
                         >
                           <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
                           <div>
