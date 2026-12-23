@@ -653,7 +653,7 @@ export function BanterTheater({
               <button
                 type="button"
                 onClick={() => openChatDrawer(false)}
-                className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-white/75 dark:bg-[#1C1110]/72 backdrop-blur-md px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
+                className="block w-full rounded-r-xl border border-white/65 dark:border-white/[0.14] border-l-2 border-l-[#FF4D1C] border-dashed bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
               >
                 <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
                   {roastTag}
@@ -661,7 +661,7 @@ export function BanterTheater({
                 <span className="mt-1 block">{displayContent}</span>
               </button>
             ) : (
-              <div className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-white/75 dark:bg-[#1C1110]/72 backdrop-blur-md px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
+              <div className="block w-full rounded-r-xl border border-white/65 dark:border-white/[0.14] border-l-2 border-l-[#FF4D1C] border-dashed bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
                 <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
                   {roastTag}
                 </span>

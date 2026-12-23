@@ -204,70 +204,84 @@ body {
 
   /* Tier 0: Recessed / Inset Track & Nested Sub-Cards */
   .surface-recessed {
-    background-color: rgba(0, 0, 0, 0.03);
-    border: 1px solid rgba(0, 0, 0, 0.1);
+    background-color: rgba(255, 255, 255, 0.34);
+    border: 1px solid rgba(0, 0, 0, 0.08);
   }
   .dark .surface-recessed {
     background-color: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.11);
   }
 
   /* Tier 1: Grounded Utility Surface (compact toolbars, secondary cards) */
   .elev-1 {
-    background-color: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    background-color: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      0 10px 28px -10px rgba(24, 24, 27, 0.12);
   }
   .dark .elev-1 {
-    background-color: rgba(28, 17, 16, 0.72);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background-color: rgba(18, 13, 12, 0.46);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 10px 30px -10px rgba(0, 0, 0, 0.45);
   }
 
   /* Tier 2: Raised Interactive Card (Banter Theater, Cheat Sheet, Setup cards) */
   .elev-2 {
-    background-color: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    background-color: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      0 10px 28px -10px rgba(24, 24, 27, 0.12);
   }
   .dark .elev-2 {
-    background-color: rgba(28, 17, 16, 0.72);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background-color: rgba(18, 13, 12, 0.46);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 10px 30px -10px rgba(0, 0, 0, 0.45);
   }
 
   /* Prominent Chat / Threads Card */
   .elev-chat {
-    background-color: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    background-color: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      0 10px 28px -10px rgba(24, 24, 27, 0.12);
   }
   .dark .elev-chat {
-    background-color: rgba(28, 17, 16, 0.72);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background-color: rgba(18, 13, 12, 0.46);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 10px 30px -10px rgba(0, 0, 0, 0.45);
   }
 
   /* Tier 3: Focal Hero Card (Itemized Receipt, Snap Receipt, Login Card, Active Payment) */
   .elev-3 {
-    background-color: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(0, 0, 0, 0.08);
+    background-color: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    border: 1px solid rgba(255, 255, 255, 0.65);
     box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.04),
-      0 6px 18px -6px rgba(0, 0, 0, 0.06);
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      0 10px 28px -10px rgba(24, 24, 27, 0.12);
   }
   .dark .elev-3 {
-    background-color: rgba(28, 17, 16, 0.72);
-    border-color: rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    background-color: rgba(18, 13, 12, 0.46);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 10px 30px -10px rgba(0, 0, 0, 0.45);
   }
 
   /* Rich Media / Audio Dark Charcoal Glassmorphic Card */
@@ -341,19 +355,19 @@ body {
   }
 
   .receipt-paper-surface {
-    --receipt-bg: rgba(255, 255, 255, 0.75);
-    --receipt-bg-bottom: rgba(255, 255, 255, 0.75);
-    background: rgba(255, 255, 255, 0.75);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    --receipt-bg: rgba(255, 255, 255, 0.52);
+    --receipt-bg-bottom: rgba(255, 255, 255, 0.52);
+    background: rgba(255, 255, 255, 0.52);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
   }
 
   .dark .receipt-paper-surface {
-    --receipt-bg: rgba(28, 17, 16, 0.72);
-    --receipt-bg-bottom: rgba(28, 17, 16, 0.72);
-    background: rgba(28, 17, 16, 0.72);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+    --receipt-bg: rgba(18, 13, 12, 0.46);
+    --receipt-bg-bottom: rgba(18, 13, 12, 0.46);
+    background: rgba(18, 13, 12, 0.46);
+    backdrop-filter: blur(18px) saturate(145%);
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
   }
 }
 

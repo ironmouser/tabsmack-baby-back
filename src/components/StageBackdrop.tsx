@@ -11,20 +11,20 @@ const VARIANT_IMAGES: Record<
   bokeh: {
     dark: "/images/backgrounds/bg-bokeh-dark.jpg",
     light: "/images/backgrounds/bg-bokeh-light.jpg",
-    darkOpacity: "opacity-[0.30]",
-    lightOpacity: "opacity-[0.34]",
+    darkOpacity: "opacity-[0.88]",
+    lightOpacity: "opacity-[0.80]",
   },
   brick: {
     dark: "/images/backgrounds/bg-brick-dark.jpg",
     light: "/images/backgrounds/bg-brick-light.jpg",
-    darkOpacity: "opacity-[0.22]",
-    lightOpacity: "opacity-[0.28]",
+    darkOpacity: "opacity-[0.82]",
+    lightOpacity: "opacity-[0.72]",
   },
   mic: {
     dark: "/images/backgrounds/bg-mic-dark.jpg",
     light: "/images/backgrounds/bg-mic-light.jpg",
-    darkOpacity: "opacity-[0.30]",
-    lightOpacity: "opacity-[0.34]",
+    darkOpacity: "opacity-[0.90]",
+    lightOpacity: "opacity-[0.82]",
   },
 };
 
@@ -64,14 +64,17 @@ export function StageBackdrop({
       {/* Light mode soft scrim */}
       <div
         className="absolute inset-0 dark:hidden"
-        style={{ backgroundColor: "rgba(248, 247, 245, 0.55)" }}
+        style={{
+          background:
+            "linear-gradient(to bottom, rgba(248, 247, 245, 0.18) 0%, rgba(248, 247, 245, 0.34) 100%)",
+        }}
       />
-      {/* Dark mode radial/vertical scrim */}
+      {/* Dark mode subtle vignette scrim */}
       <div
         className="absolute inset-0 hidden dark:block"
         style={{
           background:
-            "linear-gradient(to bottom, rgba(10, 10, 10, 0.45), rgba(10, 10, 10, 0.75))",
+            "linear-gradient(to bottom, rgba(10, 10, 10, 0.12) 0%, rgba(10, 10, 10, 0.25) 55%, rgba(10, 10, 10, 0.50) 100%)",
         }}
       />
     </div>
