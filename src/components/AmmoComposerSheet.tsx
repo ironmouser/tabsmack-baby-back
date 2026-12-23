@@ -35,8 +35,7 @@ export function AmmoComposerSheet({
   inputRef: externalInputRef,
 }: AmmoComposerSheetProps) {
   const { locale, t } = useLocale();
-  const { isKeyboardOpen, viewportHeight, viewportTop } =
-    useVisualViewportHeight();
+  const { bottomOffset } = useVisualViewportHeight(open);
   const internalInputRef = useRef<HTMLInputElement | null>(null);
   const inputRef = externalInputRef ?? internalInputRef;
 
@@ -220,7 +219,15 @@ export function AmmoComposerSheet({
 
   return (
     <>
-      {/* Always-mounted flex-docked composer (no fixed positioning or backdrop, so iOS cannot float/scroll it) */}
+      {open && (
+        <div
+          aria-hidden="true"
+          onClick={() => onOpenChange(false)}
+          className="fixed inset-0 z-30 bg-black/70 backdrop-blur-[4px]"
+        />
+      )}
+
+      {/* Always-mounted composer anchored flush above iOS visualViewport with solid bottom skirt */}
       <form
         onSubmit={handleSubmit}
         role={open ? "dialog" : undefined}
@@ -228,20 +235,19 @@ export function AmmoComposerSheet({
         aria-label={open ? t.ammo.composerTitle : undefined}
         aria-hidden={!open}
         style={
-          open && isKeyboardOpen && viewportHeight !== null
+          open
             ? {
-                top: `${viewportTop + viewportHeight}px`,
-                transform: "translateY(-100%)",
+                bottom: `${bottomOffset}px`,
               }
             : undefined
         }
         className={
           open
-            ? `${
-                isKeyboardOpen && viewportHeight !== null
-                  ? "fixed inset-x-0 z-40 pb-2.5"
-                  : "sticky bottom-0 z-40 pb-[max(0.65rem,env(safe-area-inset-bottom))]"
-              } mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 [overflow:clip] rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)]`
+            ? `fixed inset-x-0 z-40 ${
+                bottomOffset > 0
+                  ? "pb-2.5"
+                  : "pb-[max(0.65rem,env(safe-area-inset-bottom))]"
+              } mx-auto flex w-full max-w-md shrink-0 flex-col gap-2 rounded-t-[20px] border-t border-x border-[#EBE8E2] dark:border-white/12 bg-[#FAF9F6] dark:bg-[#110c0b] px-3 pt-2.5 shadow-[0_-8px_28px_rgba(0,0,0,0.22)] after:pointer-events-none after:fixed after:left-0 after:right-0 after:top-full after:h-[100vh] after:bg-[#FAF9F6] dark:after:bg-[#110c0b] after:content-['']`
             : "h-0 w-full max-w-md shrink-0 [overflow:clip] opacity-0 pointer-events-none"
         }
       >

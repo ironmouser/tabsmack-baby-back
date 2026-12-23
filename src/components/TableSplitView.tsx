@@ -1230,7 +1230,7 @@ export function TableSplitView({
         <div className="px-4">
           <nav
             aria-label="Table phases"
-            className="grid grid-cols-4 rounded-full bg-white/85 dark:bg-[#0E0A0A]/82 p-1 border border-black/[0.08] dark:border-white/[0.1]"
+            className="grid grid-cols-4 rounded-full bg-[color-mix(in_oklab,var(--color-white)_55%,transparent)] dark:bg-[oklab(15.0064%_.00668417_.00216696/0.55)] p-1 border border-black/[0.08] dark:border-white/[0.1]"
           >
             {(
               [

@@ -192,8 +192,8 @@ export function BanterTheater({
   const [clapBackError, setClapBackError] = useState<string | null>(null);
   const [showAllInline, setShowAllInline] = useState(false);
   const [isComposerFocused, setIsComposerFocused] = useState(false);
-  const { isKeyboardOpen, viewportHeight, viewportTop } =
-    useVisualViewportHeight();
+  const { isKeyboardOpen, bottomOffset } =
+    useVisualViewportHeight(isComposerFocused);
   const [memeRejection, setMemeRejection] = useState<{
     open: boolean;
     memeUrl: string | null;
@@ -1126,21 +1126,35 @@ export function BanterTheater({
 
       {/* Option A: Persistent IG/Facebook-Style Bottom Composer & Summary Dock */}
       {standalone && (
-        <div
-          style={
-            isKeyboardOpen && viewportHeight !== null && !dockHidden
-              ? {
-                  top: `${viewportTop + viewportHeight}px`,
-                  transform: "translateY(-100%)",
-                }
-              : undefined
-          }
-          className={`${
-            isKeyboardOpen && viewportHeight !== null
-              ? "fixed inset-x-0 z-40 mx-auto w-full max-w-md pb-2.5"
-              : "sticky bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
-        >
+        <>
+          {isComposerFocused && !dockHidden && (
+            <div
+              aria-hidden="true"
+              onClick={() => {
+                setIsComposerFocused(false);
+                inlineComposerRef.current?.blur();
+              }}
+              className="fixed inset-0 z-30 bg-black/70 backdrop-blur-[4px]"
+            />
+          )}
+          <div
+            style={
+              (isComposerFocused || isKeyboardOpen) && !dockHidden
+                ? {
+                    bottom: `${bottomOffset}px`,
+                  }
+                : undefined
+            }
+            className={`${
+              isComposerFocused || isKeyboardOpen
+                ? `fixed inset-x-0 z-40 mx-auto w-full max-w-md ${
+                    bottomOffset > 0
+                      ? "pb-2.5"
+                      : "pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+                  } bg-[#FAF9F6] dark:bg-[#0E0A0A] after:pointer-events-none after:fixed after:left-0 after:right-0 after:top-full after:h-[100vh] after:bg-[#FAF9F6] dark:after:bg-[#0E0A0A] after:content-['']`
+                : "sticky bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md"
+            } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
+          >
           {!activeDiner ? (
             <button
               type="button"
@@ -1268,6 +1282,7 @@ export function BanterTheater({
             </button>
           )}
         </div>
+        </>
       )}
 
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
