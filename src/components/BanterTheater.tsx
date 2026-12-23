@@ -1139,13 +1139,13 @@ export function BanterTheater({
             isKeyboardOpen && viewportHeight !== null
               ? "fixed inset-x-0 z-40 mx-auto w-full max-w-md pb-2.5"
               : "sticky bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
+          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
         >
           {!activeDiner ? (
             <button
               type="button"
               onClick={onPromptSelectDiner}
-              className="flex min-h-[42px] w-full items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/12 bg-white dark:bg-[#18181B] px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] active:scale-[0.98]"
+              className="flex min-h-[42px] w-full items-center justify-center rounded-full border border-black/[0.08] dark:border-white/12 bg-white/60 dark:bg-white/[0.08] backdrop-blur-md px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] active:scale-[0.98]"
             >
               {t.banter.pickNameBtn}
             </button>

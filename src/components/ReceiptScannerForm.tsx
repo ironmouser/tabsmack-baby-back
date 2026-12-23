@@ -1144,7 +1144,7 @@ export function ReceiptScannerForm({
                           className={`min-h-[38px] rounded-full px-3.5 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                             isSelected
                               ? "bg-[#F04E23] text-white shadow-xs"
-                              : "bg-[#FAF9F6] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
+                              : "bg-black/[0.04] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
                           }`}
                         >
                           {group.name}
@@ -1155,7 +1155,7 @@ export function ReceiptScannerForm({
                       type="button"
                       disabled={isLaunching || savingGroup}
                       onClick={() => setShowNewGroup((v) => !v)}
-                      className="flex min-h-[38px] items-center gap-1 rounded-full bg-[#FAF9F6] dark:bg-white/[0.06] px-3.5 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] active:scale-[0.98] transition-transform duration-150"
+                      className="flex min-h-[38px] items-center gap-1 rounded-full bg-black/[0.04] dark:bg-white/[0.06] px-3.5 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1] active:scale-[0.98] transition-transform duration-150"
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       {t.scanner.newGroupBtn}
@@ -1182,7 +1182,7 @@ export function ReceiptScannerForm({
                           placeholder={t.scanner.groupNamePlaceholder}
                           value={newGroupName}
                           onChange={(e) => setNewGroupName(e.target.value)}
-                          className="min-h-[44px] flex-1 rounded-xl bg-[#FAF9F6] dark:bg-white/[0.06] px-3 text-sm text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.1] dark:ring-white/[0.12] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:bg-white dark:focus:bg-white/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                          className="min-h-[44px] flex-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] px-3 text-sm text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.1] dark:ring-white/[0.12] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:bg-white/80 dark:focus:bg-white/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                         />
                         <button
                           type="submit"
@@ -1288,7 +1288,7 @@ export function ReceiptScannerForm({
                           placeholder={t.scanner.friendNamePlaceholder}
                           value={newFriendName}
                           onChange={(e) => setNewFriendName(e.target.value)}
-                          className="min-h-[44px] flex-1 rounded-xl bg-[#FAF9F6] dark:bg-white/[0.06] px-3 text-sm text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.1] dark:ring-white/[0.12] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:bg-white dark:focus:bg-white/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
+                          className="min-h-[44px] flex-1 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] px-3 text-sm text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.1] dark:ring-white/[0.12] placeholder:text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] focus:bg-white/80 dark:focus:bg-white/[0.08] focus:ring-2 focus:ring-[#F04E23] focus:outline-none"
                         />
                         <button
                           type="submit"
@@ -1342,7 +1342,7 @@ export function ReceiptScannerForm({
                       type="button"
                       disabled={isLaunching}
                       onClick={() => setEditingTip((v) => !v)}
-                      className="min-h-[30px] shrink-0 rounded-lg bg-white dark:bg-white/[0.08] px-2.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.12] hover:bg-[#FAF9F6] dark:hover:bg-white/[0.12] active:scale-[0.98] transition-transform duration-150"
+                      className="min-h-[30px] shrink-0 rounded-lg bg-black/[0.04] dark:bg-white/[0.08] px-2.5 text-[12px] font-semibold text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.12] hover:bg-black/[0.07] dark:hover:bg-white/[0.12] active:scale-[0.98] transition-transform duration-150"
                     >
                       {editingTip ? t.common.done : t.scanner.updateBtn}
                     </button>
@@ -1369,7 +1369,7 @@ export function ReceiptScannerForm({
                               className={`min-h-[42px] rounded-xl text-[13px] font-semibold tabular-nums transition-all duration-150 active:scale-[0.98] ${
                                 tipPercent === tip
                                   ? "bg-[#18181B] text-white"
-                                  : "bg-[#FAF9F6] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
+                                  : "bg-black/[0.04] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-1 ring-black/[0.08] dark:ring-white/[0.1]"
                               }`}
                             >
                               {tip}%

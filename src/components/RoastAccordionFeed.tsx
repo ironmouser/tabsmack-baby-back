@@ -158,7 +158,7 @@ export function RoastAccordionFeed({
           return (
             <div
               key={roast.id}
-              className="flex min-h-[48px] items-center justify-between gap-2 rounded-2xl border border-[#EBE8E2] dark:border-white/[0.1] bg-white dark:bg-[#1C1B1A] px-3.5 py-2 shadow-[0_1px_3px_rgba(24,24,27,0.04)]"
+              className="flex min-h-[48px] items-center justify-between gap-2 rounded-2xl border border-white/65 dark:border-white/[0.14] bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 px-3.5 py-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]"
             >
               {canQuickPlay ? (
                 <button
@@ -240,7 +240,7 @@ export function RoastAccordionFeed({
               {/* Expanded Card Body */}
               <div className="space-y-3 border-t border-dashed border-black/15 dark:border-white/[0.16] px-4 py-3.5">
               {roast.status === "generating" && (
-                <div className="flex items-center gap-2.5 rounded-2xl bg-[#FAF9F6] dark:bg-white/[0.04] px-3.5 py-3 text-[13px] font-medium text-[#71717A] dark:text-[#E4DFDB]/80">
+                <div className="flex items-center gap-2.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] px-3.5 py-3 text-[13px] font-medium text-[#71717A] dark:text-[#E4DFDB]/80">
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#F04E23]" />
                   <span>{t.banter.generatingRoundStatus(persona.name)}</span>
                 </div>
@@ -349,7 +349,7 @@ export function RoastAccordionFeed({
                           type="button"
                           disabled={sharingAudio}
                           onClick={() => onShareRoastAudio(roast)}
-                          className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#EBE8E2] bg-white px-4 text-[12.5px] font-semibold text-[#18181B] transition-colors hover:bg-[#FAF9F6] active:scale-[0.98] disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.06] dark:text-[#FAF9F6] dark:hover:bg-white/[0.1]"
+                          className="inline-flex min-h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-black/[0.08] bg-white/60 backdrop-blur-md px-4 text-[12.5px] font-semibold text-[#18181B] transition-colors hover:bg-white/80 active:scale-[0.98] disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.06] dark:text-[#FAF9F6] dark:hover:bg-white/[0.1]"
                         >
                           <Send className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>
@@ -494,7 +494,7 @@ export function RoastAccordionFeed({
                                 </div>
                               )}
                               <div className="flex items-start gap-1.5">
-                                <div className="inline-block max-w-full rounded-2xl bg-[#F0F2F5] dark:bg-white/[0.07] px-3 py-2 text-[13.5px] leading-[1.4] text-[#18181B] dark:text-[#FAF9F6] wrap-break-word">
+                                <div className="inline-block max-w-full rounded-2xl bg-black/[0.04] dark:bg-white/[0.07] px-3 py-2 text-[13.5px] leading-[1.4] text-[#18181B] dark:text-[#FAF9F6] wrap-break-word">
                                   <span className="block text-[12px] font-bold">
                                     {displayAuthor}
                                   </span>

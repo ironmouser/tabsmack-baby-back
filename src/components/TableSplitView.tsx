@@ -1407,8 +1407,8 @@ export function TableSplitView({
                     onClick={() => selectActiveDiner(diner.id)}
                     className={`flex min-h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                       isSelected
-                        ? "bg-white dark:bg-[#110c0b] text-[#18181B] dark:text-[#E4DFDB] border border-[#f04e2399]"
-                        : "bg-white dark:bg-[#110c0b] text-[#71717A] dark:text-[#E4DFDB]/75 border border-[#EBE8E2] dark:border-white/[0.1]"
+                        ? "bg-white/75 dark:bg-[#120D0C]/70 backdrop-blur-md text-[#18181B] dark:text-[#E4DFDB] border border-[#f04e2399]"
+                        : "bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-md text-[#71717A] dark:text-[#E4DFDB]/75 border border-white/65 dark:border-white/[0.12]"
                     }`}
                   >
                     <span>{diner.firstName}</span>
@@ -1453,7 +1453,7 @@ export function TableSplitView({
                     onBlur={() => {
                       if (!newDinerName.trim()) setAddDinerOpen(false);
                     }}
-                    className="min-h-[38px] w-32 rounded-full bg-white dark:bg-[#110c0b] px-3 text-[13px] text-[#18181B] dark:text-[#E4DFDB] border border-[#EBE8E2] dark:border-white/[0.12] placeholder:text-[#71717A] focus:border-[#F04E23] focus:outline-none"
+                    className="min-h-[38px] w-32 rounded-full bg-white/60 dark:bg-white/[0.06] backdrop-blur-md px-3 text-[13px] text-[#18181B] dark:text-[#E4DFDB] border border-black/[0.08] dark:border-white/[0.12] placeholder:text-[#71717A] focus:border-[#F04E23] focus:outline-none"
                   />
                   {newDinerName.trim() && (
                     <button
@@ -2490,7 +2490,7 @@ export function TableSplitView({
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ type: "spring", stiffness: 420, damping: 30 }}
                   onClick={() => openUpgradeDrawer(null)}
-                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full border border-[#18181B]/20 dark:border-white/20 bg-white dark:bg-transparent hover:bg-[#F5F3EF] dark:hover:bg-white/[0.06] px-3.5 text-[12.5px] font-bold leading-none text-[#18181B] dark:text-[#FAF9F6] whitespace-nowrap transition-transform active:scale-[0.97]"
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full border border-[#18181B]/20 dark:border-white/20 bg-white/55 dark:bg-white/[0.05] backdrop-blur-md hover:bg-white/75 dark:hover:bg-white/[0.08] px-3.5 text-[12.5px] font-bold leading-none text-[#18181B] dark:text-[#FAF9F6] whitespace-nowrap transition-transform active:scale-[0.97]"
                 >
                   <span>{t.banter.runItBackPill}</span>
                 </motion.button>
@@ -3052,7 +3052,7 @@ export function TableSplitView({
                 <button
                   type="button"
                   onClick={() => setSummaryFeedbackOpen(true)}
-                  className="shrink-0 rounded-full bg-[#EFECE6] dark:bg-white/[0.08] px-3.5 py-2 text-[12px] font-bold text-[#18181B] dark:text-[#E4DFDB] hover:bg-[#E5E1D8] dark:hover:bg-white/[0.14] active:scale-[0.98] transition-all"
+                  className="shrink-0 rounded-full bg-black/[0.05] dark:bg-white/[0.08] px-3.5 py-2 text-[12px] font-bold text-[#18181B] dark:text-[#E4DFDB] hover:bg-black/[0.08] dark:hover:bg-white/[0.14] active:scale-[0.98] transition-all"
                 >
                   {t.feedback.summaryCtaBtn}
                 </button>
