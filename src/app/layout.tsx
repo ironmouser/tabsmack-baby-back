@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Oswald } from "next/font/google";
+import { Inter } from "next/font/google";
 import Script from "next/script";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -15,18 +15,6 @@ const themeInitScript = `(function(){try{var m=localStorage.getItem(${JSON.strin
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-});
-
-const oswald = Oswald({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-oswald",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-jetbrains-mono",
 });
 
 export const metadata: Metadata = {
@@ -74,11 +62,21 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} ${oswald.variable} ${jetbrainsMono.variable} dark bg-[#FAF9F6] dark:bg-[#000000]`}
+      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#000000]`}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap"
+        />
         <meta
           name="impact-site-verification"
           content="dfb8d387-ddb1-4b71-973c-50198a409e9a"
