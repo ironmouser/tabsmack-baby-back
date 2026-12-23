@@ -34,6 +34,13 @@ export interface CachedReelAudioSegment {
   alignment: ElevenLabsAlignment;
 }
 
+export interface BeatTiming {
+  index: number;
+  text: string;
+  startSec: number;
+  endSec: number;
+}
+
 export const tableTierEnum = pgEnum("table_tier", [
   "free",
   "text_upgrade",
@@ -362,6 +369,7 @@ export const roasts = pgTable(
     summary: text("summary"),
     audioUrl: text("audio_url"),
     alignmentJson: jsonb("alignment_json").$type<ElevenLabsAlignment>(),
+    beatTimings: jsonb("beat_timings").$type<BeatTiming[] | null>(),
     superlativesJson: jsonb("superlatives_json").$type<TableSuperlative[]>(),
     featuredDinerIds: jsonb("featured_diner_ids")
       .$type<string[]>()

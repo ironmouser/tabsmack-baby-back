@@ -22,8 +22,8 @@ export function LandingView({ isDev }: LandingViewProps) {
 
   const heroImageUrl =
     theme === "light"
-      ? "/images/light-mode-background.png"
-      : "/images/dark-mode-background.png";
+      ? "/images/backgrounds/light-mode-background.png"
+      : "/images/backgrounds/dark-mode-background.png";
 
   if (guestMode) {
     return (

@@ -24,6 +24,7 @@ import { downsampleImageFile } from "@/lib/image-downsample";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
+import { StageBackdrop } from "@/components/StageBackdrop";
 import {
   FlameBadge,
   ReceiptCard,
@@ -627,9 +628,18 @@ export function ReceiptScannerForm({
 
   return (
     <>
+      <StageBackdrop
+        variant={
+          step === "capture"
+            ? null
+            : step === "roast"
+              ? "brick"
+              : "bokeh"
+        }
+      />
       {/* Editorial Wordmark & Wizard Step Indicator on Warm Cream Canvas */}
       {step !== "capture" && (
-      <div className="pt-1 text-center">
+      <div className="relative z-10 pt-1 text-center">
         <div className="flex justify-center">
           <Image
             src="/logos/logo-default-full-color.png"
@@ -705,6 +715,7 @@ export function ReceiptScannerForm({
       </div>
       )}
 
+      <div className="relative z-10">
       <AnimatePresence mode="wait">
         {step === "capture" && (
           <motion.div
@@ -1304,8 +1315,8 @@ export function ReceiptScannerForm({
               <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
                 {/* CHOSEN TIP SUMMARY WITH OPTIONAL UPDATE */}
                 <section>
-                  <div className="surface-recessed flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <div className="surface-recessed flex items-start justify-between gap-2.5 rounded-xl px-3.5 py-2.5">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1.5 pt-0.5">
                       <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                         {t.scanner.chosenTipLabel}
                       </span>
@@ -1778,6 +1789,7 @@ export function ReceiptScannerForm({
           }
         }}
       />
+      </div>
     </>
   );
 }

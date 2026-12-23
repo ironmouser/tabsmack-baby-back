@@ -13,6 +13,7 @@ import {
 } from "@/db/schema";
 import { callOpenRouter, getRoastModel } from "@/lib/ai";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { computeBeatTimings } from "@/lib/beat-timings";
 import { synthesizeElevenLabsWithTimestamps } from "@/lib/elevenlabs";
 import { normalizeLocale } from "@/lib/i18n";
 import { getPersonaServerById } from "@/lib/personas-server";
@@ -514,6 +515,7 @@ export async function POST(req: NextRequest) {
             ) ?? persona.voiceSettings,
           dinerNames,
         });
+      const beatTimings = computeBeatTimings(script, alignment);
       roastAudioUrl = await uploadRoastAudio({
         buffer: audioBuffer,
         slug,
@@ -531,6 +533,7 @@ export async function POST(req: NextRequest) {
           .set({
             audioUrl: roastAudioUrl,
             alignmentJson: alignment,
+            beatTimings,
             status: "ready",
             updatedAt: new Date(),
           })

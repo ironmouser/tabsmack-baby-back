@@ -725,6 +725,8 @@ export const UI_COPY = {
       tabAwards: "Awards",
       tabClapBacks: (count: number) => `Clap Backs (${count})`,
       audioHighlightTag: (timeStr: string) => `AUDIO HIGHLIGHT · ${timeStr}`,
+      audioBeatTag: (beatNum: number, startStr: string, endStr: string) =>
+        `JOKE ${beatNum} · ${startStr}–${endStr}`,
       fullAudioTag: (timeStr: string) => `FULL AUDIO · ${timeStr}`,
       micDropCardTag: "MIC DROP",
       noTextClipsInRound: "No text excerpts for this round yet",
@@ -778,7 +780,7 @@ export const UI_COPY = {
       rateLimitedError:
         "You've sent enough feedback for now. Please try again in an hour.",
       genericError: "Could not send feedback. Please try again.",
-      summaryCtaPrompt: "How was TabSmack tonight?",
+      summaryCtaPrompt: "How was TabSmack",
       summaryCtaBtn: "Leave Feedback",
       summarySubmittedBadge: "Thanks for your feedback!",
     },
@@ -1492,6 +1494,8 @@ export const UI_COPY = {
       tabAwards: "Premios",
       tabClapBacks: (count: number) => `Respuestas (${count})`,
       audioHighlightTag: (timeStr: string) => `DESTACADO · ${timeStr}`,
+      audioBeatTag: (beatNum: number, startStr: string, endStr: string) =>
+        `CHISTE ${beatNum} · ${startStr}–${endStr}`,
       fullAudioTag: (timeStr: string) => `AUDIO COMPLETO · ${timeStr}`,
       micDropCardTag: "REMATE",
       noTextClipsInRound: "Aún no hay extractos de texto en esta ronda",
@@ -1545,7 +1549,7 @@ export const UI_COPY = {
       rateLimitedError:
         "Ya enviaste suficientes comentarios por ahora. Intenta de nuevo en una hora.",
       genericError: "No se pudieron enviar tus comentarios. Intenta de nuevo.",
-      summaryCtaPrompt: "¿Qué tal estuvo TabSmack hoy?",
+      summaryCtaPrompt: "¿Qué tal estuvo TabSmack?",
       summaryCtaBtn: "Dejar comentario",
       summarySubmittedBadge: "¡Gracias por tus comentarios!",
     },

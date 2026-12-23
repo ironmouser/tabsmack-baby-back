@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
+import { StageBackdrop } from "@/components/StageBackdrop";
 import { PersonaAvatar } from "@/components/PersonaAvatar";
 import {
   FlameBadge,
@@ -602,8 +603,9 @@ export function TableUpgradeDrawer({
       shouldScaleBackground={false}
       repositionInputs={false}
     >
-      <DrawerContent className="max-h-[90dvh]">
-        <DrawerHeader className="shrink-0">
+      <DrawerContent className="relative max-h-[90dvh] overflow-hidden">
+        <StageBackdrop variant="brick" contained />
+        <DrawerHeader className="relative z-10 shrink-0">
           <span className="inline-flex items-center justify-center gap-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
             {isRunback ? t.upgrade.encoreEyebrow : t.upgrade.eyebrow}
@@ -616,7 +618,7 @@ export function TableUpgradeDrawer({
           </DrawerDescription>
         </DrawerHeader>
 
-        <div className="min-h-0 flex-1 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-6">
+        <div className="relative z-10 min-h-0 flex-1 flex flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-3 pb-6">
           {clientSecret && stripePromise ? (
             <Elements
               key={`${clientSecret}-${theme}`}

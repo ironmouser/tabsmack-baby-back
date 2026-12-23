@@ -13,8 +13,10 @@ import {
   roastAmmo,
   roasts,
   roastReels,
+  type BeatTiming,
   type TableSuperlative,
 } from "@/db/schema";
+import { computeBeatTimings } from "@/lib/beat-timings";
 import {
   calculateSplit,
   type SplitCalculationResult,
@@ -85,6 +87,7 @@ export interface HydratedRoast {
   status: "generating" | "ready" | "failed";
   script: string | null;
   audio_url: string | null;
+  beat_timings: BeatTiming[] | null;
   superlatives: TableSuperlative[];
   error_message: string | null;
   explicit_mode: boolean;
@@ -300,6 +303,11 @@ export async function getReceiptStateBySlug(
     status: r.status,
     script: r.script ?? null,
     audio_url: r.audioUrl ?? null,
+    beat_timings:
+      r.beatTimings ??
+      (r.script && r.alignmentJson
+        ? computeBeatTimings(r.script, r.alignmentJson)
+        : null),
     superlatives: r.superlativesJson ?? [],
     error_message: r.errorMessage ?? null,
     explicit_mode: r.explicitMode,

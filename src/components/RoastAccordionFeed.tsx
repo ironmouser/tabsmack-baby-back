@@ -209,7 +209,7 @@ export function RoastAccordionFeed({
             key={roast.id}
             className="receipt-paper-surface overflow-hidden rounded-none"
           >
-            <div className="receipt-serrated-top bg-[#FAF9F6] dark:bg-[#000000]" />
+            <div className="receipt-serrated-top bg-transparent" />
             <div className="border-x border-black/[0.08] dark:border-white/[0.08]">
               {/* Unified Card Header */}
               <button
@@ -529,7 +529,7 @@ export function RoastAccordionFeed({
               )}
             </div>
             </div>
-            <div className="receipt-serrated-bottom bg-[#FAF9F6] dark:bg-[#000000]" />
+            <div className="receipt-serrated-bottom bg-transparent" />
           </div>
         );
       })}

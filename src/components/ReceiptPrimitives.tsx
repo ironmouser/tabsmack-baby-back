@@ -77,7 +77,7 @@ export function ReceiptCard({
 }) {
   return (
     <div className={`relative receipt-paper-surface rounded-none ${className}`}>
-      <div className="receipt-serrated-top bg-[#FAF9F6] dark:bg-[#000000]" />
+      <div className="receipt-serrated-top bg-transparent" />
       <div
         className={`relative overflow-hidden border-x border-black/[0.08] dark:border-white/[0.08] px-4 py-4 ${bodyClassName}`}
       >
@@ -92,7 +92,7 @@ export function ReceiptCard({
         />
         <div className="relative z-10">{children}</div>
       </div>
-      <div className="receipt-serrated-bottom bg-[#FAF9F6] dark:bg-[#000000]" />
+      <div className="receipt-serrated-bottom bg-transparent" />
     </div>
   );
 }

@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/drawer";
 import { Badge } from "@/components/ui/badge";
 import { AppHeader } from "@/components/AppHeader";
+import { StageBackdrop } from "@/components/StageBackdrop";
 import { AmmoComposerSheet } from "@/components/AmmoComposerSheet";
 import { BanterTheater } from "@/components/BanterTheater";
 import {
@@ -1183,6 +1184,15 @@ export function TableSplitView({
 
   return (
     <main className="relative flex min-h-dvh flex-col [overflow-x:clip]">
+      <StageBackdrop
+        variant={
+          activeTab === "roast"
+            ? "brick"
+            : activeTab === "summary"
+              ? "bokeh"
+              : "mic"
+        }
+      />
       <div ref={headerRef} className="sticky top-0 z-30 shrink-0">
         <AppHeader
           title="TabSmack"
@@ -1214,7 +1224,7 @@ export function TableSplitView({
         onMouseLeave={roastPopup.handleMouseLeave}
       />
 
-      <div className="flex-1">
+      <div className="relative z-10 flex-1">
       <div className="mx-auto flex w-full max-w-md flex-col gap-3.5 pt-3">
         {/* Segmented Pill 4-Tab Phase Switcher */}
         <div className="px-4">
@@ -1505,7 +1515,7 @@ export function TableSplitView({
 
             {/* Even Split Summary Banner */}
             {state.receipt.splitMode === "even" && (
-              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/85 dark:bg-[#12100F]/82 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] px-3.5 py-2.5">
                 <span className="text-[13px] font-medium text-[#18181B] dark:text-[#E4DFDB]">
                   {t.table.splitEvenlyBanner(state.diners.length)}
                 </span>
@@ -1521,10 +1531,12 @@ export function TableSplitView({
               </div>
             )}
 
-            {/* Receipt Item List Card (Matching Recent Tabs Style) */}
+            {/* Receipt Item List Card */}
             {(state.receipt.splitMode !== "even" || evenItemsExpanded) && (
-              <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
-                <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
+              <div className="receipt-paper-surface overflow-hidden rounded-none">
+                <div className="receipt-serrated-top bg-transparent" />
+                <div className="border-x border-black/[0.08] dark:border-white/[0.08] px-4 py-1">
+                  <div className="flex flex-col divide-y divide-dashed divide-black/15 dark:divide-white/[0.14]">
                   {state.items.map((item) => {
                     const claimers = item.claimedByDinerIds
                       .map((id) => state.diners.find((d) => d.id === id))
@@ -1613,12 +1625,14 @@ export function TableSplitView({
                       </div>
                     );
                   })}
+                  </div>
                 </div>
+                <div className="receipt-serrated-bottom bg-transparent" />
               </div>
             )}
 
             {/* Receipt Totals Footer Card */}
-            <div className="space-y-1.5 rounded-2xl bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-3.5 text-[13px] text-[#71717A] dark:text-[#E4DFDB]/65">
+            <div className="space-y-1.5 rounded-2xl bg-white/85 dark:bg-[#12100F]/82 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] px-4 py-3.5 text-[13px] text-[#71717A] dark:text-[#E4DFDB]/65">
               <div className="flex justify-between tabular-nums">
                 <span>{t.scanner.subtotal}</span>
                 <NumberFlow
@@ -1693,7 +1707,7 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA with Safe-Area Padding */}
           {hasUserClaimedOrSplitItem && (
-            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#F8F7F5]/90 dark:bg-[#0A0A0A]/90 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("settle")}
@@ -1729,7 +1743,7 @@ export function TableSplitView({
                 {t.table.hostToolsSub}
               </p>
             </div>
-            <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] p-4 flex flex-col gap-4">
+            <div className="overflow-hidden rounded-[20px] bg-white/85 dark:bg-[#12100F]/82 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] p-4 flex flex-col gap-4">
 
                 {/* Host Cash Confirmations ("Got Cash ✓") */}
                 {pendingCashDiners.length > 0 && (
@@ -2044,7 +2058,7 @@ export function TableSplitView({
 
                   return (
                     <>
-                      <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
+                      <div className="overflow-hidden rounded-[20px] bg-white/85 dark:bg-[#12100F]/82 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] px-4 py-1">
                         <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                           {paymentOptions.map((option) => {
                             const isSelected =
@@ -2438,7 +2452,7 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA routing to Roast tab */}
           {activeDiner?.paymentStatus === "paid" && (
-            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FAF9F6]/70 dark:bg-[#000000]/65 backdrop-blur-xl px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-[#F8F7F5]/90 dark:bg-[#0A0A0A]/90 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("roast")}
@@ -2717,7 +2731,7 @@ export function TableSplitView({
                     <span>{t.table.everyoneSettled}</span>
                   </div>
                 ) : (
-                  <div className="mt-3 overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
+                  <div className="mt-3 overflow-hidden rounded-[20px] bg-white/85 dark:bg-[#12100F]/82 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] px-4 py-1">
                     <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                       {unpaidDiners.map((diner) => (
                         <div
@@ -2879,7 +2893,7 @@ export function TableSplitView({
                         <span>{t.table.waitingOnOthers.allPaid}</span>
                       </div>
                     ) : (
-                      <div className="mt-2.5 overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] px-4 py-1">
+                      <div className="mt-2.5 overflow-hidden rounded-[20px] bg-white/85 dark:bg-[#12100F]/82 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.08] px-4 py-1">
                         <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                           {otherUnpaidDiners.map((diner) => (
                             <div
@@ -3049,7 +3063,7 @@ export function TableSplitView({
       )}
 
       {/* Bottom Settlement Summary */}
-      <footer className="border-t border-dashed border-black/15 dark:border-white/[0.14] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-mono text-[12px] font-bold uppercase tracking-wider tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+      <footer className="relative z-10 border-t border-dashed border-black/15 dark:border-white/[0.14] bg-[#F8F7F5]/90 dark:bg-[#0A0A0A]/90 backdrop-blur-md px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-mono text-[12px] font-bold uppercase tracking-wider tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
         {t.table.footerSettled(settledCount, state.diners.length)} &middot;{" "}
         <NumberFlow
           value={state.split.grandTotalCents / 100}

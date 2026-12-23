@@ -47,6 +47,7 @@ import { analytics } from "@/lib/analytics";
 import { RoastReelBackdrop } from "@/components/RoastReelBackdrop";
 import { SmackShotCard } from "@/components/SmackShotCard";
 import { getPersonaMetaById, type TableTier } from "@/lib/personas";
+import type { BeatTiming } from "@/db/schema";
 import type { HydratedBanterEvent, HydratedRoast } from "@/lib/receipt-data";
 import { resolveUpgradePricing } from "@/lib/upgrade-pricing";
 import { maskProfanity } from "@/utils/profanityMask";
@@ -81,6 +82,7 @@ interface PendingMomentSelection {
   preset: ReelMomentPreset;
   awardId: string | null;
   clapBackId: string | null;
+  beatIndex?: number | null;
 }
 
 const WAVEFORM_BAR_COUNT = 44;
@@ -515,6 +517,7 @@ export function TableReelSheet({
   );
   const [activePreset, setActivePreset] = useState<ReelMomentPreset>("highlight");
   const [selectedRoastId, setSelectedRoastId] = useState<string | null>(null);
+  const [selectedBeatIndex, setSelectedBeatIndex] = useState<number | null>(0);
   const [selectedAwardId, setSelectedAwardId] = useState<string | null>(null);
   const [selectedClapBackId, setSelectedClapBackId] = useState<string | null>(
     null
@@ -639,6 +642,26 @@ export function TableReelSheet({
     return activeRoundAwards[0] ?? null;
   }, [selectedMomentKind, activeRoundAwards, selectedAwardId]);
 
+  const activeBeats: BeatTiming[] = useMemo(
+    () => activeRoast?.beat_timings ?? [],
+    [activeRoast]
+  );
+  const selectedBeat: BeatTiming | null = useMemo(() => {
+    if (
+      selectedMomentKind !== "audio" ||
+      activePreset === "full" ||
+      selectedBeatIndex === null ||
+      activeBeats.length === 0
+    ) {
+      return null;
+    }
+    return (
+      activeBeats.find((b) => b.index === selectedBeatIndex) ??
+      activeBeats[0] ??
+      null
+    );
+  }, [selectedMomentKind, activePreset, selectedBeatIndex, activeBeats]);
+
   // Hero quote displayed on the 4:5 SmackShot card (spotlight Award or Clap Back when selected)
   const smackShotDisplayAuthor =
     selectedMomentKind === "award" && selectedAward
@@ -651,7 +674,9 @@ export function TableReelSheet({
       ? selectedAward.reason
       : selectedMomentKind === "clapback" && selectedClapBack
         ? selectedClapBack.text
-        : selectedRoast.text;
+        : selectedBeat
+          ? selectedBeat.text
+          : selectedRoast.text;
   const smackShotSecondaryAuthor =
     selectedMomentKind === "clapback" || selectedMomentKind === "award"
       ? null
@@ -682,10 +707,16 @@ export function TableReelSheet({
   // Reset trim window sensibly whenever clip duration or preset changes
   useEffect(() => {
     if (activePreset === "highlight") {
-      const win = Math.min(15, totalClipDurationSec);
-      setTrimStartSec(0);
-      setTrimEndSec(win);
-      setPreviewCurrentSec(0);
+      if (selectedBeat) {
+        setTrimStartSec(selectedBeat.startSec);
+        setTrimEndSec(selectedBeat.endSec);
+        setPreviewCurrentSec(selectedBeat.startSec);
+      } else {
+        const win = Math.min(15, totalClipDurationSec);
+        setTrimStartSec(0);
+        setTrimEndSec(win);
+        setPreviewCurrentSec(0);
+      }
     } else if (activePreset === "full") {
       setTrimStartSec(0);
       setTrimEndSec(Math.min(48, totalClipDurationSec));
@@ -712,7 +743,7 @@ export function TableReelSheet({
   const isTrimmedWindow =
     trimStartSec > 0.2 || trimEndSec < totalClipDurationSec - 0.3;
 
-  const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedAward?.id ?? "none"}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
+  const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedBeat?.index ?? "none"}|${selectedAward?.id ?? "none"}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
 
   const replacePhotoBlobUrl = useCallback((nextUrl: string | null) => {
     if (activePhotoUrlRef.current && activePhotoUrlRef.current !== nextUrl) {
@@ -1276,6 +1307,7 @@ export function TableReelSheet({
       preset: activePreset,
       awardId: selectedAward?.id ?? null,
       clapBackId: clapBackEnabled ? selectedClapBack?.id ?? null : null,
+      beatIndex: selectedBeatIndex,
     });
     setMomentSheetOpen(true);
   }
@@ -1290,6 +1322,7 @@ export function TableReelSheet({
     setMomentTab(nextTab);
 
     if (nextTab === "audio" && nextHasAudio) {
+      const nextBeats = nextRoast.beat_timings ?? [];
       setPendingMoment({
         kind: "audio",
         roastOptionId:
@@ -1299,6 +1332,7 @@ export function TableReelSheet({
         preset: "highlight",
         awardId: null,
         clapBackId: null,
+        beatIndex: nextBeats.length > 0 ? nextBeats[0].index : null,
       });
     } else if (nextTab === "awards") {
       setPendingMoment({
@@ -1350,6 +1384,9 @@ export function TableReelSheet({
       if (choice.kind === "audio") {
         setSelectedMomentKind("audio");
         setActivePreset(choice.preset);
+        setSelectedBeatIndex(
+          choice.preset === "full" ? null : (choice.beatIndex ?? 0)
+        );
         setSelectedRoastId(
           choice.roastOptionId ??
             targetData.catalog.fullRoast?.id ??
@@ -2608,6 +2645,8 @@ export function TableReelSheet({
                       onClick={() => {
                         setMomentTab("audio");
                         if (browsingHasAudio && pendingMoment?.kind !== "audio") {
+                          const browsingBeats =
+                            browsingRoast?.beat_timings ?? [];
                           setPendingMoment({
                             kind: "audio",
                             roastOptionId:
@@ -2617,6 +2656,10 @@ export function TableReelSheet({
                             preset: "highlight",
                             awardId: null,
                             clapBackId: null,
+                            beatIndex:
+                              browsingBeats.length > 0
+                                ? browsingBeats[0].index
+                                : null,
                           });
                         }
                       }}
@@ -2849,6 +2892,8 @@ export function TableReelSheet({
                             browsingData.catalog.fullRoast ??
                             browsingData.catalog.roasts[0] ??
                             fallbackRoast;
+                          const browsingBeats =
+                            browsingRoast?.beat_timings ?? [];
                           const highlightSec = Math.min(
                             15,
                             audioOption.estimatedDurationSec || 15
@@ -2862,58 +2907,129 @@ export function TableReelSheet({
 
                           return (
                             <>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setPendingMoment({
-                                    kind: "audio",
-                                    roastOptionId: audioOption.id,
-                                    preset: "highlight",
-                                    awardId: null,
-                                    clapBackId: null,
-                                  });
-                                  setActivePreset("highlight");
-                                  setTrimStartSec(0);
-                                  setTrimEndSec(highlightSec);
-                                }}
-                                className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
-                                  isHighlightSelected
-                                    ? "bg-white/12 ring-1 ring-[#F04E23]/80"
-                                    : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
-                                }`}
-                              >
-                                <div className="min-w-0 flex-1">
-                                  <span
-                                    style={{ backgroundColor: BRAND_ORANGE }}
-                                    className="inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
-                                  >
-                                    {t.reels.audioHighlightTag(
-                                      formatClipTimestamp(highlightSec)
-                                    )}
-                                  </span>
-                                  <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
-                                    &ldquo;
-                                    {socialSafe
-                                      ? maskProfanity(audioOption.text)
-                                      : audioOption.text}
-                                    &rdquo;
-                                  </p>
-                                </div>
-                                <span
-                                  style={
+                              {browsingBeats.length > 0 ? (
+                                browsingBeats.map((beat, idx) => {
+                                  const isBeatSelected =
+                                    pendingMoment?.kind === "audio" &&
+                                    pendingMoment.preset !== "full" &&
+                                    (pendingMoment.beatIndex ?? 0) ===
+                                      beat.index;
+                                  return (
+                                    <button
+                                      key={`beat-${beat.index}`}
+                                      type="button"
+                                      onClick={() => {
+                                        setPendingMoment({
+                                          kind: "audio",
+                                          roastOptionId: audioOption.id,
+                                          preset: "highlight",
+                                          awardId: null,
+                                          clapBackId: null,
+                                          beatIndex: beat.index,
+                                        });
+                                        setActivePreset("custom");
+                                        setTrimStartSec(beat.startSec);
+                                        setTrimEndSec(beat.endSec);
+                                        setPreviewCurrentSec(beat.startSec);
+                                      }}
+                                      className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                                        isBeatSelected
+                                          ? "bg-white/12 ring-1 ring-[#F04E23]/80"
+                                          : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                                      }`}
+                                    >
+                                      <div className="min-w-0 flex-1">
+                                        <span
+                                          style={{
+                                            backgroundColor: BRAND_ORANGE,
+                                          }}
+                                          className="inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider text-white"
+                                        >
+                                          {t.reels.audioBeatTag(
+                                            idx + 1,
+                                            formatClipTimestamp(beat.startSec),
+                                            formatClipTimestamp(beat.endSec)
+                                          )}
+                                        </span>
+                                        <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+                                          &ldquo;
+                                          {socialSafe
+                                            ? maskProfanity(beat.text)
+                                            : beat.text}
+                                          &rdquo;
+                                        </p>
+                                      </div>
+                                      <span
+                                        style={
+                                          isBeatSelected
+                                            ? { backgroundColor: BRAND_ORANGE }
+                                            : undefined
+                                        }
+                                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                          isBeatSelected
+                                            ? "text-white"
+                                            : "border border-white/25 text-transparent"
+                                        }`}
+                                      >
+                                        <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                      </span>
+                                    </button>
+                                  );
+                                })
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPendingMoment({
+                                      kind: "audio",
+                                      roastOptionId: audioOption.id,
+                                      preset: "highlight",
+                                      awardId: null,
+                                      clapBackId: null,
+                                    });
+                                    setActivePreset("highlight");
+                                    setTrimStartSec(0);
+                                    setTrimEndSec(highlightSec);
+                                  }}
+                                  className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
                                     isHighlightSelected
-                                      ? { backgroundColor: BRAND_ORANGE }
-                                      : undefined
-                                  }
-                                  className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
-                                    isHighlightSelected
-                                      ? "text-white"
-                                      : "border border-white/25 text-transparent"
+                                      ? "bg-white/12 ring-1 ring-[#F04E23]/80"
+                                      : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
                                   }`}
                                 >
-                                  <Check className="h-3.5 w-3.5 stroke-[3]" />
-                                </span>
-                              </button>
+                                  <div className="min-w-0 flex-1">
+                                    <span
+                                      style={{ backgroundColor: BRAND_ORANGE }}
+                                      className="inline-block rounded-md px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white"
+                                    >
+                                      {t.reels.audioHighlightTag(
+                                        formatClipTimestamp(highlightSec)
+                                      )}
+                                    </span>
+                                    <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+                                      &ldquo;
+                                      {socialSafe
+                                        ? maskProfanity(audioOption.text)
+                                        : audioOption.text}
+                                      &rdquo;
+                                    </p>
+                                  </div>
+                                  <span
+                                    style={
+                                      isHighlightSelected
+                                        ? { backgroundColor: BRAND_ORANGE }
+                                        : undefined
+                                    }
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                      isHighlightSelected
+                                        ? "text-white"
+                                        : "border border-white/25 text-transparent"
+                                    }`}
+                                  >
+                                    <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                  </span>
+                                </button>
+                              )}
 
                               <button
                                 type="button"
