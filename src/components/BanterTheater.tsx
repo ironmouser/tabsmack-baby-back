@@ -1139,7 +1139,7 @@ export function BanterTheater({
             isKeyboardOpen && viewportHeight !== null
               ? "fixed inset-x-0 z-40 mx-auto w-full max-w-md pb-2.5"
               : "sticky bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
+          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
         >
           {!activeDiner ? (
             <button
