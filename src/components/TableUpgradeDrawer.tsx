@@ -603,7 +603,7 @@ export function TableUpgradeDrawer({
       shouldScaleBackground={false}
       repositionInputs={false}
     >
-      <DrawerContent className="relative max-h-[90dvh] overflow-hidden">
+      <DrawerContent className="max-h-[90dvh] overflow-hidden">
         <StageBackdrop variant="brick" contained />
         <DrawerHeader className="relative z-10 shrink-0">
           <span className="inline-flex items-center justify-center gap-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
