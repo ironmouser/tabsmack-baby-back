@@ -63,7 +63,7 @@ export function AppHeader({
           ? "bg-transparent"
           : opaque
             ? "bg-[#f0ece9] dark:bg-[#110c0b] border-b border-black/[0.08] dark:border-white/[0.06]"
-            : "bg-white/68 dark:bg-[#0E0A0A]/68 backdrop-blur-md border-b border-black/[0.08] dark:border-white/[0.10]"
+            : "bg-white/68 dark:bg-[#0E0A0A]/68 border-b border-black/[0.08] dark:border-white/[0.10]"
       }`}
     >
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 pb-3 pt-[max(env(safe-area-inset-top),12px)]">

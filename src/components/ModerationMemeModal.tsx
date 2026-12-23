@@ -42,18 +42,18 @@ export function ModerationMemeModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="pointer-events-auto fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 px-4 backdrop-blur-sm animate-in fade-in duration-150"
+      className="pointer-events-auto fixed inset-0 z-[9999] flex items-center justify-center bg-black/65 px-4 animate-in fade-in duration-150"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-[340px] overflow-hidden rounded-[24px] border border-[#EBE8E2] dark:border-white/15 bg-white/95 dark:bg-[#18181B]/95 p-4 shadow-2xl backdrop-blur-xl"
+        className="relative w-full max-w-[340px] overflow-hidden rounded-[24px] border border-[#EBE8E2] dark:border-white/15 bg-white/95 dark:bg-[#18181B]/95 p-4 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition-transform active:scale-95"
+          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white transition-transform active:scale-95"
         >
           <X className="h-4 w-4" />
         </button>

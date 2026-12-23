@@ -1930,7 +1930,7 @@ export function TableReelSheet({
                     />
                   ) : null}
                   <div className="relative z-10 flex flex-col items-center gap-3">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20 backdrop-blur-md">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20">
                       <Camera className="h-7 w-7 text-white/90" aria-hidden="true" />
                     </span>
                     <p className="max-w-[260px] text-[13px] font-semibold leading-snug text-white/80">
@@ -1946,7 +1946,7 @@ export function TableReelSheet({
                   type="button"
                   onClick={() => onOpenChange(false)}
                   aria-label={t.reels.closeStudioLabel}
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/18 backdrop-blur-md active:scale-95 transition-transform"
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-black/45 text-white ring-1 ring-white/18 active:scale-95 transition-transform"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -1956,7 +1956,7 @@ export function TableReelSheet({
                   onClick={() => setFlashOn((prev) => !prev)}
                   aria-label={t.reels.flashToggleLabel}
                   aria-pressed={flashOn}
-                  className={`flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95 ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-full transition-all active:scale-95 ${
                     flashOn
                       ? "bg-[#FFE500]/20 text-[#FFE500] ring-1 ring-[#FFE500]/50"
                       : "bg-black/35 text-white/85 ring-1 ring-white/15"
@@ -1972,7 +1972,7 @@ export function TableReelSheet({
                 <button
                   type="button"
                   onClick={handleSelectReceiptBackdrop}
-                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-black/48 px-3.5 text-[12.5px] font-bold text-white ring-1 ring-white/22 backdrop-blur-md active:scale-95 transition-transform"
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-black/48 px-3.5 text-[12.5px] font-bold text-white ring-1 ring-white/22 active:scale-95 transition-transform"
                 >
                   <Receipt className="h-3.5 w-3.5 text-white/90" aria-hidden="true" />
                   <span>{t.reels.receiptBackdropPill}</span>
@@ -1986,7 +1986,7 @@ export function TableReelSheet({
                   type="button"
                   onClick={() => libraryInputRef.current?.click()}
                   aria-label={t.reels.openLibraryLabel}
-                  className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-white/12 ring-2 ring-white/80 backdrop-blur-md active:scale-95 transition-transform"
+                  className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-xl bg-white/12 ring-2 ring-white/80 active:scale-95 transition-transform"
                 >
                   {photoBlobUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -2019,7 +2019,7 @@ export function TableReelSheet({
                     )
                   }
                   aria-label={t.reels.flipCameraLabel}
-                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white/14 text-white ring-1 ring-white/20 backdrop-blur-md active:scale-95 transition-transform"
+                  className="flex h-12 w-12 items-center justify-center rounded-full bg-white/14 text-white ring-1 ring-white/20 active:scale-95 transition-transform"
                 >
                   <RefreshCw className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -2129,7 +2129,7 @@ export function TableReelSheet({
                   type="button"
                   onClick={() => onOpenChange(false)}
                   aria-label={t.reels.closeStudioLabel}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/50 text-white ring-1 ring-white/18 backdrop-blur-md active:scale-95 transition-transform"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/50 text-white ring-1 ring-white/18 active:scale-95 transition-transform"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -2137,7 +2137,7 @@ export function TableReelSheet({
                 {!momentSheetOpen && (
                   <div
                     role="tablist"
-                    className="relative flex items-center rounded-full bg-black/55 p-1 ring-1 ring-white/16 backdrop-blur-xl"
+                    className="relative flex items-center rounded-full bg-black/55 p-1 ring-1 ring-white/16"
                   >
                     {(["smackshot", "roastreel"] as const).map((mode) => {
                       const active = mediaMode === mode;
@@ -2182,7 +2182,7 @@ export function TableReelSheet({
                   <button
                     type="button"
                     onClick={() => openMomentSheet()}
-                    className="mt-2 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-black/52 px-3.5 py-1 text-[11.5px] font-bold text-white/95 ring-1 ring-white/16 backdrop-blur-md active:scale-95 transition-transform"
+                    className="mt-2 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-black/52 px-3.5 py-1 text-[11.5px] font-bold text-white/95 ring-1 ring-white/16 active:scale-95 transition-transform"
                   >
                     <span
                       style={{ backgroundColor: BRAND_ORANGE }}
@@ -2201,7 +2201,7 @@ export function TableReelSheet({
                     />
                   </button>
                 ) : (
-                  <div className="mt-2 inline-flex min-h-[30px] items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1 text-[11.5px] font-bold text-white/90 ring-1 ring-white/14 backdrop-blur-md">
+                  <div className="mt-2 inline-flex min-h-[30px] items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1 text-[11.5px] font-bold text-white/90 ring-1 ring-white/14">
                     <span
                       style={{ backgroundColor: BRAND_ORANGE }}
                       className="h-2 w-2 shrink-0 rounded-full"
@@ -2221,12 +2221,12 @@ export function TableReelSheet({
               {mediaMode === "roastreel" && !momentSheetOpen && (
                 <div className="mt-2 flex items-center justify-center">
                   {hasReadyReelForSelection ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16A34A]/20 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#4ADE80] ring-1 ring-[#16A34A]/45 backdrop-blur-md">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#16A34A]/20 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#4ADE80] ring-1 ring-[#16A34A]/45">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#4ADE80]" />
                       <span>{t.reels.reelReadyBadge}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FBBF24] ring-1 ring-[#FBBF24]/45 backdrop-blur-md">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FBBF24] ring-1 ring-[#FBBF24]/45">
                       <span>{t.reels.previewBadge}</span>
                     </span>
                   )}
@@ -2291,7 +2291,7 @@ export function TableReelSheet({
                     onClick={() => setHandoffMuted((prev) => !prev)}
                     aria-label={t.reels.muteToggleLabel}
                     aria-pressed={handoffMuted}
-                    className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur-md active:scale-95 transition-transform"
+                    className="absolute top-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 active:scale-95 transition-transform"
                   >
                     {handoffMuted ? (
                       <VolumeX className="h-5 w-5" aria-hidden="true" />
@@ -2391,7 +2391,7 @@ export function TableReelSheet({
                   }}
                   className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/48 text-white ring-1 ring-white/22 backdrop-blur-md">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/48 text-white ring-1 ring-white/22">
                     <Aperture className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="text-[10.5px] font-bold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
@@ -2405,7 +2405,7 @@ export function TableReelSheet({
                   onClick={() => openMomentSheet()}
                   className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
                 >
-                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/48 text-white ring-1 ring-white/22 backdrop-blur-md">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/48 text-white ring-1 ring-white/22">
                     <AudioLines className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className="text-[10.5px] font-bold text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]">
@@ -2420,7 +2420,7 @@ export function TableReelSheet({
                   className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
                 >
                   <span
-                    className={`relative flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
+                    className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
                       selectedMomentKind === "clapback" || selectedClapBack
                         ? "bg-white/20 text-white ring-1 ring-white/40"
                         : "bg-black/48 text-white/75 ring-1 ring-white/18"
@@ -2448,7 +2448,7 @@ export function TableReelSheet({
                     style={
                       socialSafe ? { backgroundColor: BRAND_ORANGE } : undefined
                     }
-                    className={`relative flex h-11 w-11 items-center justify-center rounded-full backdrop-blur-md transition-colors ${
+                    className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
                       socialSafe
                         ? "text-white ring-1 ring-[#F04E23] shadow-[0_0_16px_rgba(240,78,35,0.55)]"
                         : "bg-black/48 text-white ring-1 ring-white/22"
@@ -2471,7 +2471,7 @@ export function TableReelSheet({
             )}
 
             {/* Bottom Sticky Dock: Play/Pause Preview + Primary Build/Share CTA */}
-            <div className="relative z-20 mx-3.5 mb-[max(env(safe-area-inset-bottom),12px)] flex items-center justify-between gap-3 rounded-[26px] bg-[#16161A]/90 px-3.5 py-2.5 ring-1 ring-white/12 backdrop-blur-xl">
+            <div className="relative z-20 mx-3.5 mb-[max(env(safe-area-inset-bottom),12px)] flex items-center justify-between gap-3 rounded-[26px] bg-[#16161A]/90 px-3.5 py-2.5 ring-1 ring-white/12">
               {/* Left: Play / Pause + Timestamp */}
               <button
                 type="button"
@@ -2584,7 +2584,7 @@ export function TableReelSheet({
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                  className="absolute inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col overflow-hidden rounded-t-[28px] bg-[#141418]/88 ring-1 ring-white/15 backdrop-blur-[20px]"
+                  className="absolute inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col overflow-hidden rounded-t-[28px] bg-[#141418]/88 ring-1 ring-white/15"
                 >
                   {/* Drag Handle + Title */}
                   <div className="shrink-0 px-4 pt-2.5 pb-2 text-center">
@@ -3350,7 +3350,7 @@ export function TableReelSheet({
                   type="button"
                   onClick={() => setStudioStep("studio")}
                   aria-label={t.reels.backToEditorLabel}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md active:scale-95 transition-transform"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 active:scale-95 transition-transform"
                 >
                   <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -3370,7 +3370,7 @@ export function TableReelSheet({
                   type="button"
                   onClick={() => onOpenChange(false)}
                   aria-label={t.reels.closeStudioLabel}
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 backdrop-blur-md active:scale-95 transition-transform"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/15 active:scale-95 transition-transform"
                 >
                   <X className="h-5 w-5" aria-hidden="true" />
                 </button>
@@ -3397,7 +3397,7 @@ export function TableReelSheet({
                         onClick={() => setHandoffMuted((prev) => !prev)}
                         aria-label={t.reels.muteToggleLabel}
                         aria-pressed={handoffMuted}
-                        className="absolute top-3.5 right-3.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 backdrop-blur-md active:scale-95 transition-transform"
+                        className="absolute top-3.5 right-3.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white ring-1 ring-white/20 active:scale-95 transition-transform"
                       >
                         {handoffMuted ? (
                           <VolumeX className="h-5 w-5" aria-hidden="true" />
@@ -3434,7 +3434,7 @@ export function TableReelSheet({
             {/* Bottom Dock: Table Broadcast Pill + Synchronous Share CTA + Save / Copy Row */}
             <div className="flex shrink-0 flex-col items-center gap-2.5 px-4 pt-1 pb-[max(env(safe-area-inset-bottom),16px)]">
               {/* Table Broadcast Pill */}
-              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold text-white/90 ring-1 ring-white/15 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold text-white/90 ring-1 ring-white/15">
                 <span className="h-2 w-2 rounded-full bg-[#22C55E] shadow-[0_0_8px_#22C55E]" />
                 <span>
                   {mediaMode === "roastreel"

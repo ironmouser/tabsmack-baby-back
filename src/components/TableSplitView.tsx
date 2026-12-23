@@ -1230,7 +1230,7 @@ export function TableSplitView({
         <div className="px-4">
           <nav
             aria-label="Table phases"
-            className="grid grid-cols-4 rounded-full bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md p-1 border border-black/[0.08] dark:border-white/[0.1]"
+            className="grid grid-cols-4 rounded-full bg-white/85 dark:bg-[#0E0A0A]/82 p-1 border border-black/[0.08] dark:border-white/[0.1]"
           >
             {(
               [
@@ -1365,7 +1365,7 @@ export function TableSplitView({
                       i.claimedByDinerIds.includes(d.id)
                     )
                 )) && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/65 dark:border-white/[0.14] bg-white/52 dark:bg-[#120D0C]/46 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] backdrop-blur-[18px] backdrop-saturate-150">
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/65 dark:border-white/[0.14] bg-white/52 dark:bg-[#120D0C]/46 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <Image
                       src="/images/tabsmack-ui-icons/light/roast-mic-light.png"
@@ -1407,8 +1407,8 @@ export function TableSplitView({
                     onClick={() => selectActiveDiner(diner.id)}
                     className={`flex min-h-[38px] shrink-0 items-center gap-2 rounded-full px-3 text-[13px] font-semibold transition-all duration-150 active:scale-[0.98] ${
                       isSelected
-                        ? "bg-white/75 dark:bg-[#120D0C]/70 backdrop-blur-md text-[#18181B] dark:text-[#E4DFDB] border border-[#f04e2399]"
-                        : "bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-md text-[#71717A] dark:text-[#E4DFDB]/75 border border-white/65 dark:border-white/[0.12]"
+                        ? "bg-white/75 dark:bg-[#120D0C]/70 text-[#18181B] dark:text-[#E4DFDB] border border-[#f04e2399]"
+                        : "bg-white/52 dark:bg-[#120D0C]/46 text-[#71717A] dark:text-[#E4DFDB]/75 border border-white/65 dark:border-white/[0.12]"
                     }`}
                   >
                     <span>{diner.firstName}</span>
@@ -1453,7 +1453,7 @@ export function TableSplitView({
                     onBlur={() => {
                       if (!newDinerName.trim()) setAddDinerOpen(false);
                     }}
-                    className="min-h-[38px] w-32 rounded-full bg-white/60 dark:bg-white/[0.06] backdrop-blur-md px-3 text-[13px] text-[#18181B] dark:text-[#E4DFDB] border border-black/[0.08] dark:border-white/[0.12] placeholder:text-[#71717A] focus:border-[#F04E23] focus:outline-none"
+                    className="min-h-[38px] w-32 rounded-full bg-white/60 dark:bg-white/[0.06] px-3 text-[13px] text-[#18181B] dark:text-[#E4DFDB] border border-black/[0.08] dark:border-white/[0.12] placeholder:text-[#71717A] focus:border-[#F04E23] focus:outline-none"
                   />
                   {newDinerName.trim() && (
                     <button
@@ -1492,7 +1492,7 @@ export function TableSplitView({
             {/* Unclaimed Alert Banner */}
             {state.receipt.splitMode === "itemized" &&
               state.split.unclaimedItemIds.length > 0 && (
-                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FEF2F2]/65 dark:bg-[#23120F]/55 backdrop-blur-[18px] backdrop-saturate-150 border border-[oklab(0.53_0.07_0.04/0.29)] px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FEF2F2]/65 dark:bg-[#23120F]/55 border border-[oklab(0.53_0.07_0.04/0.29)] px-3.5 py-2.5">
                   <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[#D92D20] dark:text-[#E4DFDB]">
                     {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} ·{" "}
                     <NumberFlow
@@ -1515,7 +1515,7 @@ export function TableSplitView({
 
             {/* Even Split Summary Banner */}
             {state.receipt.splitMode === "even" && (
-              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5">
                 <span className="text-[13px] font-medium text-[#18181B] dark:text-[#E4DFDB]">
                   {t.table.splitEvenlyBanner(state.diners.length)}
                 </span>
@@ -1632,7 +1632,7 @@ export function TableSplitView({
             )}
 
             {/* Receipt Totals Footer Card */}
-            <div className="space-y-1.5 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-3.5 text-[13px] text-[#71717A] dark:text-[#E4DFDB]/65">
+            <div className="space-y-1.5 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-3.5 text-[13px] text-[#71717A] dark:text-[#E4DFDB]/65">
               <div className="flex justify-between tabular-nums">
                 <span>{t.scanner.subtotal}</span>
                 <NumberFlow
@@ -1707,7 +1707,7 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA with Safe-Area Padding */}
           {hasUserClaimedOrSplitItem && (
-            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("settle")}
@@ -1743,7 +1743,7 @@ export function TableSplitView({
                 {t.table.hostToolsSub}
               </p>
             </div>
-            <div className="overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] p-4 flex flex-col gap-4">
+            <div className="overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] p-4 flex flex-col gap-4">
 
                 {/* Host Cash Confirmations ("Got Cash ✓") */}
                 {pendingCashDiners.length > 0 && (
@@ -2058,7 +2058,7 @@ export function TableSplitView({
 
                   return (
                     <>
-                      <div className="overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-1">
+                      <div className="overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-1">
                         <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                           {paymentOptions.map((option) => {
                             const isSelected =
@@ -2156,7 +2156,7 @@ export function TableSplitView({
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.18 }}
                             onClick={() => setFocusedPaymentMethod(null)}
-                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-md"
+                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
                             role="dialog"
                             aria-modal="true"
                             aria-label={focusedOption.label}
@@ -2452,7 +2452,7 @@ export function TableSplitView({
 
           {/* Sticky Bottom CTA routing to Roast tab */}
           {activeDiner?.paymentStatus === "paid" && (
-            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
+            <div className={`sticky bottom-0 z-20 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] ${ammoOpen ? "hidden" : ""}`}>
               <button
                 type="button"
                 onClick={() => setActiveTab("roast")}
@@ -2490,7 +2490,7 @@ export function TableSplitView({
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ type: "spring", stiffness: 420, damping: 30 }}
                   onClick={() => openUpgradeDrawer(null)}
-                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full border border-[#18181B]/20 dark:border-white/20 bg-white/55 dark:bg-white/[0.05] backdrop-blur-md hover:bg-white/75 dark:hover:bg-white/[0.08] px-3.5 text-[12.5px] font-bold leading-none text-[#18181B] dark:text-[#FAF9F6] whitespace-nowrap transition-transform active:scale-[0.97]"
+                  className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full border border-[#18181B]/20 dark:border-white/20 bg-white/55 dark:bg-white/[0.05] hover:bg-white/75 dark:hover:bg-white/[0.08] px-3.5 text-[12.5px] font-bold leading-none text-[#18181B] dark:text-[#FAF9F6] whitespace-nowrap transition-transform active:scale-[0.97]"
                 >
                   <span>{t.banter.runItBackPill}</span>
                 </motion.button>
@@ -2598,7 +2598,7 @@ export function TableSplitView({
               id="table-banter-reels"
               className="mt-4 px-4"
             >
-              <div className="rounded-[20px] bg-[#120D0C]/58 backdrop-blur-[18px] backdrop-saturate-150 p-4 text-[#FAF9F6] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/[0.14]">
+              <div className="rounded-[20px] bg-[#120D0C]/58 p-4 text-[#FAF9F6] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/[0.14]">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
                   <div className="flex items-center gap-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F04E23]/20 text-[#F04E23]">
@@ -2731,7 +2731,7 @@ export function TableSplitView({
                     <span>{t.table.everyoneSettled}</span>
                   </div>
                 ) : (
-                  <div className="mt-3 overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-1">
+                  <div className="mt-3 overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-1">
                     <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                       {unpaidDiners.map((diner) => (
                         <div
@@ -2893,7 +2893,7 @@ export function TableSplitView({
                         <span>{t.table.waitingOnOthers.allPaid}</span>
                       </div>
                     ) : (
-                      <div className="mt-2.5 overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-1">
+                      <div className="mt-2.5 overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-4 py-1">
                         <div className="flex flex-col divide-y divide-black/[0.06] dark:divide-white/[0.06]">
                           {otherUnpaidDiners.map((diner) => (
                             <div
@@ -2957,7 +2957,7 @@ export function TableSplitView({
                 className="hidden h-12 w-auto shrink-0 object-contain dark:block"
               />
             </div>
-            <div className="overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-dashed border-black/20 dark:border-white/20 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]">
+            <div className="overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 border border-dashed border-black/20 dark:border-white/20 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-4 w-4 text-[#F04E23]" aria-hidden="true" />
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/60">
@@ -3037,7 +3037,7 @@ export function TableSplitView({
                 <span>{t.feedback.summarySubmittedBadge}</span>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 px-4 py-3 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 px-4 py-3 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F04E23]/12 text-[#F04E23]">
                     <MessageSquareHeart
@@ -3063,7 +3063,7 @@ export function TableSplitView({
       )}
 
       {/* Bottom Settlement Summary */}
-      <footer className="relative z-10 border-t border-dashed border-black/15 dark:border-white/[0.14] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-mono text-[12px] font-bold uppercase tracking-wider tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+      <footer className="relative z-10 border-t border-dashed border-black/15 dark:border-white/[0.14] bg-white/85 dark:bg-[#0E0A0A]/82 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-mono text-[12px] font-bold uppercase tracking-wider tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
         {t.table.footerSettled(settledCount, state.diners.length)} &middot;{" "}
         <NumberFlow
           value={state.split.grandTotalCents / 100}

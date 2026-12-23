@@ -139,7 +139,7 @@ export function FeedbackDrawer({
     <Drawer open={open} onOpenChange={handleOpenChange}>
       <DrawerContent
         style={drawerMaxHeightStyle}
-        className="max-h-[100dvh] bg-white/95 dark:bg-[#110c0b] backdrop-blur-md"
+        className="max-h-[100dvh] bg-white/95 dark:bg-[#110c0b]"
       >
         <DrawerHeader className="shrink-0 text-left">
           <DrawerTitle className="text-[18px] font-extrabold tracking-[-0.02em] text-[#18181B] dark:text-[#E4DFDB]">

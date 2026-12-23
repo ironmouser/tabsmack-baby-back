@@ -34,7 +34,7 @@ export function SlimPrePaymentUpgradeBanner({
   const { t } = useLocale();
 
   return (
-    <div className="relative flex items-center justify-between gap-2.5 rounded-2xl bg-[#120D0C]/58 backdrop-blur-[18px] backdrop-saturate-150 py-3 pr-2.5 pl-3.5 text-[#FAF9F6] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_24px_rgba(0,0,0,0.28)] ring-1 ring-white/[0.14]">
+    <div className="relative flex items-center justify-between gap-2.5 rounded-2xl bg-[#120D0C]/58 py-3 pr-2.5 pl-3.5 text-[#FAF9F6] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_24px_rgba(0,0,0,0.28)] ring-1 ring-white/[0.14]">
       <div className="flex min-w-0 items-start gap-2.5">
         <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F04E23]/20 text-[#F04E23]">
           <Flame className="h-3.5 w-3.5" aria-hidden="true" />

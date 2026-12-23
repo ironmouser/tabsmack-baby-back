@@ -653,7 +653,7 @@ export function BanterTheater({
               <button
                 type="button"
                 onClick={() => openChatDrawer(false)}
-                className="block w-full rounded-r-xl border border-white/65 dark:border-white/[0.14] border-l-2 border-l-[#FF4D1C] border-dashed bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
+                className="block w-full rounded-r-xl border border-white/65 dark:border-white/[0.14] border-l-2 border-l-[#FF4D1C] border-dashed bg-white/52 dark:bg-[#120D0C]/46 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
               >
                 <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
                   {roastTag}
@@ -661,7 +661,7 @@ export function BanterTheater({
                 <span className="mt-1 block">{displayContent}</span>
               </button>
             ) : (
-              <div className="block w-full rounded-r-xl border border-white/65 dark:border-white/[0.14] border-l-2 border-l-[#FF4D1C] border-dashed bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
+              <div className="block w-full rounded-r-xl border border-white/65 dark:border-white/[0.14] border-l-2 border-l-[#FF4D1C] border-dashed bg-white/52 dark:bg-[#120D0C]/46 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
                 <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
                   {roastTag}
                 </span>
@@ -672,7 +672,7 @@ export function BanterTheater({
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
-              className="inline-block max-w-full rounded-2xl bg-white/55 dark:bg-[#120D0C]/46 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.10] px-3.5 py-2 text-left text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
+              className="inline-block max-w-full rounded-2xl bg-white/55 dark:bg-[#120D0C]/46 border border-black/[0.06] dark:border-white/[0.10] px-3.5 py-2 text-left text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
             >
               <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
                 {displayAuthorName}
@@ -680,7 +680,7 @@ export function BanterTheater({
               <span className="mt-0.5 block">{displayContent}</span>
             </button>
           ) : (
-            <div className="inline-block max-w-full rounded-2xl bg-white/55 dark:bg-[#120D0C]/46 backdrop-blur-md border border-black/[0.06] dark:border-white/[0.10] px-3.5 py-2 text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
+            <div className="inline-block max-w-full rounded-2xl bg-white/55 dark:bg-[#120D0C]/46 border border-black/[0.06] dark:border-white/[0.10] px-3.5 py-2 text-[14px] leading-[1.4] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
               <span className="block text-[12.5px] font-bold text-[#18181B] dark:text-[#e8e8e8]">
                 {displayAuthorName}
               </span>
@@ -772,7 +772,7 @@ export function BanterTheater({
                 <div className="px-4">
                   <div
                     id="table-roast-audio-section"
-                    className="rounded-2xl bg-[#120D0C]/62 backdrop-blur-[18px] backdrop-saturate-150 px-4 py-3.5 text-white border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_24px_-4px_rgba(0,0,0,0.36)]"
+                    className="rounded-2xl bg-[#120D0C]/62 px-4 py-3.5 text-white border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_24px_-4px_rgba(0,0,0,0.36)]"
                   >
                     {roastAudioUrl ? (
                       <div className="flex flex-col gap-3">
@@ -1069,7 +1069,7 @@ export function BanterTheater({
                 aria-expanded={isExpanded}
                 aria-controls={banterBodyId}
                 onClick={() => setIsExpanded((v) => !v)}
-                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#120D0C]/58 backdrop-blur-[18px] backdrop-saturate-150 px-4 py-3.5 text-left border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_24px_-4px_rgba(0,0,0,0.32)] active:scale-[0.99] transition-all duration-150"
+                className="flex w-full items-center justify-between gap-3 rounded-2xl bg-[#120D0C]/58 px-4 py-3.5 text-left border border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_24px_-4px_rgba(0,0,0,0.32)] active:scale-[0.99] transition-all duration-150"
               >
                 <span className="flex min-w-0 items-center gap-3">
                   <span
@@ -1139,13 +1139,13 @@ export function BanterTheater({
             isKeyboardOpen && viewportHeight !== null
               ? "fixed inset-x-0 z-40 mx-auto w-full max-w-md pb-2.5"
               : "sticky bottom-0 z-20 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
-          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 backdrop-blur-md px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
+          } flex flex-col gap-2.5 border-t border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#0E0A0A]/82 px-4 pt-3 ${dockHidden ? "hidden" : ""}`}
         >
           {!activeDiner ? (
             <button
               type="button"
               onClick={onPromptSelectDiner}
-              className="flex min-h-[42px] w-full items-center justify-center rounded-full border border-black/[0.08] dark:border-white/12 bg-white/60 dark:bg-white/[0.08] backdrop-blur-md px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] active:scale-[0.98]"
+              className="flex min-h-[42px] w-full items-center justify-center rounded-full border border-black/[0.08] dark:border-white/12 bg-white/60 dark:bg-white/[0.08] px-4 text-[13px] font-semibold text-[#18181B] dark:text-[#E4DFDB] active:scale-[0.98]"
             >
               {t.banter.pickNameBtn}
             </button>
@@ -1196,7 +1196,7 @@ export function BanterTheater({
                   onKeyDown={(e) =>
                     handleComposerKeyDown(e, inlineFormRef.current)
                   }
-                  className="h-auto max-h-[4lh] min-h-[42px] w-full resize-none rounded-full border border-[#FF4D1C]/50 bg-black/[0.04] dark:bg-white/[0.06] backdrop-blur-md px-4 py-2.5 text-[16px] leading-snug text-[#18181B] dark:text-[#FAF9F6] [field-sizing:content] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#FF4D1C] focus:ring-2 focus:ring-[#FF4D1C]/25 focus:outline-none sm:text-[14px]"
+                  className="h-auto max-h-[4lh] min-h-[42px] w-full resize-none rounded-full border border-[#FF4D1C]/50 bg-black/[0.04] dark:bg-white/[0.06] px-4 py-2.5 text-[16px] leading-snug text-[#18181B] dark:text-[#FAF9F6] [field-sizing:content] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#FF4D1C] focus:ring-2 focus:ring-[#FF4D1C]/25 focus:outline-none sm:text-[14px]"
                 />
                 {isComposerFocused && (
                   <button
@@ -1245,7 +1245,7 @@ export function BanterTheater({
             <button
               type="button"
               onClick={onOpenEncore ?? onOpenUpgrade}
-              className="flex min-h-[38px] w-full items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/10 bg-white/80 dark:bg-white/[0.06] px-4 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/70 backdrop-blur-md transition-transform active:scale-[0.98]"
+              className="flex min-h-[38px] w-full items-center justify-center rounded-full border border-[#EBE8E2] dark:border-white/10 bg-white/80 dark:bg-white/[0.06] px-4 text-[12.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/70 transition-transform active:scale-[0.98]"
             >
               <span>
                 {roastsPresent
