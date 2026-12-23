@@ -2584,7 +2584,7 @@ export function TableReelSheet({
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                  className="absolute inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col overflow-hidden rounded-t-[28px] bg-[#141418]/88 ring-1 ring-white/15"
+                  className="absolute inset-x-0 bottom-0 z-30 flex h-[70dvh] flex-col overflow-hidden rounded-t-[28px] bg-[#141418]/88 ring-1 ring-white/15 backdrop-blur-[20px]"
                 >
                   {/* Drag Handle + Title */}
                   <div className="shrink-0 px-4 pt-2.5 pb-2 text-center">

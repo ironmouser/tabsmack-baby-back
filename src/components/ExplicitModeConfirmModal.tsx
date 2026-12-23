@@ -37,7 +37,7 @@ export function ExplicitModeConfirmModal({
 
   return (
     <div
-      className="pointer-events-auto fixed inset-0 z-[80] flex items-center justify-center bg-black/60 px-4"
+      className="pointer-events-auto fixed inset-0 z-[80] flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm"
       onPointerDown={(e) => e.stopPropagation()}
       onClick={onCancel}
     >

@@ -1258,13 +1258,13 @@ export function TableSplitView({
                         stiffness: 420,
                         damping: 32,
                       }}
-                      className="absolute inset-0 -z-10 rounded-full bg-[#FFFFFF] shadow-xs"
+                      className="absolute inset-0 -z-10 rounded-full bg-[#000000] dark:bg-[#FFFFFF] shadow-xs"
                     />
                   )}
                   <span
                     className={`inline-flex items-center gap-0.5 sm:gap-1 ${
                       isActive
-                        ? "text-[#000000]"
+                        ? "text-[#FFFFFF] dark:text-[#000000]"
                         : "text-[#71717A] dark:text-[#A1A1AA]"
                     }`}
                   >
@@ -2156,7 +2156,7 @@ export function TableSplitView({
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.18 }}
                             onClick={() => setFocusedPaymentMethod(null)}
-                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+                            className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
                             role="dialog"
                             aria-modal="true"
                             aria-label={focusedOption.label}
