@@ -604,6 +604,13 @@ export function BanterTheater({
       !event.content.trimEnd().endsWith("[mic drop]🖐️🎤")
         ? `${event.content.trimEnd()} [mic drop]🖐️🎤`
         : event.content;
+    const isFreeRoastCallout = !isHuman && tier === "free";
+    const roastIdx = isFreeRoastCallout
+      ? threadedItems
+          .filter((tItem) => tItem.event.type !== "clap_back")
+          .findIndex((tItem) => tItem.event.id === event.id) + 1
+      : 0;
+    const roastTag = `ROAST #${String(Math.max(1, roastIdx)).padStart(2, "0")}`;
 
     return (
       <motion.div
@@ -616,21 +623,22 @@ export function BanterTheater({
           replyToAuthor ? "ml-4 border-l-2 border-[#EBE8E2] dark:border-white/[0.1] pl-3" : ""
         }`}
       >
-        {isHuman ? (
-          <span
-            aria-hidden="true"
-            className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFECE6] dark:bg-white/[0.1] text-[12px] font-bold uppercase text-[#18181B] dark:text-[#E4DFDB]"
-          >
-            {event.authorName.slice(0, 1)}
-          </span>
-        ) : (
-          <PersonaAvatar
-            personaId={msgPersonaId}
-            name={displayAuthorName}
-            size="sm"
-            className="mt-0.5"
-          />
-        )}
+        {!isFreeRoastCallout &&
+          (isHuman ? (
+            <span
+              aria-hidden="true"
+              className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFECE6] dark:bg-white/[0.1] text-[12px] font-bold uppercase text-[#18181B] dark:text-[#E4DFDB]"
+            >
+              {event.authorName.slice(0, 1)}
+            </span>
+          ) : (
+            <PersonaAvatar
+              personaId={msgPersonaId}
+              name={displayAuthorName}
+              size="sm"
+              className="mt-0.5"
+            />
+          ))}
 
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
           {replyToAuthor && (
@@ -640,7 +648,27 @@ export function BanterTheater({
             </div>
           )}
 
-          {mode === "preview" ? (
+          {isFreeRoastCallout ? (
+            mode === "preview" ? (
+              <button
+                type="button"
+                onClick={() => openChatDrawer(false)}
+                className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-[#FAF9F6] dark:bg-white/[0.05] px-3.5 py-2.5 text-left text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty] active:opacity-90 transition-opacity"
+              >
+                <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
+                  {roastTag}
+                </span>
+                <span className="mt-1 block">{displayContent}</span>
+              </button>
+            ) : (
+              <div className="block w-full rounded-r-xl border-l-2 border-dashed border-[#FF4D1C] bg-[#FAF9F6] dark:bg-white/[0.05] px-3.5 py-2.5 text-[14px] leading-[1.45] text-[#18181B] dark:text-[#e8e8e8] wrap-break-word [text-wrap:pretty]">
+                <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
+                  {roastTag}
+                </span>
+                <span className="mt-1 block">{displayContent}</span>
+              </div>
+            )
+          ) : mode === "preview" ? (
             <button
               type="button"
               onClick={() => openChatDrawer(false)}
@@ -661,8 +689,8 @@ export function BanterTheater({
           )}
 
           <div className="flex flex-wrap items-center gap-2.5 pl-1.5 text-[11.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/55">
-            {relTime && <span>{relTime}</span>}
-            {subtitleParts.length > 0 && !relTime && (
+            {!isFreeRoastCallout && relTime && <span>{relTime}</span>}
+            {!isFreeRoastCallout && subtitleParts.length > 0 && !relTime && (
               <span>{subtitleParts[0]}</span>
             )}
             {reactions.map((r) => {
@@ -1168,7 +1196,7 @@ export function BanterTheater({
                   onKeyDown={(e) =>
                     handleComposerKeyDown(e, inlineFormRef.current)
                   }
-                  className="h-auto max-h-[4lh] min-h-[42px] w-full resize-none rounded-full border border-[#EBE8E2] dark:border-white/15 bg-white dark:bg-[#18181B] px-4 py-2.5 text-[16px] leading-snug text-[#18181B] dark:text-[#FAF9F6] [field-sizing:content] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#F04E23] focus:outline-none sm:text-[14px]"
+                  className="h-auto max-h-[4lh] min-h-[42px] w-full resize-none rounded-full border border-[#FF4D1C]/50 bg-white dark:bg-[#18181B] px-4 py-2.5 text-[16px] leading-snug text-[#18181B] dark:text-[#FAF9F6] [field-sizing:content] placeholder:text-[#71717A] dark:placeholder:text-[#E4DFDB]/45 focus:border-[#FF4D1C] focus:ring-2 focus:ring-[#FF4D1C]/25 focus:outline-none sm:text-[14px]"
                 />
                 {isComposerFocused && (
                   <button
@@ -1283,17 +1311,17 @@ export function BanterTheater({
                     {superlatives.map((award, idx) => (
                       <div
                         key={`${award.dinerName}-${idx}`}
-                        className="flex items-start gap-2 rounded-2xl bg-[#FAF9F6] dark:bg-white/[0.05] px-3 py-2 text-[12px] border border-[#EBE8E2] dark:border-white/[0.08]"
+                        className="flex items-start gap-2.5 rounded-2xl border border-amber-500/60 bg-amber-500/[0.08] px-3.5 py-2.5 text-[12px]"
                       >
                         <Trophy
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F04E23]"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]"
                           aria-hidden="true"
                         />
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#18181B] dark:text-[#E4DFDB]">
+                          <p className="font-display-heading text-[13px] tracking-wide text-amber-700 dark:text-amber-300">
                             {award.awardTitle}: {award.dinerName}
                           </p>
-                          <p className="text-[#71717A] dark:text-[#E4DFDB]/60">{award.reason}</p>
+                          <p className="mt-0.5 text-[#71717A] dark:text-[#E4DFDB]/75">{award.reason}</p>
                         </div>
                       </div>
                     ))}

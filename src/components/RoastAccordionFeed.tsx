@@ -207,36 +207,38 @@ export function RoastAccordionFeed({
         return (
           <div
             key={roast.id}
-            className="overflow-hidden rounded-[20px] border border-[#EBE8E2] dark:border-white/[0.1] bg-white dark:bg-[#1C1B1A] shadow-[0_1px_3px_rgba(24,24,27,0.04)]"
+            className="receipt-paper-surface overflow-hidden rounded-none"
           >
-            {/* Unified Card Header */}
-            <button
-              type="button"
-              onClick={() => toggleExpand(roast.id)}
-              aria-expanded={true}
-              className="flex w-full min-h-[48px] items-center justify-between gap-2 px-4 py-3 text-left"
-            >
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                <span className="truncate text-[12.5px] font-extrabold tracking-wide text-[#18181B] dark:text-[#FAF9F6]">
-                  {t.banter.roundHeaderUpper(roast.round_number, persona.name)}
-                </span>
-                {roast.explicit_mode && (
-                  <span className="inline-flex shrink-0 items-center rounded-full border border-[#F04E23]/35 bg-[#F04E23]/12 px-2 py-0.5 text-[10.5px] font-extrabold leading-none text-[#F04E23]">
-                    {t.explicitMode.badgeShort}
+            <div className="receipt-serrated-top bg-[#FAF9F6] dark:bg-[#000000]" />
+            <div className="border-x border-black/[0.08] dark:border-white/[0.08]">
+              {/* Unified Card Header */}
+              <button
+                type="button"
+                onClick={() => toggleExpand(roast.id)}
+                aria-expanded={true}
+                className="flex w-full min-h-[48px] items-center justify-between gap-2 px-4 py-3 text-left"
+              >
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                  <span className="truncate font-mono text-[12px] font-bold tracking-wide text-[#18181B] dark:text-[#FAF9F6]">
+                    {t.banter.roundHeaderUpper(roast.round_number, persona.name)}
                   </span>
-                )}
-              </div>
+                  {roast.explicit_mode && (
+                    <span className="inline-flex shrink-0 items-center rounded-full border border-[#FF4D1C]/35 bg-[#FF4D1C]/12 px-2 py-0.5 font-mono text-[10px] font-extrabold leading-none text-[#FF4D1C]">
+                      {t.explicitMode.badgeShort}
+                    </span>
+                  )}
+                </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
-                <span className="max-w-[120px] truncate text-[11.5px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
-                  {t.banter.unlockedBy(roast.unlocked_by)}
-                </span>
-                <ChevronDown className="h-4 w-4 rotate-180 text-[#71717A] dark:text-[#E4DFDB]/65 transition-transform duration-200" />
-              </div>
-            </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="max-w-[120px] truncate font-mono text-[11px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+                    {t.banter.unlockedBy(roast.unlocked_by)}
+                  </span>
+                  <ChevronDown className="h-4 w-4 rotate-180 text-[#71717A] dark:text-[#E4DFDB]/65 transition-transform duration-200" />
+                </div>
+              </button>
 
-            {/* Expanded Card Body */}
-            <div className="space-y-3 border-t border-[#F0EDE8] dark:border-white/[0.08] px-4 py-3.5">
+              {/* Expanded Card Body */}
+              <div className="space-y-3 border-t border-dashed border-black/15 dark:border-white/[0.16] px-4 py-3.5">
               {roast.status === "generating" && (
                 <div className="flex items-center gap-2.5 rounded-2xl bg-[#FAF9F6] dark:bg-white/[0.04] px-3.5 py-3 text-[13px] font-medium text-[#71717A] dark:text-[#E4DFDB]/80">
                   <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#F04E23]" />
@@ -358,6 +360,11 @@ export function RoastAccordionFeed({
                     </div>
                   )}
 
+                  {/* Dashed perforation between audio player/actions & transcript */}
+                  {isAudio && roast.audio_url && roast.script && (
+                    <div className="border-t border-dashed border-black/15 dark:border-white/[0.16]" />
+                  )}
+
                   {/* Roast Script */}
                   {roast.script && (
                     <div className="rounded-2xl bg-[#F5F3EF] dark:bg-white/[0.06] px-3.5 py-3">
@@ -400,21 +407,18 @@ export function RoastAccordionFeed({
 
                   {/* Superlatives */}
                   {roast.superlatives.length > 0 && (
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       {roast.superlatives.map((award, idx) => (
                         <div
                           key={`${roast.id}-award-${idx}`}
-                          className="flex items-start gap-2 rounded-xl bg-[#FAF9F6] dark:bg-white/[0.04] px-3 py-2 text-[12.5px]"
+                          className="flex items-start gap-2.5 rounded-xl border border-amber-500/60 bg-amber-500/[0.08] px-3.5 py-2.5 text-[12.5px]"
                         >
-                          <Trophy className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F04E23]" />
+                          <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-amber-400 drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]" />
                           <div>
-                            <span className="font-bold text-[#18181B] dark:text-[#FAF9F6]">
-                              {award.dinerName}
-                            </span>{" "}
-                            <span className="font-semibold text-[#F04E23]">
-                              · {award.awardTitle}
-                            </span>
-                            <p className="text-[#71717A] dark:text-[#E4DFDB]/70">
+                            <p className="font-display-heading text-[13.5px] tracking-wide text-amber-700 dark:text-amber-300">
+                              {award.awardTitle} · {award.dinerName}
+                            </p>
+                            <p className="mt-0.5 text-[#71717A] dark:text-[#E4DFDB]/75">
                               {award.reason}
                             </p>
                           </div>
@@ -524,6 +528,8 @@ export function RoastAccordionFeed({
                 </>
               )}
             </div>
+            </div>
+            <div className="receipt-serrated-bottom bg-[#FAF9F6] dark:bg-[#000000]" />
           </div>
         );
       })}

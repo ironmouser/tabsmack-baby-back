@@ -2686,7 +2686,7 @@ export function TableSplitView({
                   ? t.table.tableBalancesTitle
                   : t.table.yourTabSummaryTitle}
               </h2>
-              <span className="text-[12px] font-medium text-[#71717A] dark:text-[#E4DFDB]/60">
+              <span className="shrink-0 font-mono text-[12px] font-bold text-[#FF4D1C]">
                 {t.table.settledOfTotal(settledCount, state.diners.length)}
               </span>
             </div>
@@ -2701,7 +2701,7 @@ export function TableSplitView({
                 <div className="border-t border-black/[0.06] dark:border-white/[0.06] pt-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h3 className="text-[15.5px] font-bold text-[#18181B] dark:text-[#E4DFDB]">
+                      <h3 className="font-display-heading text-[18px] text-[#18181B] dark:text-[#E4DFDB]">
                         {t.table.unpaidDinersHeading}
                       </h3>
                       <p className="mt-0.5 text-[12.5px] text-[#71717A] dark:text-[#E4DFDB]/60">
@@ -2943,10 +2943,10 @@ export function TableSplitView({
                 className="hidden h-12 w-auto shrink-0 object-contain dark:block"
               />
             </div>
-            <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-[#EBE8E2] dark:border-white/[0.08] p-4">
+            <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-dashed border-black/20 dark:border-white/20 p-4">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-4 w-4 text-[#F04E23]" aria-hidden="true" />
-                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/60">
+                <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/60">
                   {t.table.oneTapOptInLabel}
                 </span>
               </div>
@@ -3049,8 +3049,8 @@ export function TableSplitView({
       )}
 
       {/* Bottom Settlement Summary */}
-      <footer className="border-t border-black/[0.08] dark:border-white/[0.06] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[13px] font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
-        {t.table.footerSettled(settledCount, state.diners.length)} &bull;{" "}
+      <footer className="border-t border-dashed border-black/15 dark:border-white/[0.14] px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-center font-mono text-[12px] font-bold uppercase tracking-wider tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+        {t.table.footerSettled(settledCount, state.diners.length)} &middot;{" "}
         <NumberFlow
           value={state.split.grandTotalCents / 100}
           format={CURRENCY_FORMAT}

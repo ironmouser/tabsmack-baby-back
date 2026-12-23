@@ -21,10 +21,15 @@ import { toast } from "sonner";
 import { useLocale } from "@/components/LocaleProvider";
 import { analytics } from "@/lib/analytics";
 import { downsampleImageFile } from "@/lib/image-downsample";
-import { Slider } from "@/components/ui/slider";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
+import {
+  FlameBadge,
+  ReceiptCard,
+  ReceiptPerforation,
+} from "@/components/ReceiptPrimitives";
+import { RoastIntensityGrid } from "@/components/RoastIntensityGrid";
 import {
   PaymentHandlesDrawer,
   type PaymentHandlesValue,
@@ -221,10 +226,6 @@ export function ReceiptScannerForm({
 
     return crew;
   })();
-
-  const activeSmack =
-    t.scanner.smackLevels.find((s) => s.level === smackLevel) ??
-    t.scanner.smackLevels[1];
 
   function handleSelectGroup(group: GroupWithMembers) {
     setSelectedGroupId(group.id);
@@ -647,7 +648,7 @@ export function ReceiptScannerForm({
             className="hidden h-10 w-auto dark:block"
           />
         </div>
-        <p className="mt-1.5 text-[12px] font-semibold uppercase tracking-[0.14em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+        <p className="mt-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
           {step === "review"
             ? t.scanner.stepReview
             : step === "setup"
@@ -658,24 +659,24 @@ export function ReceiptScannerForm({
         </p>
 
         {/* Step Micro Indicator */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 text-[11.5px] font-semibold text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5 font-mono text-[11px] font-semibold text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
           {(
             [
               {
                 id: "capture",
-                label: uiLocale === "es" ? "1. Foto" : "1. Snap",
+                label: t.scanner.stepperEvidence,
               },
               {
                 id: "review",
-                label: uiLocale === "es" ? "2. Propina" : "2. Tip",
+                label: t.scanner.stepperDamage,
               },
               {
                 id: "setup",
-                label: uiLocale === "es" ? "3. Amigos" : "3. Diners",
+                label: t.scanner.stepperSuspects,
               },
               {
                 id: "roast",
-                label: uiLocale === "es" ? "4. Roast" : "4. Roast",
+                label: t.scanner.stepperRoast,
               },
               ...(step === "launch"
                 ? [
@@ -690,7 +691,9 @@ export function ReceiptScannerForm({
             <span key={item.id} className="flex items-center gap-1.5">
               <span
                 className={
-                  step === item.id ? "text-[#F04E23]" : "text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
+                  step === item.id
+                    ? "font-bold text-[#FF4D1C]"
+                    : "text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
                 }
               >
                 {item.label}
@@ -1036,7 +1039,7 @@ export function ReceiptScannerForm({
               </section>
             </div>
 
-            <div aria-hidden="true" className="section-band" />
+            <div aria-hidden="true" className="border-t border-dashed border-black/15 dark:border-white/[0.16]" />
 
             {/* Tip Selector (Uber-style Title + Tier 1 Grounded Control Group) */}
             <div className="flex flex-col gap-3.5">
@@ -1107,7 +1110,7 @@ export function ReceiptScannerForm({
             <div className="flex flex-col gap-3.5">
               <div className="flex items-baseline justify-between gap-2 px-0.5">
                 <h2 className="section-title">{t.scanner.whosAtTableTitle}</h2>
-                <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+                <span className="shrink-0 font-mono text-[12px] font-bold text-[#FF4D1C]">
                   {t.scanner.presentCount(selectedCrew.length)}
                 </span>
               </div>
@@ -1149,11 +1152,7 @@ export function ReceiptScannerForm({
                   </div>
                   {groups.length === 0 && !showNewGroup && (
                     <p className="mt-2 text-[13px] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
-                      {t.scanner.noGroupsHintPrefix}{" "}
-                      <span className="font-semibold text-[#18181B] dark:text-[#E4DFDB]">
-                        + {t.scanner.newGroupBtn}
-                      </span>{" "}
-                      {t.scanner.noGroupsHintSuffix}
+                      {t.scanner.noGroupsHint}
                     </p>
                   )}
 
@@ -1186,10 +1185,10 @@ export function ReceiptScannerForm({
                   </AnimatePresence>
                 </section>
 
-                {/* WHO'S HERE TONIGHT? */}
-                <section className="border-t border-black/[0.07] pt-3.5">
+                {/* THE LINEUP */}
+                <section className="border-t border-dashed border-black/15 dark:border-white/[0.16] pt-3.5">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                       {t.scanner.whosHereLabel(selectedCrew.length)}
                     </span>
                   </div>
@@ -1213,16 +1212,16 @@ export function ReceiptScannerForm({
                               stiffness: 500,
                               damping: 26,
                             }}
-                            className={`relative flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold tracking-tight transition-colors ${
+                            className={`relative flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold tracking-tight transition-all ${
                               isSelected
-                                ? "bg-[#FAF9F6] dark:bg-white/[0.06] text-[#18181B] dark:text-[#E4DFDB] ring-2 ring-[#18181B]"
-                                : "bg-[#FAF9F6] dark:bg-white/[0.06]/60 text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] ring-1 ring-black/12"
+                                ? "selected-flame-glow border-2 border-[#FF4D1C] bg-[#FAF9F6] dark:bg-white/[0.08] text-[#18181B] dark:text-[#E4DFDB]"
+                                : "border border-black/12 dark:border-white/15 bg-[#FAF9F6] dark:bg-white/[0.04] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
                             }`}
                           >
                             {friend.initials}
                             <AnimatePresence>
                               {isSelected && (
-                                <motion.span
+                                <motion.div
                                   initial={{ scale: 0, opacity: 0 }}
                                   animate={{ scale: 1, opacity: 1 }}
                                   exit={{ scale: 0, opacity: 0 }}
@@ -1231,10 +1230,9 @@ export function ReceiptScannerForm({
                                     stiffness: 550,
                                     damping: 24,
                                   }}
-                                  className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#18181B] text-white ring-2 ring-white"
                                 >
-                                  <Check className="h-2.5 w-2.5 stroke-[3]" />
-                                </motion.span>
+                                  <FlameBadge />
+                                </motion.div>
                               )}
                             </AnimatePresence>
                           </motion.div>
@@ -1255,7 +1253,7 @@ export function ReceiptScannerForm({
                       onClick={() => setShowAddFriend((v) => !v)}
                       className="flex min-h-[44px] shrink-0 flex-col items-center gap-1.5 active:scale-[0.98] transition-transform duration-150"
                     >
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FAF9F6] dark:bg-white/[0.06] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)] ring-1 ring-dashed ring-black/20">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full border border-dashed border-black/25 dark:border-white/25 bg-[#FAF9F6] dark:bg-white/[0.04] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                         <Plus className="h-4 w-4" />
                       </span>
                       <span className="text-[12px] font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
@@ -1295,7 +1293,7 @@ export function ReceiptScannerForm({
               </div>
             </div>
 
-            <div aria-hidden="true" className="section-band" />
+            <div aria-hidden="true" className="border-t border-dashed border-black/15 dark:border-white/[0.16]" />
 
             {/* Grouped Card 2: SPLIT & ROAST SETTINGS (Uber-style Section Title + Tier 2 Raised Card) */}
             <div className="flex flex-col gap-3.5">
@@ -1306,18 +1304,27 @@ export function ReceiptScannerForm({
               <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
                 {/* CHOSEN TIP SUMMARY WITH OPTIONAL UPDATE */}
                 <section>
-                  <div className="surface-recessed flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+                  <div className="surface-recessed flex flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                         {t.scanner.chosenTipLabel}
                       </span>
-                      <span className="inline-flex shrink-0 items-center whitespace-nowrap text-sm font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
+                      <span className="inline-flex shrink-0 items-center whitespace-nowrap font-mono text-sm font-bold tabular-nums text-[#18181B] dark:text-[#E4DFDB]">
                         {tipPercent}% (
                         <NumberFlow
                           value={reviewTipCents / 100}
                           format={CURRENCY_FORMAT}
                         />
                         )
+                      </span>
+                      <span className="inline-flex shrink-0 items-center rounded-full bg-[#FF4D1C]/15 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#FF4D1C] ring-1 ring-[#FF4D1C]/30">
+                        {tipPercent < 15
+                          ? t.scanner.tipRoastLow
+                          : tipPercent <= 17
+                            ? t.scanner.tipRoastSafe
+                            : tipPercent <= 20
+                              ? t.scanner.tipRoastRespectable
+                              : t.scanner.tipRoastBigSpender}
                       </span>
                     </div>
                     <button
@@ -1364,8 +1371,8 @@ export function ReceiptScannerForm({
                 </section>
 
                 {/* SPLIT MODE */}
-                <section className="border-t border-black/[0.07] pt-3.5">
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+                <section className="border-t border-dashed border-black/15 dark:border-white/[0.16] pt-3.5">
+                  <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
                     {t.scanner.splitModeLabel}
                   </span>
                   <div className="surface-recessed mt-2 grid grid-cols-2 rounded-full p-1">
@@ -1404,6 +1411,13 @@ export function ReceiptScannerForm({
                       );
                     })}
                   </div>
+                  <p className="mt-2 font-mono text-[11.5px] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
+                    {splitMode === "itemized"
+                      ? t.scanner.splitSubItemized
+                      : selectedCrew.length > 0
+                        ? t.scanner.splitSubEvenNamed(selectedCrew[0])
+                        : t.scanner.splitSubEvenFallback}
+                  </p>
                 </section>
               </div>
             </div>
@@ -1444,67 +1458,19 @@ export function ReceiptScannerForm({
                 <h2 className="section-title">{t.scanner.roastSettingsTitle}</h2>
               </div>
 
-              <div className="elev-2 flex flex-col gap-4 rounded-2xl p-4">
-                {/* SMACK SLIDER */}
-                <section>
-                  <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]">
-                    {t.scanner.smackSliderLabel}
-                  </span>
+              <ReceiptCard>
+                <RoastIntensityGrid
+                  levels={t.scanner.smackLevels}
+                  value={smackLevel}
+                  onChange={setSmackLevel}
+                  disabled={isLaunching}
+                  label={t.scanner.roastIntensityLabel}
+                />
 
-                  <div className="mt-3 px-2">
-                    <Slider
-                      min={1}
-                      max={4}
-                      step={1}
-                      disabled={isLaunching}
-                      value={[smackLevel]}
-                      onValueChange={(val) => {
-                        const next = Array.isArray(val) ? val[0] : val;
-                        if (typeof next === "number") setSmackLevel(next);
-                      }}
-                      aria-label={t.scanner.smackSliderLabel}
-                      className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] [&_[data-slot=slider-range]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#F04E23] [&_[data-slot=slider-thumb]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#F04E23]/20"
-                    />
-                  </div>
+                <ReceiptPerforation />
 
-                  <div className="mt-2 grid grid-cols-4 gap-1">
-                    {t.scanner.smackLevels.map((item) => {
-                      const isSelected = smackLevel === item.level;
-                      return (
-                        <button
-                          key={item.level}
-                          type="button"
-                          disabled={isLaunching}
-                          onClick={() => setSmackLevel(item.level)}
-                          className={`min-h-[36px] text-center text-[13px] transition-colors active:scale-[0.98] ${
-                            isSelected
-                              ? "font-bold text-[#F04E23]"
-                              : "font-medium text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="mt-1 min-h-[24px] text-center">
-                    <AnimatePresence mode="wait">
-                      <motion.p
-                        key={activeSmack.level}
-                        initial={{ opacity: 0, y: 3 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -3 }}
-                        transition={{ duration: 0.16 }}
-                        className="text-[12px] leading-snug text-[#71717A] dark:text-[oklab(90.6454%_.00368458_.00677031/0.6)]"
-                      >
-                        {activeSmack.vibe}
-                      </motion.p>
-                    </AnimatePresence>
-                  </div>
-
-                  {/* After Dark (18+) Toggle */}
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-[#FAF9F6] dark:bg-white/[0.06] px-3 py-2.5 ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+                {/* After Dark (18+) Toggle */}
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2.5 ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
                         <ShieldAlert
@@ -1568,9 +1534,8 @@ export function ReceiptScannerForm({
                         }}
                       />
                     )}
-                  </div>
-                </section>
-              </div>
+                </div>
+              </ReceiptCard>
             </div>
 
             {error && (

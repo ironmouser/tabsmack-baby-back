@@ -14,15 +14,21 @@ import {
   Flame,
   Globe,
   Loader2,
+  Mic,
   Play,
   ShieldAlert,
-  Sparkles,
   Square,
   Volume2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { ExplicitModeConfirmModal } from "@/components/ExplicitModeConfirmModal";
 import { PersonaAvatar } from "@/components/PersonaAvatar";
+import {
+  FlameBadge,
+  ReceiptCard,
+  ReceiptPerforation,
+} from "@/components/ReceiptPrimitives";
+import { RoastIntensityGrid } from "@/components/RoastIntensityGrid";
 import { useLocale } from "@/components/LocaleProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { analytics, toUpgradeType } from "@/lib/analytics";
@@ -33,7 +39,6 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import type { AppLocale } from "@/lib/i18n";
 import { getPersonasForLocale, type TableTier } from "@/lib/personas";
@@ -589,9 +594,6 @@ export function TableUpgradeDrawer({
   const priceLabel = `$${(displayAmountCents / 100).toFixed(2)}`;
   const personas = getPersonasForLocale(roastLocale);
   const playedPersonaSet = new Set(playedPersonaIds);
-  const activeSmack =
-    t.scanner.smackLevels.find((s) => s.level === smackLevel) ??
-    t.scanner.smackLevels[1];
 
   return (
     <Drawer
@@ -602,11 +604,11 @@ export function TableUpgradeDrawer({
     >
       <DrawerContent className="max-h-[90dvh]">
         <DrawerHeader className="shrink-0">
-          <span className="inline-flex items-center justify-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F04E23]">
+          <span className="inline-flex items-center justify-center gap-1 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#FF4D1C]">
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
             {isRunback ? t.upgrade.encoreEyebrow : t.upgrade.eyebrow}
           </span>
-          <DrawerTitle className="text-lg font-extrabold tracking-tight text-[#18181B] dark:text-[#FAF9F6]">
+          <DrawerTitle className="font-display-heading text-2xl text-[#18181B] dark:text-[#FAF9F6]">
             {isRunback ? t.upgrade.encoreTitle : t.upgrade.title}
           </DrawerTitle>
           <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#E4DFDB]/70">
@@ -668,7 +670,7 @@ export function TableUpgradeDrawer({
             </Elements>
           ) : (
             <>
-              {/* Two-Tier Comparison */}
+              {/* Two-Tier Ticket-Stub Comparison */}
               <div className="grid grid-cols-2 gap-2.5">
                 <button
                   type="button"
@@ -677,28 +679,39 @@ export function TableUpgradeDrawer({
                     lockedToFullUpgrade
                   }
                   onClick={() => setSelectedTier("text_upgrade")}
-                  className={`flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] disabled:opacity-50 ${
+                  className={`relative flex flex-col justify-between rounded-xl p-3.5 text-left transition-all active:scale-[0.98] disabled:opacity-50 ${
                     selectedTier === "text_upgrade"
-                      ? "bg-[#18181B] text-white ring-2 ring-[#F04E23] dark:bg-[#231917]"
-                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08] dark:bg-white/[0.05] dark:text-[#E4DFDB] dark:ring-white/[0.1]"
+                      ? "selected-flame-glow border-2 border-[#FF4D1C] bg-[#18181B] text-white dark:bg-[#231917]"
+                      : "border border-black/[0.08] bg-[#FAF9F6] text-[#18181B] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#E4DFDB]"
                   }`}
                 >
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider opacity-70">
+                    <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider opacity-70">
                       {t.upgrade.textRoastLabel}
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
-                      <p className="text-xl font-extrabold tabular-nums">
+                      <p className="font-mono text-xl font-extrabold tabular-nums">
                         {isRunback ? "$0.99" : "$1.99"}
                       </p>
                       {isRunback && (
-                        <span className="text-xs font-semibold tabular-nums line-through opacity-60">
+                        <span className="font-mono text-xs font-semibold tabular-nums line-through opacity-60">
                           $1.99
                         </span>
                       )}
                     </div>
                   </div>
-                  <ul className="mt-2.5 space-y-1 text-[11px] leading-snug opacity-85">
+                  <div className="relative my-2.5 flex items-center">
+                    <span
+                      aria-hidden="true"
+                      className="-ml-4 h-3 w-3 shrink-0 rounded-full bg-white dark:bg-[#110c0b]"
+                    />
+                    <div className="w-full border-t border-dashed border-current opacity-20" />
+                    <span
+                      aria-hidden="true"
+                      className="-mr-4 h-3 w-3 shrink-0 rounded-full bg-white dark:bg-[#110c0b]"
+                    />
+                  </div>
+                  <ul className="space-y-1 text-[11px] leading-snug opacity-85">
                     <li className="flex items-center gap-1">
                       <Check className="h-3 w-3 shrink-0" />
                       {t.upgrade.fivePersonasBullet}
@@ -713,13 +726,13 @@ export function TableUpgradeDrawer({
                 <button
                   type="button"
                   onClick={() => setSelectedTier("audio_upgrade")}
-                  className={`relative flex flex-col justify-between rounded-2xl p-3.5 text-left transition-all active:scale-[0.98] ${
+                  className={`relative flex flex-col justify-between rounded-xl p-3.5 text-left transition-all active:scale-[0.98] ${
                     selectedTier === "audio_upgrade"
-                      ? "bg-[#18181B] text-white ring-2 ring-[#F04E23] dark:bg-[#231917]"
-                      : "bg-[#FAF9F6] text-[#18181B] ring-1 ring-black/[0.08] dark:bg-white/[0.05] dark:text-[#E4DFDB] dark:ring-white/[0.1]"
+                      ? "selected-flame-glow border-2 border-[#FF4D1C] bg-[#18181B] text-white dark:bg-[#231917]"
+                      : "border border-black/[0.08] bg-[#FAF9F6] text-[#18181B] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#E4DFDB]"
                   }`}
                 >
-                  <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#F04E23] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                  <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#FF4D1C] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-white">
                     {isRunback
                       ? t.upgrade.encoreBadge
                       : audioPricing.isPayTheDifference
@@ -727,12 +740,12 @@ export function TableUpgradeDrawer({
                         : t.upgrade.bestForTable}
                   </span>
                   <div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider opacity-70">
+                    <span className="inline-flex items-center gap-1 font-mono text-[10.5px] font-bold uppercase tracking-wider opacity-70">
                       <Volume2 className="h-3 w-3" />
                       {t.upgrade.audioTextLabel}
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
-                      <p className="text-xl font-extrabold tabular-nums">
+                      <p className="font-mono text-xl font-extrabold tabular-nums">
                         {isRunback
                           ? "$2.99"
                           : audioPricing.isPayTheDifference
@@ -740,19 +753,30 @@ export function TableUpgradeDrawer({
                             : "$3.99"}
                       </p>
                       {(isRunback || audioPricing.isPayTheDifference) && (
-                        <span className="text-xs font-semibold tabular-nums line-through opacity-60">
+                        <span className="font-mono text-xs font-semibold tabular-nums line-through opacity-60">
                           $3.99
                         </span>
                       )}
                     </div>
                   </div>
-                  <ul className="mt-2.5 space-y-1 text-[11px] leading-snug opacity-85">
+                  <div className="relative my-2.5 flex items-center">
+                    <span
+                      aria-hidden="true"
+                      className="-ml-4 h-3 w-3 shrink-0 rounded-full bg-white dark:bg-[#110c0b]"
+                    />
+                    <div className="w-full border-t border-dashed border-current opacity-20" />
+                    <span
+                      aria-hidden="true"
+                      className="-mr-4 h-3 w-3 shrink-0 rounded-full bg-white dark:bg-[#110c0b]"
+                    />
+                  </div>
+                  <ul className="space-y-1 text-[11px] leading-snug opacity-85">
                     <li className="flex items-center gap-1">
-                      <Check className="h-3 w-3 shrink-0 text-[#F04E23]" />
+                      <Check className="h-3 w-3 shrink-0 text-[#FF4D1C]" />
                       {t.upgrade.voiceMp3Bullet}
                     </li>
                     <li className="flex items-center gap-1">
-                      <Check className="h-3 w-3 shrink-0 text-[#F04E23]" />
+                      <Check className="h-3 w-3 shrink-0 text-[#FF4D1C]" />
                       {t.upgrade.roastReelIncludedBullet}
                     </li>
                   </ul>
@@ -796,169 +820,122 @@ export function TableUpgradeDrawer({
                 </div>
               </div>
 
-              {/* 5 Personas Selector with Free Voice Previews */}
-              <div>
-                <span className="block text-[12px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/65">
-                  {t.upgrade.choosePersonaLabel}
-                </span>
-                <div className="mt-2 flex flex-col gap-2">
-                  {personas.map((persona) => {
-                    const isSelected = selectedPersona === persona.id;
-                    const isPlaying = playingPreviewId === persona.id;
-                    return (
-                      <div
-                        key={persona.id}
-                        className={`flex items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 transition-all ${
-                          isSelected
-                            ? "bg-[#F04E23]/[0.08] dark:bg-[#F04E23]/[0.16] ring-2 ring-[#F04E23]"
-                            : "bg-[#FAF9F6] dark:bg-white/[0.04] ring-1 ring-black/[0.06] dark:ring-white/[0.08]"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedPersona(persona.id)}
-                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                        >
-                          <PersonaAvatar
-                            personaId={persona.id}
-                            avatarUrl={persona.avatarUrl}
-                            name={persona.name}
-                            size="lg"
-                          />
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center gap-1.5">
-                              <span className="truncate text-[13px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
-                                {persona.name}
-                              </span>
-                              {playedPersonaSet.has(persona.id) && (
-                                <span className="inline-flex shrink-0 items-center rounded-full bg-[#EFECE6] dark:bg-white/[0.12] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#71717A] dark:text-[#E4DFDB]/80">
-                                  {t.upgrade.playedBadge}
-                                </span>
-                              )}
-                            </span>
-                            <p className="truncate text-[12px] text-[#71717A] dark:text-[#E4DFDB]/65">
-                              {persona.tagline}
-                            </p>
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition-colors ${
-                              isSelected
-                                ? "bg-[#F04E23] text-white"
-                                : "border border-black/15 dark:border-white/20 bg-transparent"
-                            }`}
-                          >
-                            {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleTogglePreview(
-                              persona.id,
-                              persona.previewAudioUrl
-                            )
-                          }
-                          aria-label={
-                            isPlaying
-                              ? `Stop ${persona.name} preview`
-                              : `Play ${persona.name} preview`
-                          }
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-                            isPlaying
-                              ? "bg-[#F04E23] text-white"
-                              : "bg-white text-[#18181B] ring-1 ring-black/[0.1] dark:bg-white/[0.1] dark:text-[#FAF9F6] dark:ring-white/[0.15]"
+              {/* Receipt Container: Intensity + Roastmaster + After Dark */}
+              <ReceiptCard>
+                <RoastIntensityGrid
+                  levels={t.scanner.smackLevels}
+                  value={smackLevel}
+                  onChange={setSmackLevel}
+                  label={t.upgrade.roastIntensityLabel}
+                />
+
+                <ReceiptPerforation />
+
+                {/* Pick Your Roastmaster (Horizontal Tile Cards) */}
+                <div>
+                  <span className="block font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/65">
+                    {t.upgrade.choosePersonaLabel}
+                  </span>
+                  <div className="mt-2.5 flex gap-2.5 overflow-x-auto px-1 pt-2 pb-1">
+                    {personas.map((persona) => {
+                      const isSelected = selectedPersona === persona.id;
+                      const isPlaying = playingPreviewId === persona.id;
+                      return (
+                        <div
+                          key={persona.id}
+                          className={`relative flex w-[112px] shrink-0 flex-col items-center rounded-xl p-2.5 transition-all ${
+                            isSelected
+                              ? "selected-flame-glow border-2 border-[#FF4D1C] bg-[#FF4D1C]/[0.08] dark:bg-[#FF4D1C]/[0.16]"
+                              : "border border-dashed border-black/15 dark:border-white/15 bg-black/[0.02] dark:bg-white/[0.03]"
                           }`}
                         >
-                          {isPlaying ? (
-                            <Square className="h-3.5 w-3.5 fill-current" />
-                          ) : (
-                            <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
-                          )}
-                        </button>
-                      </div>
-                    );
-                  })}
+                          {isSelected && <FlameBadge />}
+                          <button
+                            type="button"
+                            onClick={() => setSelectedPersona(persona.id)}
+                            className="flex w-full flex-col items-center text-center focus:outline-none"
+                          >
+                            <PersonaAvatar
+                              personaId={persona.id}
+                              avatarUrl={persona.avatarUrl}
+                              name={persona.name}
+                              size="lg"
+                            />
+                            <span className="mt-2 line-clamp-2 min-h-[28px] text-[11.5px] font-bold leading-tight text-[#18181B] dark:text-[#FAF9F6]">
+                              {persona.name}
+                            </span>
+                            {playedPersonaSet.has(persona.id) && (
+                              <span className="mt-1 inline-flex items-center rounded-full bg-black/10 dark:bg-white/15 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wide text-[#71717A] dark:text-[#E4DFDB]/80">
+                                {t.upgrade.playedBadge}
+                              </span>
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleTogglePreview(
+                                persona.id,
+                                persona.previewAudioUrl
+                              );
+                            }}
+                            aria-label={
+                              isPlaying
+                                ? `Stop ${persona.name} preview`
+                                : `Play ${persona.name} preview`
+                            }
+                            className={`mt-1.5 ml-auto flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+                              isPlaying
+                                ? "bg-[#FF4D1C] text-white"
+                                : "bg-white text-[#18181B] ring-1 ring-black/[0.1] dark:bg-white/[0.12] dark:text-[#FAF9F6] dark:ring-white/[0.15]"
+                            }`}
+                          >
+                            {isPlaying ? (
+                              <Square className="h-3 w-3 fill-current" />
+                            ) : (
+                              <Play className="ml-0.5 h-3 w-3 fill-current" />
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              {/* Smack Level Slider */}
-              <div className="surface-recessed rounded-2xl px-3.5 py-3">
-                <span className="block text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/65">
-                  {t.scanner.smackSliderLabel}
-                </span>
+                <ReceiptPerforation />
 
-                <div className="mt-3 px-2" data-vaul-no-drag>
-                  <Slider
-                    min={1}
-                    max={4}
-                    step={1}
-                    value={[smackLevel]}
-                    onValueChange={(val) => {
-                      const next = Array.isArray(val) ? val[0] : val;
-                      if (typeof next === "number") setSmackLevel(next);
+                {/* Optional 18+ After Dark Mode Toggle */}
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] px-3 py-2.5 ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                      <ShieldAlert
+                        className="h-3.5 w-3.5 shrink-0 text-[#FF4D1C]"
+                        aria-hidden="true"
+                      />
+                      <span className="text-[12px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
+                        {t.explicitMode.toggleLabel}
+                      </span>
+                      <span className="rounded-full bg-[#18181B] dark:bg-[#FF4D1C] px-1.5 py-0.5 font-mono text-[9.5px] font-extrabold tracking-wider text-white">
+                        {t.explicitMode.badgeShort}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] leading-snug text-[#71717A] dark:text-[#E4DFDB]/65">
+                      {t.explicitMode.toggleSublabel}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={explicitMode}
+                    aria-label={t.explicitMode.toggleLabel}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setConfirm18Open(true);
+                      } else {
+                        setExplicitMode(false);
+                      }
                     }}
-                    aria-label={t.scanner.smackSliderLabel}
-                    className="[&_[data-slot=slider-track]]:h-1.5 [&_[data-slot=slider-track]]:bg-[#E2DFD7] dark:[&_[data-slot=slider-track]]:bg-white/15 [&_[data-slot=slider-range]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:size-5 [&_[data-slot=slider-thumb]]:border-2 [&_[data-slot=slider-thumb]]:border-[#F04E23] [&_[data-slot=slider-thumb]]:bg-[#F04E23] [&_[data-slot=slider-thumb]]:ring-4 [&_[data-slot=slider-thumb]]:ring-[#F04E23]/20"
                   />
                 </div>
-
-                <div className="mt-2 grid grid-cols-4 gap-1">
-                  {t.scanner.smackLevels.map((item) => {
-                    const isSelected = smackLevel === item.level;
-                    return (
-                      <button
-                        key={item.level}
-                        type="button"
-                        onClick={() => setSmackLevel(item.level)}
-                        className={`min-h-[34px] text-center text-[12.5px] transition-colors active:scale-[0.98] ${
-                          isSelected
-                            ? "font-bold text-[#F04E23]"
-                            : "font-medium text-[#71717A] dark:text-[#E4DFDB]/65"
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <p className="mt-1 text-center text-[11.5px] leading-snug text-[#71717A] dark:text-[#E4DFDB]/65">
-                  {activeSmack.vibe}
-                </p>
-              </div>
-
-              {/* Optional 18+ After Dark Mode Toggle */}
-              <div className="surface-recessed flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <ShieldAlert
-                      className="h-3.5 w-3.5 shrink-0 text-[#F04E23]"
-                      aria-hidden="true"
-                    />
-                    <span className="text-[12px] font-bold text-[#18181B] dark:text-[#FAF9F6]">
-                      {t.explicitMode.toggleLabel}
-                    </span>
-                    <span className="rounded-full bg-[#18181B] dark:bg-[#F04E23] px-1.5 py-0.5 text-[9.5px] font-extrabold tracking-wider text-white">
-                      {t.explicitMode.badgeShort}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 text-[11px] leading-snug text-[#71717A] dark:text-[#E4DFDB]/65">
-                    {t.explicitMode.toggleSublabel}
-                  </p>
-                </div>
-                <Switch
-                  checked={explicitMode}
-                  aria-label={t.explicitMode.toggleLabel}
-                  onCheckedChange={(checked) => {
-                    if (checked) {
-                      setConfirm18Open(true);
-                    } else {
-                      setExplicitMode(false);
-                    }
-                  }}
-                />
-              </div>
+              </ReceiptCard>
 
               {!stripePromise && (
                 <p className="rounded-xl bg-[#EFECE5] dark:bg-white/[0.06] px-3 py-2 text-[12px] text-[#71717A] dark:text-[#E4DFDB]/70">
@@ -971,7 +948,7 @@ export function TableUpgradeDrawer({
                 type="button"
                 disabled={loadingIntent}
                 onClick={handleStartCheckout}
-                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#F04E23] px-4 text-[14px] font-bold text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-[#FF4D1C] px-4 font-mono text-[13px] font-bold uppercase tracking-wider text-white shadow-sm disabled:opacity-60 active:scale-[0.98] transition-transform"
               >
                 {loadingIntent ? (
                   <>
@@ -980,7 +957,7 @@ export function TableUpgradeDrawer({
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <Mic className="h-4 w-4" aria-hidden="true" />
                     <span>
                       {selectedTier === "audio_upgrade"
                         ? activePricing.isPayTheDifference

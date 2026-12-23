@@ -2189,8 +2189,7 @@ export function TableReelSheet({
                       <span>{t.reels.reelReadyBadge}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-[#FBBF24] ring-1 ring-[#FBBF24]/45 backdrop-blur-md">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#FBBF24]" />
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1 font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#FBBF24] ring-1 ring-[#FBBF24]/45 backdrop-blur-md">
                       <span>{t.reels.previewBadge}</span>
                     </span>
                   )}
@@ -2558,7 +2557,7 @@ export function TableReelSheet({
                       aria-label={t.common.done}
                       className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/25"
                     />
-                    <h2 className="text-[16px] font-extrabold tracking-tight text-white">
+                    <h2 className="font-display-heading text-xl text-white">
                       {t.reels.pickMomentTitle}
                     </h2>
                   </div>
@@ -3244,7 +3243,7 @@ export function TableReelSheet({
                   <span className="truncate rounded-full bg-[#F04E23]/20 px-3 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#FF8A6B] ring-1 ring-[#F04E23]/45">
                     {t.reels.friendsOnlyStamp}
                   </span>
-                  <span className="mt-0.5 text-[11.5px] font-medium text-white/65">
+                  <span className="mt-0.5 font-mono text-[11px] font-semibold tracking-wide text-white/75">
                     {mediaMode === "roastreel"
                       ? t.reels.reelReadyStepSub
                       : t.reels.shotReadyStepSub}

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, JetBrains_Mono, Oswald } from "next/font/google";
 import Script from "next/script";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -15,6 +15,18 @@ const themeInitScript = `(function(){try{var m=localStorage.getItem(${JSON.strin
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+});
+
+const oswald = Oswald({
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  variable: "--font-oswald",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jetbrains-mono",
 });
 
 export const metadata: Metadata = {
@@ -62,7 +74,7 @@ export default async function RootLayout({
   return (
     <html
       lang={initialLocale}
-      className={`${inter.variable} dark bg-[#FAF9F6] dark:bg-[#000000]`}
+      className={`${inter.variable} ${oswald.variable} ${jetbrainsMono.variable} dark bg-[#FAF9F6] dark:bg-[#000000]`}
       suppressHydrationWarning
     >
       <head>
