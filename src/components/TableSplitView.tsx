@@ -1365,7 +1365,7 @@ export function TableSplitView({
                       i.claimedByDinerIds.includes(d.id)
                     )
                 )) && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#EBE8E2] dark:border-white/12 bg-white/80 dark:bg-white/[0.05] px-3.5 py-2.5 shadow-[0_1px_12px_rgba(240,78,35,0.08)] backdrop-blur-md">
+                <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/65 dark:border-white/[0.14] bg-white/52 dark:bg-[#120D0C]/46 px-3.5 py-2.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] backdrop-blur-[18px] backdrop-saturate-150">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
                     <Image
                       src="/images/tabsmack-ui-icons/light/roast-mic-light.png"
@@ -1492,7 +1492,7 @@ export function TableSplitView({
             {/* Unclaimed Alert Banner */}
             {state.receipt.splitMode === "itemized" &&
               state.split.unclaimedItemIds.length > 0 && (
-                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#f0ece920] dark:bg-[#23120F] border border-[oklab(0.53_0.07_0.04/0.29)] px-3.5 py-2.5">
+                <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#FEF2F2]/65 dark:bg-[#23120F]/55 backdrop-blur-[18px] backdrop-saturate-150 border border-[oklab(0.53_0.07_0.04/0.29)] px-3.5 py-2.5">
                   <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-[#D92D20] dark:text-[#E4DFDB]">
                     {t.table.unclaimedCount(state.split.unclaimedItemIds.length)} ·{" "}
                     <NumberFlow
@@ -2598,7 +2598,7 @@ export function TableSplitView({
               id="table-banter-reels"
               className="mt-4 px-4"
             >
-              <div className="rounded-[20px] bg-[#18181B] p-4 text-[#FAF9F6] shadow-[0_8px_28px_rgba(0,0,0,0.22)] ring-1 ring-white/10">
+              <div className="rounded-[20px] bg-[#120D0C]/58 backdrop-blur-[18px] backdrop-saturate-150 p-4 text-[#FAF9F6] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/[0.14]">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
                   <div className="flex items-center gap-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F04E23]/20 text-[#F04E23]">
@@ -2957,7 +2957,7 @@ export function TableSplitView({
                 className="hidden h-12 w-auto shrink-0 object-contain dark:block"
               />
             </div>
-            <div className="overflow-hidden rounded-[20px] bg-white dark:bg-[#110c0b] border border-dashed border-black/20 dark:border-white/20 p-4">
+            <div className="overflow-hidden rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 border border-dashed border-black/20 dark:border-white/20 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]">
               <div className="flex items-center gap-2">
                 <UserPlus className="h-4 w-4 text-[#F04E23]" aria-hidden="true" />
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/60">
@@ -3037,7 +3037,7 @@ export function TableSplitView({
                 <span>{t.feedback.summarySubmittedBadge}</span>
               </div>
             ) : (
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-white dark:bg-[#110c0b] px-4 py-3 border border-[#EBE8E2] dark:border-white/[0.08]">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 backdrop-blur-[18px] backdrop-saturate-150 px-4 py-3 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)]">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F04E23]/12 text-[#F04E23]">
                     <MessageSquareHeart

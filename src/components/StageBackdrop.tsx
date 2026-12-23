@@ -11,20 +11,20 @@ const VARIANT_IMAGES: Record<
   bokeh: {
     dark: "/images/backgrounds/bg-bokeh-dark.jpg",
     light: "/images/backgrounds/bg-bokeh-light.jpg",
-    darkOpacity: "opacity-[0.88]",
-    lightOpacity: "opacity-[0.80]",
+    darkOpacity: "opacity-[0.78]",
+    lightOpacity: "opacity-[0.70]",
   },
   brick: {
     dark: "/images/backgrounds/bg-brick-dark.jpg",
     light: "/images/backgrounds/bg-brick-light.jpg",
-    darkOpacity: "opacity-[0.82]",
-    lightOpacity: "opacity-[0.72]",
+    darkOpacity: "opacity-[0.72]",
+    lightOpacity: "opacity-[0.62]",
   },
   mic: {
     dark: "/images/backgrounds/bg-mic-dark.jpg",
     light: "/images/backgrounds/bg-mic-light.jpg",
-    darkOpacity: "opacity-[0.90]",
-    lightOpacity: "opacity-[0.82]",
+    darkOpacity: "opacity-[0.80]",
+    lightOpacity: "opacity-[0.72]",
   },
 };
 
