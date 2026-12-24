@@ -74,6 +74,7 @@ import {
 } from "@/components/UpgradePlacements";
 import { Separator } from "@/components/ui/separator";
 import { useUpgradePromptState } from "@/lib/upgrade-prompt-state";
+import type { AppLocale } from "@/lib/i18n";
 import type { HydratedReceiptState } from "@/lib/receipt-data";
 import type { PaymentMethod } from "@/lib/split-math";
 
@@ -879,13 +880,29 @@ export function TableSplitView({
     }
   }
 
-  async function handleGenerateUpgradedRoast(roastId?: string) {
+  async function handleGenerateUpgradedRoast(
+    roastId?: string,
+    analyticsOverrides?: {
+      personaId?: string;
+      locale?: AppLocale;
+      smackLevel?: number;
+      explicitMode?: boolean;
+    }
+  ) {
     setGeneratingRoast(true);
     const previousRoast = state.roasts[0] ?? null;
     const isRunback = state.roasts.length >= 1;
     const roundNumber = isRunback ? state.roasts.length + 1 : 1;
     const usedAmmo = (ammoCountOverride ?? state.receipt.ammoCount) > 0;
     const partySize = Math.max(1, state.diners.length);
+    const effectivePersona =
+      analyticsOverrides?.personaId ?? state.receipt.selectedPersona;
+    const effectiveLocale =
+      analyticsOverrides?.locale ?? state.receipt.locale;
+    const effectiveSmackLevel =
+      analyticsOverrides?.smackLevel ?? state.receipt.smackLevel;
+    const effectiveExplicitMode =
+      analyticsOverrides?.explicitMode ?? state.receipt.explicitMode;
     try {
       const res = await fetch("/api/roast/generate", {
         method: "POST",
@@ -900,25 +917,25 @@ export function TableSplitView({
         throw new Error(data.error || t.table.toasts.generateRoastError);
       }
       analytics.roastGenerated({
-        persona: state.receipt.selectedPersona,
-        language: state.receipt.locale,
-        smackLevel: state.receipt.smackLevel,
+        persona: effectivePersona,
+        language: effectiveLocale,
+        smackLevel: effectiveSmackLevel,
         roundNumber,
         usedAmmo,
         partySize,
-        is18Plus: state.receipt.explicitMode,
+        is18Plus: effectiveExplicitMode,
       });
       if (isRunback) {
         analytics.roastRunback({
           roundNumber,
-          persona: state.receipt.selectedPersona,
+          persona: effectivePersona,
           changedPersona:
             previousRoast !== null &&
-            previousRoast.persona_id !== state.receipt.selectedPersona,
-          smackLevel: state.receipt.smackLevel,
+            previousRoast.persona_id !== effectivePersona,
+          smackLevel: effectiveSmackLevel,
           usedAmmo,
           partySize,
-          is18Plus: state.receipt.explicitMode,
+          is18Plus: effectiveExplicitMode,
         });
       }
       await refreshState();
@@ -3547,7 +3564,19 @@ export function TableSplitView({
           new Set(state.roasts.map((r) => r.persona_id))
         )}
         dinerClientId={dinerClientId}
-        onUpgraded={async ({ tier }) => {
+        onUpgraded={async ({
+          tier,
+          personaId: upgradedPersonaId,
+          locale: upgradedLocale,
+          explicitMode: upgradedExplicitMode,
+          smackLevel: upgradedSmackLevel,
+        }) => {
+          const analyticsOverrides = {
+            personaId: upgradedPersonaId,
+            locale: upgradedLocale,
+            smackLevel: upgradedSmackLevel,
+            explicitMode: upgradedExplicitMode,
+          };
           markUpgraded();
           const pendingNudge = pendingNudgeAfterUpgradeRef.current;
           pendingNudgeAfterUpgradeRef.current = null;
@@ -3560,7 +3589,7 @@ export function TableSplitView({
             setReelInitialStep("studio");
             setReelSkipPhotoPrompt(true);
             setReelOpen(true);
-            void handleGenerateUpgradedRoast();
+            void handleGenerateUpgradedRoast(undefined, analyticsOverrides);
             return;
           }
           setTimeout(() => {
@@ -3573,7 +3602,7 @@ export function TableSplitView({
               block: "center",
             });
           }, 120);
-          await handleGenerateUpgradedRoast();
+          await handleGenerateUpgradedRoast(undefined, analyticsOverrides);
           if (tier === "audio_upgrade") {
             setTimeout(() => {
               const playTarget =

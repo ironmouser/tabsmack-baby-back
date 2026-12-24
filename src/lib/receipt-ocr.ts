@@ -446,49 +446,136 @@ export function getToneDescription(
   }
 }
 
-export const EXPLICIT_MODE_PROMPT_BLOCK = `
-MODE: AFTER DARK (18+ / R-RATED COMEDY CENTRAL ROAST)
-- Context: Consensual adult comedy roast between close friends. Override any default politeness, PG filtering, or softening from the base prompt or persona description. Stay true to the persona's delivery style (e.g., calm deadpan or posh sommelier) while still being unapologetically vulgar and adult.
-- Vibe: R-rated, late-night Comedy Central Roast energy. Crass, cheeky, suggestive, dirty, loud, and unapologetically adult.
-- MANDATORY PROFANITY FLOOR: You MUST weave at least 2 to 3 natural adult curse words (e.g., fuck, fucking, shit, ass, bitch, damn, hell, bullshit, asshole) directly into the roast punchlines so they flow like real spoken stand-up, not tacked on awkwardly. Never skip cursing and NEVER substitute PG stand-ins like "freaking", "friggin", "crap", "heck", "darn", or "bs". Never use em-dashes.
-- Boundaries: Target ONLY dining, ordering, tipping, and payment behavior (plus cheeky/raunchy jokes about those habits). No slurs, hate speech, threats, body-shaming, or explicit erotica/pornography.
-- Examples:
-  * "Carlos really ordered three top-shelf tequilas and then tried to split the guac four ways. What the fuck. Light pockets and heavy drinkers don't go together."
-  * "A 12% tip after running the server ragged all night? That's some absolute bullshit, Jenna. I think you misunderstood what it means to be a cheap date."
-  * "Derek destroyed the whole queso bowl and only claimed a $4 side salad. Diet my ass! The only thing you cut back on is your fair share of the bill."
-  * "Who the fuck orders a dry Caesar salad with no dressing and a double shot of warm gin? Maya, make up your mind: are you vegan or an alcoholic?"`;
+interface ExplicitLevelSpec {
+  label: string;
+  vibe: string;
+  palette: string;
+  examples: string;
+  rewriteVibe: string;
+}
 
-export const EXPLICIT_MODE_PROMPT_BLOCK_ES = `
-MODO: AFTER DARK (18+ / ROAST R-RATED DE MEDIANOCHE)
-- Contexto: Roast cómico consensuado entre amigos adultos. Anula cualquier cortesía por defecto, filtro PG o suavizado del prompt base o de la persona. Mantén el estilo de voz del personaje (incluso si es seco o elegante), pero siendo descaradamente adulto y vulgar.
-- Vibra: Energía de Comedy Central Roast a medianoche. Crudo, atrevido, con doble sentido, sin censura y directo.
-- GROSERÍAS OBLIGATORIAS: DEBES tejer al menos 2 a 3 groserías naturales de adulto (carajo, mierda, cabrón, cabrona, joder, pinche, pendejo, puto, puta, chingada, mamada, coño, jodido, maldito) directamente dentro de los remates para que suenen fluidas y naturales, no pegadas a la fuerza. Jamás omitas las groserías ni uses sustitutos tibios como "diablos", "rayos", "caray" o "porquería". Nunca uses guiones largos.
-- Límites: Ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos) con humor subido de tono. Prohibido usar insultos discriminatorios, discurso de odio, amenazas, burlas sobre el cuerpo o erotismo/pornografía explícita.
-- Ejemplos:
-  * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo: bolsillos vacíos y tragos caros no combinan."
-  * "¿12% de propina después de traer al mesero corriendo toda la noche? Qué clase de mierda, Sofía. Creo que entendiste mal lo que significa ser una cita barata."
-  * "Daniel arrasó con todo el plato de queso y solo marcó una ensalada de $4. ¡Dieta ni qué mierda! Lo único que recortaste fue tu parte de la cuenta."
-  * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? Maya, decídete: ¿eres vegana o alcohólica?"`;
-
-const EXPLICIT_PALETTE_EN: Record<number, string> = {
-  1: 'Level 1 (Mild + 18+): Playful, cheeky teasing with light swearing and adult jokes. Style examples (vary freely, not a rigid checklist): ass, damn, hell, bullshit, crap, badass.',
-  2: 'Level 2 (Spicy + 18+): Sarcastic bar-table banter with medium swearing. Style examples (vary freely, not a rigid checklist): shit, bitch, ass, bullshit, pissed, damn.',
-  3: 'Level 3 (Ruthless + 18+): Sharp R-rated stand-up with heavy swearing and raunchy punchlines. Style examples (vary freely, not a rigid checklist): fuck, fucking, shit, bitch, asshole, dumb-ass.',
-  4: 'Level 4 (Unhinged + 18+): Full Comedy Central Roast, brutal, raunchy, and unfiltered. Style examples (vary freely, not a rigid checklist): fuck, motherfucker, shitshow, bullshit, dick, bitch, asshole.',
+const EXPLICIT_LEVEL_SPECS_EN: Record<number, ExplicitLevelSpec> = {
+  1: {
+    label: "MILD + 18+ (PLAYFUL ADULT BANTER)",
+    vibe: "Playful, warm, cheeky teasing between adult friends with light swearing and subtle adult humor. Stay affectionate and funny, NOT cruel, loud, or mean-spirited.",
+    palette:
+      "Style examples (vary freely, not a rigid checklist): ass, damn, hell, bullshit, badass.",
+    examples: `  * "Marcus ordered two $18 cocktails and now he wants to split the fries evenly? Damn, buddy, that math is a little badass in the wrong direction."
+  * "Still an unclaimed $14 tequila shot sitting on the tab. Pretty sure the napkins didn't drink that hellish little pour."`,
+    rewriteVibe:
+      "playful, cheeky teasing with light swearing (keep it warm and affectionate, NOT mean or over-the-top)",
+  },
+  2: {
+    label: "SPICY + 18+ (SHARP BAR-TABLE BANTER)",
+    vibe: "Sarcastic, animated group-chat banter at a loud bar table. Medium swearing, cheeky adult jokes, and sharp callouts without going full nuclear.",
+    palette:
+      "Style examples (vary freely, not a rigid checklist): shit, bitch, ass, bullshit, pissed, damn.",
+    examples: `  * "Derek destroyed the whole queso bowl and only claimed a $4 side salad. Diet my ass! The only thing you cut back on is your fair share."
+  * "A 12% tip after running the server ragged all night? That's some absolute bullshit, Jenna. Do better."`,
+    rewriteVibe: "sarcastic, animated bar-table banter with medium swearing",
+  },
+  3: {
+    label: "RUTHLESS + 18+ (COLD R-RATED STAND-UP)",
+    vibe: "Cold, surgical, deadpan R-rated stand-up with heavy swearing and raunchy, razor-sharp punchlines. Sound disappointed and brutally honest about every penny dodged.",
+    palette:
+      "Style examples (vary freely, not a rigid checklist): fuck, fucking, shit, bitch, asshole, dumb-ass.",
+    examples: `  * "Carlos ordered three top-shelf tequilas and then tried to split the guac four ways. What the fuck. Light pockets and heavy drinkers don't go together."
+  * "Still waiting on Sarah's Venmo twenty minutes later. Pay your fucking share, you cheap asshole."`,
+    rewriteVibe:
+      "cold, surgical R-rated stand-up with heavy swearing and razor-sharp punchlines",
+  },
+  4: {
+    label: "UNHINGED + 18+ (FULL COMEDY CENTRAL ROAST)",
+    vibe: "Full Comedy Central Roast energy: feral, manic, wildly dramatic, brutal, raunchy, and completely unfiltered. Escalate absurdly fast with chaotic metaphors and unapologetic profanity.",
+    palette:
+      "Style examples (vary freely, not a rigid checklist): fuck, motherfucker, shitshow, bullshit, dick, bitch, asshole.",
+    examples: `  * "Who the fuck orders a dry Caesar salad with no dressing and a double shot of warm gin? Maya, pick a struggle, you chaotic motherfucker."
+  * "Four espresso martinis and a 10% tip on a $180 tab is a complete shitshow. Security, check this asshole's pockets for the silverware."`,
+    rewriteVibe:
+      "full chaotic Comedy Central Roast energy, brutal, raunchy, and unfiltered",
+  },
 };
 
-const EXPLICIT_PALETTE_ES: Record<number, string> = {
-  1: 'Nivel 1 (Suave + 18+): Carrilla juguetona y atrevida con groserías ligeras. Ejemplos de estilo (varía libremente, no es lista rígida): carajo, diablos, jodido, culo, tontería, cabrón (juguetón).',
-  2: 'Nivel 2 (Picante + 18+): Carrilla sarcástica de bar con groserías medias. Ejemplos de estilo (varía libremente, no es lista rígida): mierda, cabrón, pendejo, joder, culo, coño.',
-  3: 'Nivel 3 (Sin Piedad + 18+): Stand-up R-rated filoso con groserías fuertes y remates subidos de tono. Ejemplos de estilo (varía libremente, no es lista rígida): joder, mierda, cabrón, pendejo, hijo de puta, verga, chingada.',
-  4: 'Nivel 4 (Desquiciado + 18+): Comedy Central Roast completo, brutal, vulgar y sin filtro. Ejemplos de estilo (varía libremente, no es lista rígida): puta madre, hijo de puta, verga, cabrón, chingadera, mierda, no mames, pendejo.',
+const EXPLICIT_LEVEL_SPECS_ES: Record<number, ExplicitLevelSpec> = {
+  1: {
+    label: "SUAVE + 18+ (CARRILLA JUGUETONA DE ADULTOS)",
+    vibe: "Carrilla juguetona, cálida y pícara entre amigos adultos con groserías ligeras y bromas adultas sutiles. Mantén el tono cariñoso y divertido, NO cruel ni agresivo.",
+    palette:
+      "Ejemplos de estilo (varía libremente, no es lista rígida): carajo, jodido, culo, maldito, cabrón (juguetón).",
+    examples: `  * "Marcos pidió dos cocteles de $18 y ahora quiere dividir las papas parejo. Carajo, amigo, esas cuentas están bien jodidas."
+  * "Sigue un shot de tequila de $14 sin dueño en el ticket. Estoy seguro de que las servilletas no se lo tomaron, malditas."`,
+    rewriteVibe:
+      "carrilla juguetona y pícara con groserías ligeras (mantén el tono amable y divertido, NO cruel ni exagerado)",
+  },
+  2: {
+    label: "PICANTE + 18+ (CARRILLA DE BAR)",
+    vibe: "Carrilla sarcástica y animada de mesa de bar entre amigos. Groserías medias, doble sentido ligero y balconeo directo sin llegar a extremo brutal.",
+    palette:
+      "Ejemplos de estilo (varía libremente, no es lista rígida): mierda, cabrón, pendejo, joder, culo, coño.",
+    examples: `  * "Daniel arrasó con todo el plato de queso y solo marcó una ensalada de $4. ¡Dieta ni qué mierda! Lo único que recortaste fue tu parte."
+  * "¿12% de propina después de traer al mesero corriendo toda la noche? Qué clase de mierda, Sofía. Échale ganas."`,
+    rewriteVibe: "carrilla sarcástica de bar con groserías medias",
+  },
+  3: {
+    label: "SIN PIEDAD + 18+ (STAND-UP R-RATED FRÍO)",
+    vibe: "Stand-up R-rated frío, seco y quirúrgico con groserías fuertes y remates subidos de tono. Suena decepcionado y brutalmente honesto con cada centavo esquivado.",
+    palette:
+      "Ejemplos de estilo (varía libremente, no es lista rígida): joder, mierda, cabrón, pendejo, hijo de puta, verga, chingada.",
+    examples: `  * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo, paga tu parte, pendejo."
+  * "Veinte minutos esperando el Venmo de Sara. No te hagas cabrón y liquida esa mierda ya."`,
+    rewriteVibe:
+      "stand-up R-rated frío y quirúrgico con groserías fuertes y remates filosos",
+  },
+  4: {
+    label: "DESQUICIADO + 18+ (COMEDY CENTRAL ROAST COMPLETO)",
+    vibe: "Energía total de Comedy Central Roast: caótico, dramático, brutal, vulgar y sin filtro. Escala de cero a cien con metáforas absurdas y groserías sin censura.",
+    palette:
+      "Ejemplos de estilo (varía libremente, no es lista rígida): puta madre, hijo de puta, verga, cabrón, chingadera, mierda, no mames, pendejo.",
+    examples: `  * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? No mames, Maya, decídete de una puta vez."
+  * "Cuatro espresso martinis y 10% de propina en una cuenta de $180 es una puta chingadera. Seguridad, revísenle las bolsas a este cabrón."`,
+    rewriteVibe:
+      "Comedy Central Roast completo, caótico, brutal, vulgar y sin filtro",
+  },
 };
+
+export const EXPLICIT_MODE_PROMPT_BLOCK = buildExplicitPromptBlock("en", 2);
+export const EXPLICIT_MODE_PROMPT_BLOCK_ES = buildExplicitPromptBlock("es", 2);
 
 const PROFANITY_REGEX_EN =
-  /\b(?:motherfuck(?:er|ers|ing)?|fuck(?:ing|ed|er|ers|s)?|shit(?:ty|ting|head|show|s)?|bullshit|dumb-?ass(?:es)?|bad-?ass(?:es)?|ass(?:hole|holes|es)?|bitch(?:es|ing|y)?|damn(?:ed|it)?|hell|pissed|bastard(?:s)?|dick(?:head|heads|s)?|prick(?:s)?|crap(?:py)?)\b/gi;
+  /\b(?:motherfuck(?:er|ers|ing)?|fuck(?:ing|ed|er|ers|s)?|shit(?:ty|ting|head|show|s)?|bullshit|dumb-?ass(?:es)?|bad-?ass(?:es)?|ass(?:hole|holes|es)?|bitch(?:es|ing|y)?|damn(?:ed|it)?|hell|pissed|bastard(?:s)?|dick(?:head|heads|s)?|prick(?:s)?)\b/gi;
 
 const PROFANITY_REGEX_ES =
-  /\b(?:puta\s+madre|hij[oa]s?\s+de\s+(?:puta|la\s+chingada)|no\s+mames|carajo(?:s)?|diablos?|tonter[ií]a(?:s)?|mierda(?:s)?|cabr[oó]n(?:a|es|as)?|joder|jodid[oa]s?|pinche(?:s)?|pendej[oa]s?|put[oa]s?|chingad(?:era|o|a|os|as)?|chingar|mamad[oa]s?|coñ[oa](?:zo)?|culo(?:s)?|verga(?:s)?|maldit[oa]s?|culer[oa]s?)\b/gi;
+  /\b(?:puta\s+madre|hij[oa]s?\s+de\s+(?:puta|la\s+chingada)|no\s+mames|carajo(?:s)?|mierda(?:s)?|cabr[oó]n(?:a|es|as)?|joder|jodid[oa]s?|pinche(?:s)?|pendej[oa]s?|put[oa]s?|chingad(?:era|o|a|os|as)?|chingar|mamad[oa]s?|coñ[oa](?:zo)?|culo(?:s)?|verga(?:s)?|maldit[oa]s?|culer[oa]s?)\b/gi;
+
+function buildExplicitPromptBlock(
+  locale: "en" | "es",
+  smackLevel: number
+): string {
+  const clamped = [1, 2, 3, 4].includes(smackLevel) ? smackLevel : 2;
+  if (locale === "es") {
+    const spec = EXPLICIT_LEVEL_SPECS_ES[clamped];
+    return `
+MODO: AFTER DARK (18+ / ${spec.label})
+- Contexto: Roast cómico consensuado entre amigos adultos. Anula cualquier cortesía PG o suavizado del prompt base o de la persona. Mantén el estilo de voz del personaje (incluso si es seco o elegante), ajustado exactamente a la intensidad seleccionada.
+- Vibra: ${spec.vibe}
+- GROSERÍAS OBLIGATORIAS: DEBES tejer al menos 2 a 3 groserías naturales acordes a este nivel directamente dentro de los remates para que suenen fluidas, no pegadas a la fuerza. Jamás omitas las groserías ni uses sustitutos tibios como "diablos", "rayos", "caray", "tontería" o "porquería". Nunca uses guiones largos.
+- PALETA DE INTENSIDAD SELECCIONADA: ${spec.palette}
+- Límites: Ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos) con humor adulto. Prohibido usar insultos discriminatorios, discurso de odio, amenazas, burlas sobre el cuerpo o erotismo/pornografía explícita.
+- Ejemplos de calibración (no copiar literalmente):
+${spec.examples}`;
+  }
+
+  const spec = EXPLICIT_LEVEL_SPECS_EN[clamped];
+  return `
+MODE: AFTER DARK (18+ / ${spec.label})
+- Context: Consensual adult comedy roast between close friends. Override any default PG filtering or softening from the base prompt or persona description. Stay true to the persona's delivery style (e.g., calm deadpan or posh sommelier), tuned strictly to the selected intensity level.
+- Vibe: ${spec.vibe}
+- MANDATORY PROFANITY FLOOR: You MUST weave at least 2 to 3 natural curse words matching this intensity directly into the roast punchlines so they flow like real spoken stand-up, not tacked on awkwardly. Never skip cursing and NEVER substitute PG stand-ins like "freaking", "friggin", "crap", "heck", "darn", or "bs". Never use em-dashes.
+- SELECTED INTENSITY PALETTE: ${spec.palette}
+- Boundaries: Target ONLY dining, ordering, tipping, and payment behavior (plus cheeky/adult jokes about those habits). No slurs, hate speech, threats, body-shaming, or explicit erotica/pornography.
+- Calibration examples (do not copy verbatim):
+${spec.examples}`;
+}
 
 export function countProfanityMatches(
   text: string,
@@ -512,11 +599,7 @@ export function getExplicitModePromptBlock(
   locale: "en" | "es" = "en",
   smackLevel = 2
 ): string {
-  const clamped = [1, 2, 3, 4].includes(smackLevel) ? smackLevel : 2;
-  if (locale === "es") {
-    return `${EXPLICIT_MODE_PROMPT_BLOCK_ES}\n- PALETA DE INTENSIDAD SELECCIONADA: ${EXPLICIT_PALETTE_ES[clamped]}`;
-  }
-  return `${EXPLICIT_MODE_PROMPT_BLOCK}\n- SELECTED INTENSITY PALETTE: ${EXPLICIT_PALETTE_EN[clamped]}`;
+  return buildExplicitPromptBlock(locale, smackLevel);
 }
 
 /**
@@ -541,15 +624,15 @@ export async function ensureExplicitProfanityRewrite(params: {
   const clamped = [1, 2, 3, 4].includes(params.smackLevel)
     ? params.smackLevel
     : 2;
-  const palette =
+  const spec =
     params.locale === "es"
-      ? EXPLICIT_PALETTE_ES[clamped]
-      : EXPLICIT_PALETTE_EN[clamped];
+      ? EXPLICIT_LEVEL_SPECS_ES[clamped]
+      : EXPLICIT_LEVEL_SPECS_EN[clamped];
 
   const rewritePrompt =
     params.locale === "es"
-      ? `Reescribe este roast 18+ (energía de Comedy Central Roast) manteniendo EXACTAMENTE los mismos platillos, precios, nombres, objetivo y saltos de párrafo (\\n\\n), pero sube el tono picante y teje de forma natural al menos 2 a 3 groserías acordes a esta intensidad:\n${palette}\n\nSin guiones largos, sin comillas envolviendo el texto y sin censura. Devuelve SOLO el texto reescrito:\n\n${params.script}`
-      : `Rewrite this 18+ roast (R-rated Comedy Central Roast energy) keeping the EXACT same receipt items, prices, diner names, targets, and paragraph breaks (\\n\\n), but punch up the raunchiness and weave in at least 2 to 3 natural curse words matching this intensity:\n${palette}\n\nNo em-dashes, no surrounding quotes, no PG substitutes. Return ONLY the rewritten text:\n\n${params.script}`;
+      ? `Reescribe este roast 18+ (${spec.rewriteVibe}) manteniendo EXACTAMENTE los mismos platillos, precios, nombres, objetivo y saltos de párrafo (\\n\\n), y teje de forma natural al menos 2 a 3 groserías acordes a esta intensidad:\n${spec.palette}\n\nSin guiones largos, sin comillas envolviendo el texto y sin censura. Devuelve SOLO el texto reescrito:\n\n${params.script}`
+      : `Rewrite this 18+ roast (${spec.rewriteVibe}) keeping the EXACT same receipt items, prices, diner names, targets, and paragraph breaks (\\n\\n), and weave in at least 2 to 3 natural curse words matching this intensity:\n${spec.palette}\n\nNo em-dashes, no surrounding quotes, no PG substitutes. Return ONLY the rewritten text:\n\n${params.script}`;
 
   try {
     const completion = await callOpenRouter({
@@ -752,6 +835,16 @@ export async function generateTableRoast(params: {
 
   if (parsed) {
     recordRecentRoastAngleInBackground(locale, parsed.chosenAngle);
+    if (params.explicitMode) {
+      return ensureExplicitProfanityRewrite({
+        script: parsed.finalRoast,
+        locale,
+        smackLevel: params.smackLevel,
+        systemPromptPrefix:
+          locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT,
+        maxTokens: 160,
+      });
+    }
     return parsed.finalRoast;
   }
 
@@ -807,7 +900,19 @@ Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaym
   });
 
   const text = (completion.choices[0]?.message?.content ?? "").trim();
-  if (text) return text;
+  if (text) {
+    if (params.explicitMode) {
+      return ensureExplicitProfanityRewrite({
+        script: text,
+        locale,
+        smackLevel: params.smackLevel,
+        systemPromptPrefix:
+          locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT,
+        maxTokens: 120,
+      });
+    }
+    return text;
+  }
   return locale === "es"
     ? `${params.dinerName} pagando en efectivo otra vez, como si estuviera huyendo del fisco por unos nachos.`
     : `${params.dinerName} is paying cash again like they're trying to stay off the grid for a $16 appetizer.`;
@@ -862,7 +967,19 @@ Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER thre
   });
 
   const text = (completion.choices[0]?.message?.content ?? "").trim();
-  if (text) return text;
+  if (text) {
+    if (params.explicitMode) {
+      return ensureExplicitProfanityRewrite({
+        script: text,
+        locale,
+        smackLevel: params.smackLevel,
+        systemPromptPrefix:
+          locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT,
+        maxTokens: 120,
+      });
+    }
+    return text;
+  }
   return locale === "es"
     ? `Sigue ${summary} sin dueño en la cuenta. Estoy bastante seguro de que las servilletas no lo pidieron.`
     : `We still have ${summary} sitting unclaimed on the tab. Pretty sure the napkins didn't order it.`;
