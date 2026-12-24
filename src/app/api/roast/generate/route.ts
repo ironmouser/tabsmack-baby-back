@@ -18,10 +18,12 @@ import { synthesizeElevenLabsWithTimestamps } from "@/lib/elevenlabs";
 import { normalizeLocale } from "@/lib/i18n";
 import { getPersonaServerById } from "@/lib/personas-server";
 import {
+  countProfanityMatches,
   getElevenLabsVoiceSettings,
   getExplicitModePromptBlock,
   getGlobalAntiTameRule,
   getToneDescription,
+  hasExplicitProfanityFloor,
 } from "@/lib/receipt-ocr";
 import {
   getRecentRoastAngles,
@@ -439,6 +441,45 @@ export async function POST(req: NextRequest) {
           featuredDinerIds = validatedIds;
         }
         recordRecentRoastAngleInBackground(roastLocale, parsedRoast.chosenAngle);
+
+        // Profanity floor check for paid 18+ upgrades: ensure at least 2 natural curse words
+        if (isExplicit && script && !hasExplicitProfanityFloor(script, roastLocale, 2)) {
+          try {
+            const rewritePrompt =
+              roastLocale === "es"
+                ? `Reescribe este roast de mesa 18+ (Comedy Central Roast) conservando EXACTAMENTE la misma voz, los mismos nombres, platillos, precios y saltos de párrafo (\\n\\n), pero elevando el tono picante y tejiendo de forma natural entre 2 y 4 groserías adultas (carajo, mierda, cabrón, joder, pinche, pendejo, mamada, maldito). Sin censura, sin sustitutos tibios, sin guiones largos y sin comillas envolviendo el texto. Devuelve SOLO el texto reescrito:\n\n${script}`
+                : `Rewrite this 18+ adult table roast (R-rated Comedy Central Roast energy) keeping the EXACT same persona voice, diner names, receipt items, prices, and paragraph breaks (\\n\\n), but dial up the raunchy adult punchlines and weave in 2 to 4 natural curse words (fuck, fucking, shit, ass, bitch, damn, bullshit, hell). No PG substitutes, no em-dashes, no surrounding quotes. Return ONLY the rewritten script:\n\n${script}`;
+            const rewriteCompletion = await callOpenRouter({
+              model: getRoastModel(),
+              temperature: 1.0,
+              max_tokens: 360,
+              messages: [
+                {
+                  role: "system",
+                  content: `${persona.systemPrompt}\n\n${getExplicitModePromptBlock(roastLocale)}`,
+                },
+                { role: "user", content: rewritePrompt },
+              ],
+            });
+            const rewritten = (
+              rewriteCompletion.choices[0]?.message?.content ?? ""
+            )
+              .trim()
+              .replace(/^["'“”]+|["'“”]+$/g, "");
+            if (
+              rewritten &&
+              countProfanityMatches(rewritten, roastLocale) >
+                countProfanityMatches(script, roastLocale)
+            ) {
+              script = rewritten;
+            }
+          } catch (rewriteErr) {
+            console.warn(
+              "[POST /api/roast/generate] 18+ profanity rewrite pass failed:",
+              rewriteErr
+            );
+          }
+        }
       } else {
         console.error(
           "[POST /api/roast/generate] Falling back after invalid LLM roast payload"

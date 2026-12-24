@@ -398,16 +398,60 @@ export function getToneDescription(
   const map = locale === "es" ? SMACK_LEVEL_TONES_ES : SMACK_LEVEL_TONES;
   const raw = map[smackLevel] ?? map[2];
   if (!explicitMode) return raw;
-  return locale === "es"
-    ? raw.replace(/Sin groserías,\s*/gi, "Con groserías naturales cuando peguen, ")
-    : raw.replace(/No profanity,\s*/gi, "Include raw adult profanity where it hits, ");
+
+  if (locale === "es") {
+    switch (smackLevel) {
+      case 1:
+        return "Nivel 1, Suave + 18+ (Carrilla juguetona con groserías y picardía): Tono ligero y divertido entre amigos adultos, con bromas picosas, albur ligero y groserías naturales (nada de lenguaje apto para toda la familia ni de oficina).";
+      case 2:
+        return "Nivel 2, Picante + 18+ (Energía de chat grupal sin filtro): Balconeo filoso, directo y subido de tono, con groserías naturales y remates atrevidos de bar a medianoche.";
+      case 3:
+        return raw.replace(
+          /Sin groserías,\s*máximo golpe\.?/gi,
+          "Con groserías filosas, humor crudo y máximo golpe para adultos."
+        );
+      case 4:
+        return raw.replace(
+          /Sin groserías,\s*pura locura\.?/gi,
+          "Despiadado, vulgar, sin filtro y con groserías naturales en plena locura de stand-up R-rated."
+        );
+      default:
+        return raw.replace(
+          /Sin groserías,?\s*/gi,
+          "Con groserías naturales cuando peguen, "
+        );
+    }
+  }
+
+  switch (smackLevel) {
+    case 1:
+      return "Level 1, Mild + 18+ (Playful, teasing, cheeky adult banter with swearing): Keep it affectionate and funny, NOT mean-spirited, but drop the PG-rated / coworker / first-date filter entirely. Weave in natural curse words and cheeky adult jokes.";
+    case 2:
+      return "Level 2, Spicy + 18+ (Sharp, loud group-chat energy with swearing): Animated, raunchy, late-night bar teasing. Drop the obvious elephant at the table with blunt adult profanity and cheeky punchlines.";
+    case 3:
+      return raw.replace(
+        /No profanity,\s*maximum sting\.?/gi,
+        "Sharp adult profanity, crass R-rated sarcasm, and maximum sting."
+      );
+    case 4:
+      return raw.replace(
+        /No profanity,\s*pure madness\.?/gi,
+        "Brutal, raunchy, unfiltered profanity and pure R-rated madness."
+      );
+    default:
+      return raw.replace(
+        /No profanity,?\s*/gi,
+        "Include raw adult profanity where it hits, "
+      );
+  }
 }
 
 export const EXPLICIT_MODE_PROMPT_BLOCK = `
-MODE: AFTER DARK (18+)
-- Vibe: Late-night comedy club roast. Raw, unfiltered, ruthless, and loud.
-- Style: REQUIRED: Include 2 to 3 natural adult swear words (fuck, shit, ass, damn, bullshit) across the roast so they hit like punchlines. Never self-censor or soften into PG substitutes like "freaking", "crap", or "heck". Never use em-dashes.
-- Boundaries: Target ONLY dining, ordering, tipping, and payment behavior. Never use slurs, hate speech, sexual content, body-shaming, or threats.
+MODE: AFTER DARK (18+ / R-RATED COMEDY CENTRAL ROAST)
+- Context: Consensual adult comedy roast between close friends. Override any default politeness, PG filtering, or softening from the base prompt or persona description. Stay true to the persona's delivery style (e.g., calm deadpan or posh sommelier) while still being unapologetically vulgar and adult.
+- Vibe: R-rated, late-night Comedy Central Roast energy. Crass, cheeky, suggestive, dirty, loud, and unapologetically adult.
+- MANDATORY PROFANITY FLOOR: You MUST weave at least 2 to 3 natural adult curse words (e.g., fuck, fucking, shit, ass, bitch, damn, hell, bullshit, asshole) directly into the roast punchlines so they flow like real spoken stand-up, not tacked on awkwardly. Never skip cursing and NEVER substitute PG stand-ins like "freaking", "friggin", "crap", "heck", "darn", or "bs". Never use em-dashes.
+- Boundaries: Target ONLY dining, ordering, tipping, and payment behavior (plus cheeky/raunchy jokes about those habits). No slurs, hate speech, threats, body-shaming, or explicit erotica/pornography.
 - Examples:
   * "Carlos really ordered three top-shelf tequilas and then tried to split the guac four ways. What the fuck. Light pockets and heavy drinkers don't go together."
   * "A 12% tip after running the server ragged all night? That's some absolute bullshit, Jenna. I think you misunderstood what it means to be a cheap date."
@@ -415,15 +459,40 @@ MODE: AFTER DARK (18+)
   * "Who the fuck orders a dry Caesar salad with no dressing and a double shot of warm gin? Maya, make up your mind: are you vegan or an alcoholic?"`;
 
 export const EXPLICIT_MODE_PROMPT_BLOCK_ES = `
-MODO: AFTER DARK (18+ / SIN FILTRO)
-- Vibra: Stand-up de medianoche. Crudo, sin censura, despiadado y directo.
-- Estilo: OBLIGATORIO: Incluye de 2 a 3 groserías naturales de adulto (carajo, mierda, cabrón, joder, mamada) en el roast para que peguen como remate. Jamás te autocensures ni suavices con palabras tibias como "diablos" o "rayos". Nunca uses guiones largos.
-- Límites: Ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos). Prohibido usar insultos discriminatorios, discurso de odio, contenido sexual, burlas sobre el cuerpo o amenazas.
+MODO: AFTER DARK (18+ / ROAST R-RATED DE MEDIANOCHE)
+- Contexto: Roast cómico consensuado entre amigos adultos. Anula cualquier cortesía por defecto, filtro PG o suavizado del prompt base o de la persona. Mantén el estilo de voz del personaje (incluso si es seco o elegante), pero siendo descaradamente adulto y vulgar.
+- Vibra: Energía de Comedy Central Roast a medianoche. Crudo, atrevido, con doble sentido, sin censura y directo.
+- GROSERÍAS OBLIGATORIAS: DEBES tejer al menos 2 a 3 groserías naturales de adulto (carajo, mierda, cabrón, cabrona, joder, pinche, pendejo, puto, puta, chingada, mamada, coño, jodido, maldito) directamente dentro de los remates para que suenen fluidas y naturales, no pegadas a la fuerza. Jamás omitas las groserías ni uses sustitutos tibios como "diablos", "rayos", "caray" o "porquería". Nunca uses guiones largos.
+- Límites: Ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos) con humor subido de tono. Prohibido usar insultos discriminatorios, discurso de odio, amenazas, burlas sobre el cuerpo o erotismo/pornografía explícita.
 - Ejemplos:
   * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo: bolsillos vacíos y tragos caros no combinan."
   * "¿12% de propina después de traer al mesero corriendo toda la noche? Qué clase de mierda, Sofía. Creo que entendiste mal lo que significa ser una cita barata."
   * "Daniel arrasó con todo el plato de queso y solo marcó una ensalada de $4. ¡Dieta ni qué mierda! Lo único que recortaste fue tu parte de la cuenta."
   * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? Maya, decídete: ¿eres vegana o alcohólica?"`;
+
+const PROFANITY_REGEX_EN =
+  /\b(?:fuck(?:ing|ed|er|ers|s)?|shit(?:ty|ting|head|s)?|bullshit|ass(?:hole|holes|es)?|bitch(?:es|ing|y)?|damn(?:ed|it)?|hell|bastard(?:s)?|dick(?:head|s)?|prick(?:s)?|crap(?:py)?|motherfuck(?:er|ers|ing)?)\b/gi;
+
+const PROFANITY_REGEX_ES =
+  /\b(?:carajo(?:s)?|mierda(?:s)?|cabr[oó]n(?:a|es|as)?|joder|jodid[oa]s?|pinche(?:s)?|pendej[oa]s?|put[oa]s?|chingad[oa]s?|chingar|mamad[oa]s?|coñ[oa](?:zo)?|verga(?:s)?|maldit[oa]s?|culer[oa]s?|no\s+mames)\b/gi;
+
+export function countProfanityMatches(
+  text: string,
+  locale: "en" | "es" = "en"
+): number {
+  const rx = locale === "es" ? PROFANITY_REGEX_ES : PROFANITY_REGEX_EN;
+  rx.lastIndex = 0;
+  const matches = text.match(rx);
+  return matches ? matches.length : 0;
+}
+
+export function hasExplicitProfanityFloor(
+  text: string,
+  locale: "en" | "es" = "en",
+  minCount = 2
+): boolean {
+  return countProfanityMatches(text, locale) >= minCount;
+}
 
 export function getExplicitModePromptBlock(locale: "en" | "es" = "en"): string {
   return locale === "es"
@@ -436,9 +505,18 @@ function getComedySystemPrompt(
   explicitMode = false
 ): string {
   const base = locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT;
-  return explicitMode
-    ? `${base}\n${getExplicitModePromptBlock(locale)}`
-    : base;
+  if (!explicitMode) return base;
+  const calibratedBase =
+    locale === "es"
+      ? base.replace(
+          "El Nivel 1 es suave y amable,",
+          "El Nivel 1 + 18+ es juguetón y atrevido con groserías,"
+        )
+      : base.replace(
+          "Level 1 stays gentle and polite,",
+          "Level 1 + 18+ stays playful and teasing with natural swearing,"
+        );
+  return `${calibratedBase}\n${getExplicitModePromptBlock(locale)}`;
 }
 
 const TABLE_ROAST_JSON_RULES_EN = `${HARD_GROUNDING_RULE_EN}
