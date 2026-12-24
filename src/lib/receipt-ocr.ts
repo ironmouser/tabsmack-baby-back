@@ -392,16 +392,21 @@ Formato: Devuelve únicamente texto plano en español (sin encabezados markdown,
 
 export function getToneDescription(
   smackLevel: number,
-  locale: "en" | "es" = "en"
+  locale: "en" | "es" = "en",
+  explicitMode = false
 ): string {
   const map = locale === "es" ? SMACK_LEVEL_TONES_ES : SMACK_LEVEL_TONES;
-  return map[smackLevel] ?? map[2];
+  const raw = map[smackLevel] ?? map[2];
+  if (!explicitMode) return raw;
+  return locale === "es"
+    ? raw.replace(/Sin groserías,\s*/gi, "Con groserías naturales cuando peguen, ")
+    : raw.replace(/No profanity,\s*/gi, "Include raw adult profanity where it hits, ");
 }
 
 export const EXPLICIT_MODE_PROMPT_BLOCK = `
 MODE: AFTER DARK (18+)
 - Vibe: Late-night comedy club roast. Raw, unfiltered, ruthless, and loud.
-- Style: Use natural adult profanity (fuck, shit, ass, damn, bullshit) strictly as comedic punctuation: 1 to 2 swear words max so they hit like a punchline, not a rant. Never use em-dashes.
+- Style: REQUIRED: Include 2 to 3 natural adult swear words (fuck, shit, ass, damn, bullshit) across the roast so they hit like punchlines. Never self-censor or soften into PG substitutes like "freaking", "crap", or "heck". Never use em-dashes.
 - Boundaries: Target ONLY dining, ordering, tipping, and payment behavior. Never use slurs, hate speech, sexual content, body-shaming, or threats.
 - Examples:
   * "Carlos really ordered three top-shelf tequilas and then tried to split the guac four ways. What the fuck. Light pockets and heavy drinkers don't go together."
@@ -412,7 +417,7 @@ MODE: AFTER DARK (18+)
 export const EXPLICIT_MODE_PROMPT_BLOCK_ES = `
 MODO: AFTER DARK (18+ / SIN FILTRO)
 - Vibra: Stand-up de medianoche. Crudo, sin censura, despiadado y directo.
-- Estilo: Usa groserías naturales de adulto (carajo, mierda, cabrón, joder, mamada) solo como puntuación cómica: máximo 1 o 2 por roast para que peguen como remate, no como insulto vacío. Nunca uses guiones largos.
+- Estilo: OBLIGATORIO: Incluye de 2 a 3 groserías naturales de adulto (carajo, mierda, cabrón, joder, mamada) en el roast para que peguen como remate. Jamás te autocensures ni suavices con palabras tibias como "diablos" o "rayos". Nunca uses guiones largos.
 - Límites: Ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos). Prohibido usar insultos discriminatorios, discurso de odio, contenido sexual, burlas sobre el cuerpo o amenazas.
 - Ejemplos:
   * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo: bolsillos vacíos y tragos caros no combinan."

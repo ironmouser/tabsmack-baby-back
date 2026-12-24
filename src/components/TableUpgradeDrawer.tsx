@@ -294,6 +294,7 @@ export function TableUpgradeDrawer({
   const [promoError, setPromoError] = useState<string | null>(null);
 
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
+  const prevOpenRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -308,7 +309,9 @@ export function TableUpgradeDrawer({
   }, []);
 
   useEffect(() => {
-    if (open) {
+    const justOpened = open && !prevOpenRef.current;
+    prevOpenRef.current = open;
+    if (justOpened) {
       setRoastLocale(initialRoastLocale ?? uiLocale);
       setExplicitMode(initialExplicitMode);
       setSmackLevel(initialSmackLevel);

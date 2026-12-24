@@ -303,9 +303,14 @@ export async function POST(req: NextRequest) {
 
       const isExplicit = Boolean(targetRoast?.explicitMode ?? receipt.explicitMode);
       const effectiveSmackLevel = targetRoast?.smackLevel ?? receipt.smackLevel;
+      const toneBlock = getToneDescription(
+        effectiveSmackLevel,
+        roastLocale,
+        isExplicit
+      );
       const modeBlock = isExplicit
-        ? getExplicitModePromptBlock(roastLocale)
-        : getToneDescription(effectiveSmackLevel, roastLocale);
+        ? `${toneBlock}\n\n${getExplicitModePromptBlock(roastLocale)}`
+        : toneBlock;
       // Keep system prompt 100% static per (persona, locale, mode) for prefix caching.
       const systemPrompt = `${persona.systemPrompt}\n\n${getGlobalAntiTameRule(roastLocale)}\n\n${modeBlock}`;
 
