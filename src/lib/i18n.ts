@@ -731,6 +731,16 @@ export const UI_COPY = {
       audioHighlightTag: (timeStr: string) => `AUDIO HIGHLIGHT · ${timeStr}`,
       audioBeatTag: (beatNum: number, startStr: string, endStr: string) =>
         `JOKE ${beatNum} · ${startStr}–${endStr}`,
+      audioBeatCustomTag: (
+        beatNum: number,
+        startStr: string,
+        endStr: string
+      ) => `JOKE ${beatNum} · CUSTOM ${startStr}–${endStr}`,
+      resetBtn: "Reset",
+      tapWordsHelper: "Tap words or drag handles to trim",
+      selectedDurationLabel: (sec: number) => `${sec}s selected`,
+      startsCallout: (phrase: string) => `Starts: "${phrase}"`,
+      endsCallout: (phrase: string) => `Ends: "...${phrase}"`,
       fullAudioTag: (timeStr: string) => `FULL AUDIO · ${timeStr}`,
       micDropCardTag: "MIC DROP",
       noTextClipsInRound: "No text excerpts for this round yet",
@@ -1504,6 +1514,16 @@ export const UI_COPY = {
       audioHighlightTag: (timeStr: string) => `DESTACADO · ${timeStr}`,
       audioBeatTag: (beatNum: number, startStr: string, endStr: string) =>
         `CHISTE ${beatNum} · ${startStr}–${endStr}`,
+      audioBeatCustomTag: (
+        beatNum: number,
+        startStr: string,
+        endStr: string
+      ) => `CHISTE ${beatNum} · CUSTOM ${startStr}–${endStr}`,
+      resetBtn: "Restablecer",
+      tapWordsHelper: "Toca palabras o arrastra los bordes para recortar",
+      selectedDurationLabel: (sec: number) => `${sec}s elegidos`,
+      startsCallout: (phrase: string) => `Inicia: "${phrase}"`,
+      endsCallout: (phrase: string) => `Termina: "...${phrase}"`,
       fullAudioTag: (timeStr: string) => `AUDIO COMPLETO · ${timeStr}`,
       micDropCardTag: "REMATE",
       noTextClipsInRound: "Aún no hay extractos de texto en esta ronda",

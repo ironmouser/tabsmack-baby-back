@@ -16,7 +16,11 @@ import {
   type BeatTiming,
   type TableSuperlative,
 } from "@/db/schema";
-import { computeBeatTimings } from "@/lib/beat-timings";
+import {
+  computeBeatTimings,
+  computeTranscriptWordTimings,
+  type TranscriptWordTiming,
+} from "@/lib/beat-timings";
 import {
   calculateSplit,
   type SplitCalculationResult,
@@ -88,6 +92,7 @@ export interface HydratedRoast {
   script: string | null;
   audio_url: string | null;
   beat_timings: BeatTiming[] | null;
+  word_timings: TranscriptWordTiming[] | null;
   superlatives: TableSuperlative[];
   error_message: string | null;
   explicit_mode: boolean;
@@ -292,31 +297,39 @@ export async function getReceiptStateBySlug(
     locale: viewerLocale ?? receiptLocale,
   });
 
-  const hydratedRoasts: HydratedRoast[] = roastRows.map((r) => ({
-    id: r.id,
-    session_id: r.sessionId,
-    round_number: r.roundNumber,
-    persona_id: r.personaId,
-    tier: r.tier,
-    unlocked_by: r.unlockedBy,
-    unlocked_by_diner_id: r.unlockedByDinerId ?? null,
-    status: r.status,
-    script: r.script ?? null,
-    audio_url: r.audioUrl ?? null,
-    beat_timings:
+  const hydratedRoasts: HydratedRoast[] = roastRows.map((r) => {
+    const resolvedBeats =
       r.beatTimings ??
       (r.script && r.alignmentJson
         ? computeBeatTimings(r.script, r.alignmentJson)
-        : null),
-    superlatives: r.superlativesJson ?? [],
-    error_message: r.errorMessage ?? null,
-    explicit_mode: r.explicitMode,
-    smack_level: r.smackLevel,
-    locale: normalizeLocale(r.locale),
-    stripe_payment_intent_id: r.stripePaymentIntentId ?? null,
-    created_at: r.createdAt.toISOString(),
-    updated_at: r.updatedAt.toISOString(),
-  }));
+        : null);
+    const resolvedWords = r.script
+      ? computeTranscriptWordTimings(r.script, r.alignmentJson, resolvedBeats)
+      : null;
+
+    return {
+      id: r.id,
+      session_id: r.sessionId,
+      round_number: r.roundNumber,
+      persona_id: r.personaId,
+      tier: r.tier,
+      unlocked_by: r.unlockedBy,
+      unlocked_by_diner_id: r.unlockedByDinerId ?? null,
+      status: r.status,
+      script: r.script ?? null,
+      audio_url: r.audioUrl ?? null,
+      beat_timings: resolvedBeats,
+      word_timings: resolvedWords,
+      superlatives: r.superlativesJson ?? [],
+      error_message: r.errorMessage ?? null,
+      explicit_mode: r.explicitMode,
+      smack_level: r.smackLevel,
+      locale: normalizeLocale(r.locale),
+      stripe_payment_intent_id: r.stripePaymentIntentId ?? null,
+      created_at: r.createdAt.toISOString(),
+      updated_at: r.updatedAt.toISOString(),
+    };
+  });
 
   const isEncoreEligible = hydratedRoasts.some((r) => r.status === "ready");
   // Backward compatibility: populate legacy single-roast fields from the latest roast (`roasts[0]`)

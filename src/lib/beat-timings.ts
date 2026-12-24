@@ -1,5 +1,11 @@
 import type { BeatTiming, ElevenLabsAlignment } from "@/db/schema";
 
+export interface TranscriptWordTiming {
+  word: string;
+  startSec: number;
+  endSec: number;
+}
+
 interface AlignedWord {
   norm: string;
   startSec: number;
@@ -212,4 +218,102 @@ export function computeBeatTimings(
     startSec: roundSec(b.startSec),
     endSec: roundSec(b.endSec),
   }));
+}
+
+/**
+ * Maps every whitespace-delimited word in `script` to `[startSec, endSec]`
+ * using ElevenLabs character alignment (with beat-bounded proportional fallback).
+ */
+export function computeTranscriptWordTimings(
+  script: string,
+  alignment: ElevenLabsAlignment | null | undefined,
+  beatTimings?: BeatTiming[] | null
+): TranscriptWordTiming[] {
+  const paragraphs = script
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  if (paragraphs.length === 0) return [];
+
+  const alignedWords = alignment ? extractAlignedWords(alignment) : [];
+  const beats =
+    beatTimings && beatTimings.length > 0
+      ? beatTimings
+      : computeBeatTimings(script, alignment);
+
+  const result: TranscriptWordTiming[] = [];
+  let alignedCursor = 0;
+
+  for (let pIdx = 0; pIdx < paragraphs.length; pIdx++) {
+    const pText = paragraphs[pIdx];
+    const beat = beats[pIdx];
+    const beatStart = beat?.startSec ?? 0;
+    const beatEnd = beat?.endSec ?? Math.max(beatStart + 1, 4);
+    const beatDur = Math.max(0.2, beatEnd - beatStart);
+
+    const rawWords = pText.split(/\s+/).filter(Boolean);
+    if (rawWords.length === 0) continue;
+
+    if (alignedWords.length === 0) {
+      const step = beatDur / rawWords.length;
+      for (let wIdx = 0; wIdx < rawWords.length; wIdx++) {
+        const s = beatStart + wIdx * step;
+        const e =
+          wIdx === rawWords.length - 1 ? beatEnd : beatStart + (wIdx + 1) * step;
+        result.push({
+          word: rawWords[wIdx],
+          startSec: roundSec(s),
+          endSec: roundSec(Math.max(s + 0.05, e)),
+        });
+      }
+      continue;
+    }
+
+    // Advance alignedCursor to the start of this beat window
+    while (
+      alignedCursor < alignedWords.length - 1 &&
+      alignedWords[alignedCursor].endSec < beatStart - 0.15
+    ) {
+      alignedCursor++;
+    }
+
+    for (let wIdx = 0; wIdx < rawWords.length; wIdx++) {
+      const rawWord = rawWords[wIdx];
+      const norm = normalizeWord(rawWord);
+
+      let matchedIdx = -1;
+      if (norm.length > 0) {
+        const searchLimit = Math.min(alignedWords.length, alignedCursor + 8);
+        for (let k = alignedCursor; k < searchLimit; k++) {
+          if (alignedWords[k].norm === norm) {
+            matchedIdx = k;
+            break;
+          }
+        }
+      }
+
+      if (matchedIdx !== -1) {
+        const aw = alignedWords[matchedIdx];
+        result.push({
+          word: rawWord,
+          startSec: roundSec(Math.max(beatStart, Math.min(beatEnd - 0.05, aw.startSec))),
+          endSec: roundSec(Math.max(aw.startSec + 0.05, Math.min(beatEnd, aw.endSec))),
+        });
+        alignedCursor = matchedIdx + 1;
+      } else {
+        const frac = wIdx / rawWords.length;
+        const nextFrac = (wIdx + 1) / rawWords.length;
+        const s = beatStart + frac * beatDur;
+        const e = beatStart + nextFrac * beatDur;
+        result.push({
+          word: rawWord,
+          startSec: roundSec(s),
+          endSec: roundSec(Math.max(s + 0.05, e)),
+        });
+      }
+    }
+  }
+
+  return result;
 }

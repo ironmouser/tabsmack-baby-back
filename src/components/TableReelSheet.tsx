@@ -18,7 +18,6 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
-  ChevronRight,
   Download,
   Film,
   Flame,
@@ -48,6 +47,7 @@ import { RoastReelBackdrop } from "@/components/RoastReelBackdrop";
 import { SmackShotCard } from "@/components/SmackShotCard";
 import { getPersonaMetaById, type TableTier } from "@/lib/personas";
 import type { BeatTiming } from "@/db/schema";
+import type { TranscriptWordTiming } from "@/lib/beat-timings";
 import type { HydratedBanterEvent, HydratedRoast } from "@/lib/receipt-data";
 import { resolveUpgradePricing } from "@/lib/upgrade-pricing";
 import { maskProfanity } from "@/utils/profanityMask";
@@ -536,6 +536,10 @@ export function TableReelSheet({
   // Studio live audio/caption preview player state
   const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
   const [previewCurrentSec, setPreviewCurrentSec] = useState(0);
+  const [draggingMode, setDraggingMode] = useState<
+    "start" | "end" | "window" | null
+  >(null);
+  const autoPreviewTimerRef = useRef<number | null>(null);
 
   // Camera state (Step 1)
   const [facingMode, setFacingMode] = useState<"environment" | "user">(
@@ -669,14 +673,38 @@ export function TableReelSheet({
       : selectedMomentKind === "clapback" && selectedClapBack
         ? selectedClapBack.authorName
         : selectedRoast.authorName;
-  const smackShotDisplayText =
-    selectedMomentKind === "award" && selectedAward
-      ? selectedAward.reason
-      : selectedMomentKind === "clapback" && selectedClapBack
-        ? selectedClapBack.text
-        : selectedBeat
-          ? selectedBeat.text
-          : selectedRoast.text;
+  const smackShotDisplayText = useMemo(() => {
+    if (selectedMomentKind === "award" && selectedAward) {
+      return selectedAward.reason;
+    }
+    if (selectedMomentKind === "clapback" && selectedClapBack) {
+      return selectedClapBack.text;
+    }
+    if (selectedBeat) {
+      const words = activeRoast?.word_timings ?? [];
+      if (words.length > 0) {
+        const sliced = words
+          .filter(
+            (w) => w.endSec > trimStartSec + 0.05 && w.startSec < trimEndSec - 0.05
+          )
+          .map((w) => w.word);
+        if (sliced.length > 0) {
+          return sliced.join(" ");
+        }
+      }
+      return selectedBeat.text;
+    }
+    return selectedRoast.text;
+  }, [
+    selectedMomentKind,
+    selectedAward,
+    selectedClapBack,
+    selectedBeat,
+    activeRoast?.word_timings,
+    trimStartSec,
+    trimEndSec,
+    selectedRoast.text,
+  ]);
   const smackShotSecondaryAuthor =
     selectedMomentKind === "clapback" || selectedMomentKind === "award"
       ? null
@@ -710,7 +738,7 @@ export function TableReelSheet({
       if (selectedBeat) {
         setTrimStartSec(selectedBeat.startSec);
         setTrimEndSec(selectedBeat.endSec);
-        setPreviewCurrentSec(selectedBeat.startSec);
+        setPreviewCurrentSec(0);
       } else {
         const win = Math.min(15, totalClipDurationSec);
         setTrimStartSec(0);
@@ -1470,10 +1498,33 @@ export function TableReelSheet({
     }
   }
 
-  // Draggable orange-red waveform bracket pointer handler
+  function triggerBriefPreview(seekAbsSec: number, nextStartSec: number, durationMs = 2200) {
+    if (autoPreviewTimerRef.current) {
+      window.clearTimeout(autoPreviewTimerRef.current);
+      autoPreviewTimerRef.current = null;
+    }
+    const audioEl = previewAudioRef.current;
+    if (audioEl) {
+      try {
+        audioEl.currentTime = seekAbsSec;
+      } catch {
+        // Ignore if metadata not yet loaded
+      }
+    }
+    setPreviewCurrentSec(Math.max(0, seekAbsSec - nextStartSec));
+    setIsPreviewPlaying(true);
+    autoPreviewTimerRef.current = window.setTimeout(() => {
+      setIsPreviewPlaying(false);
+      autoPreviewTimerRef.current = null;
+    }, durationMs);
+  }
+
+  // Draggable waveform bracket pointer handler
   function startWaveformDrag(
     e: React.PointerEvent,
-    mode: "start" | "end" | "window"
+    mode: "start" | "end" | "window",
+    viewStartSec: number,
+    viewSpanSec: number
   ) {
     e.preventDefault();
     e.stopPropagation();
@@ -1482,40 +1533,55 @@ export function TableReelSheet({
     const rect = track.getBoundingClientRect();
     if (rect.width <= 0) return;
 
+    if (autoPreviewTimerRef.current) {
+      window.clearTimeout(autoPreviewTimerRef.current);
+      autoPreviewTimerRef.current = null;
+    }
+
     const startX = e.clientX;
     const initStart = trimStartSec;
     const initEnd = trimEndSec;
-    const windowLen = Math.max(3, initEnd - initStart);
-    const minWindow = Math.min(4, totalClipDurationSec);
+    const windowLen = Math.max(2, initEnd - initStart);
+    const minWindow = Math.min(2, totalClipDurationSec);
+    let latestStart = initStart;
+    let latestEnd = initEnd;
 
     setActivePreset("custom");
     setIsPreviewPlaying(false);
+    setDraggingMode(mode);
 
     const onMove = (ev: PointerEvent) => {
       const dx = ev.clientX - startX;
-      const dSec = (dx / rect.width) * totalClipDurationSec;
+      const dSec = (dx / rect.width) * viewSpanSec;
 
       if (mode === "window") {
         const clampedStart = Math.max(
-          0,
-          Math.min(totalClipDurationSec - windowLen, initStart + dSec)
+          viewStartSec,
+          Math.min(
+            Math.min(totalClipDurationSec, viewStartSec + viewSpanSec) - windowLen,
+            initStart + dSec
+          )
         );
-        setTrimStartSec(Number(clampedStart.toFixed(1)));
-        setTrimEndSec(Number((clampedStart + windowLen).toFixed(1)));
+        latestStart = Number(clampedStart.toFixed(1));
+        latestEnd = Number((clampedStart + windowLen).toFixed(1));
+        setTrimStartSec(latestStart);
+        setTrimEndSec(latestEnd);
         setPreviewCurrentSec(0);
       } else if (mode === "start") {
         const nextStart = Math.max(
           0,
           Math.min(initEnd - minWindow, initStart + dSec)
         );
-        setTrimStartSec(Number(nextStart.toFixed(1)));
+        latestStart = Number(nextStart.toFixed(1));
+        setTrimStartSec(latestStart);
         setPreviewCurrentSec(0);
       } else {
         const nextEnd = Math.min(
           totalClipDurationSec,
           Math.max(initStart + minWindow, initEnd + dSec)
         );
-        setTrimEndSec(Number(nextEnd.toFixed(1)));
+        latestEnd = Number(nextEnd.toFixed(1));
+        setTrimEndSec(latestEnd);
         setPreviewCurrentSec(0);
       }
     };
@@ -1526,6 +1592,7 @@ export function TableReelSheet({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
+      setDraggingMode(null);
       if (dragCleanupRef.current === cleanup) {
         dragCleanupRef.current = null;
       }
@@ -1533,6 +1600,12 @@ export function TableReelSheet({
 
     const onUp = () => {
       cleanup();
+      if (mode === "start") {
+        triggerBriefPreview(latestStart, latestStart);
+      } else if (mode === "end") {
+        const seekAt = Math.max(latestStart, latestEnd - 2);
+        triggerBriefPreview(seekAt, latestStart);
+      }
     };
 
     dragCleanupRef.current = cleanup;
@@ -1770,11 +1843,11 @@ export function TableReelSheet({
   const previewChunks = useMemo(
     () =>
       buildPreviewCaptionChunks(
-        selectedRoast.text,
+        smackShotDisplayText,
         selectedClapBack?.text ?? null,
         socialSafe
       ),
-    [selectedRoast.text, selectedClapBack?.text, socialSafe]
+    [smackShotDisplayText, selectedClapBack?.text, socialSafe]
   );
 
   const activePreviewState = useMemo(() => {
@@ -1807,17 +1880,103 @@ export function TableReelSheet({
     [decodedPeaks, selectedRoast.text, selectedClapBack?.text]
   );
 
+  const browsingSelectedBeat: BeatTiming | null = useMemo(() => {
+    if (
+      momentTab !== "audio" ||
+      pendingMoment?.kind !== "audio" ||
+      pendingMoment.preset === "full"
+    ) {
+      return null;
+    }
+    const beats = browsingRoast?.beat_timings ?? [];
+    if (beats.length === 0) return null;
+    return (
+      beats.find((b) => b.index === (pendingMoment.beatIndex ?? 0)) ??
+      beats[0] ??
+      null
+    );
+  }, [momentTab, pendingMoment, browsingRoast?.beat_timings]);
+
+  const { zoomStartSec, zoomSpanSec } = useMemo(() => {
+    const total = Math.max(4, totalClipDurationSec);
+    if (!browsingSelectedBeat) {
+      return { zoomStartSec: 0, zoomSpanSec: total };
+    }
+    const beatLen = Math.max(
+      4,
+      browsingSelectedBeat.endSec - browsingSelectedBeat.startSec
+    );
+    const buffer = Math.max(2, beatLen * 0.25);
+    const start = Math.max(
+      0,
+      Math.min(browsingSelectedBeat.startSec, trimStartSec) - buffer
+    );
+    const end = Math.min(
+      total,
+      Math.max(browsingSelectedBeat.endSec, trimEndSec) + buffer
+    );
+    return {
+      zoomStartSec: start,
+      zoomSpanSec: Math.max(2, end - start),
+    };
+  }, [browsingSelectedBeat, totalClipDurationSec, trimStartSec, trimEndSec]);
+
   const trimLeftPct =
-    totalClipDurationSec > 0
-      ? Math.max(0, Math.min(92, (trimStartSec / totalClipDurationSec) * 100))
+    zoomSpanSec > 0
+      ? Math.max(
+          0,
+          Math.min(92, ((trimStartSec - zoomStartSec) / zoomSpanSec) * 100)
+        )
       : 0;
   const trimRightPct =
-    totalClipDurationSec > 0
+    zoomSpanSec > 0
       ? Math.max(
           trimLeftPct + 8,
-          Math.min(100, (trimEndSec / totalClipDurationSec) * 100)
+          Math.min(100, ((trimEndSec - zoomStartSec) / zoomSpanSec) * 100)
         )
       : 100;
+  const playheadPct =
+    zoomSpanSec > 0
+      ? Math.max(
+          trimLeftPct,
+          Math.min(
+            trimRightPct,
+            ((trimStartSec + previewCurrentSec - zoomStartSec) / zoomSpanSec) *
+              100
+          )
+        )
+      : trimLeftPct;
+
+  const dragCalloutText = useMemo(() => {
+    if (draggingMode !== "start" && draggingMode !== "end") return null;
+    const words: TranscriptWordTiming[] = browsingRoast?.word_timings ?? [];
+    if (words.length === 0) {
+      return draggingMode === "start"
+        ? formatClipTimestamp(trimStartSec)
+        : formatClipTimestamp(trimEndSec);
+    }
+    if (draggingMode === "start") {
+      const near = words
+        .filter((w) => w.endSec > trimStartSec - 0.05)
+        .slice(0, 3)
+        .map((w) => w.word);
+      const raw = near.join(" ");
+      return t.reels.startsCallout(socialSafe ? maskProfanity(raw) : raw);
+    }
+    const near = words
+      .filter((w) => w.startSec < trimEndSec + 0.05)
+      .slice(-3)
+      .map((w) => w.word);
+    const raw = near.join(" ");
+    return t.reels.endsCallout(socialSafe ? maskProfanity(raw) : raw);
+  }, [
+    draggingMode,
+    browsingRoast?.word_timings,
+    trimStartSec,
+    trimEndSec,
+    socialSafe,
+    t.reels,
+  ]);
 
   const smackShotScale = shotFrameWidth / 1080;
 
@@ -2663,14 +2822,9 @@ export function TableReelSheet({
                           });
                         }
                       }}
-                      style={
-                        momentTab === "audio"
-                          ? { backgroundColor: BRAND_ORANGE }
-                          : undefined
-                      }
                       className={`flex min-h-[34px] flex-1 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
                         momentTab === "audio"
-                          ? "text-white shadow-sm"
+                          ? "bg-white text-[#18181B] shadow-sm"
                           : "text-white/70 hover:text-white"
                       }`}
                     >
@@ -2692,14 +2846,9 @@ export function TableReelSheet({
                           });
                         }
                       }}
-                      style={
-                        momentTab === "text"
-                          ? { backgroundColor: BRAND_ORANGE }
-                          : undefined
-                      }
                       className={`flex min-h-[34px] flex-1 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
                         momentTab === "text"
-                          ? "text-white shadow-sm"
+                          ? "bg-white text-[#18181B] shadow-sm"
                           : "text-white/70 hover:text-white"
                       }`}
                     >
@@ -2721,14 +2870,9 @@ export function TableReelSheet({
                           });
                         }
                       }}
-                      style={
-                        momentTab === "awards"
-                          ? { backgroundColor: BRAND_ORANGE }
-                          : undefined
-                      }
                       className={`flex min-h-[34px] flex-1 items-center justify-center rounded-full px-2 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
                         momentTab === "awards"
-                          ? "text-white shadow-sm"
+                          ? "bg-white text-[#18181B] shadow-sm"
                           : "text-white/70 hover:text-white"
                       }`}
                     >
@@ -2751,14 +2895,9 @@ export function TableReelSheet({
                           });
                         }
                       }}
-                      style={
-                        momentTab === "clapbacks"
-                          ? { backgroundColor: BRAND_ORANGE }
-                          : undefined
-                      }
                       className={`flex min-h-[34px] shrink-0 items-center justify-center rounded-full px-2.5 text-[11.5px] font-extrabold whitespace-nowrap transition-colors ${
                         momentTab === "clapbacks"
-                          ? "text-white shadow-sm"
+                          ? "bg-white text-[#18181B] shadow-sm"
                           : "text-white/70 hover:text-white"
                       }`}
                     >
@@ -2769,26 +2908,31 @@ export function TableReelSheet({
                   {/* Audio Waveform Trimmer + Play/Pause Button (when Audio tab is active and round has audio) */}
                   {momentTab === "audio" && browsingHasAudio && (
                     <div className="shrink-0 px-4 pb-2.5">
-                      <div className="flex items-center gap-2.5">
+                      <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => setIsPreviewPlaying((prev) => !prev)}
+                          onClick={() => {
+                            if (autoPreviewTimerRef.current) {
+                              window.clearTimeout(autoPreviewTimerRef.current);
+                              autoPreviewTimerRef.current = null;
+                            }
+                            setIsPreviewPlaying((prev) => !prev);
+                          }}
                           aria-label={
                             isPreviewPlaying
                               ? t.reels.pauseLabel
                               : t.reels.playLabel
                           }
-                          style={{ backgroundColor: BRAND_ORANGE }}
-                          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-[0_4px_16px_rgba(240,78,35,0.4)] active:scale-95 transition-transform"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-[#18181B] shadow-md active:scale-95 transition-transform"
                         >
                           {isPreviewPlaying ? (
                             <Pause
-                              className="h-5 w-5 fill-current"
+                              className="h-4.5 w-4.5 fill-current"
                               aria-hidden="true"
                             />
                           ) : (
                             <Play
-                              className="h-5 w-5 translate-x-0.5 fill-current"
+                              className="h-4.5 w-4.5 translate-x-0.5 fill-current"
                               aria-hidden="true"
                             />
                           )}
@@ -2796,63 +2940,125 @@ export function TableReelSheet({
 
                         <div
                           ref={waveformTrackRef}
-                          className="relative flex h-14 min-w-0 flex-1 items-center justify-between gap-[3px] rounded-2xl bg-black/35 px-2.5 ring-1 ring-white/10 touch-none"
+                          className="relative flex h-14 min-w-0 flex-1 items-center justify-between gap-[3px] rounded-xl bg-black/35 px-2.5 ring-1 ring-white/10 touch-none"
                         >
                         {waveformBars.map((peak, idx) => {
-                          const barPct =
-                            ((idx + 0.5) / waveformBars.length) * 100;
+                          const barTimeSec =
+                            zoomStartSec +
+                            ((idx + 0.5) / waveformBars.length) * zoomSpanSec;
                           const inWindow =
-                            barPct >= trimLeftPct && barPct <= trimRightPct;
+                            barTimeSec >= trimStartSec &&
+                            barTimeSec <= trimEndSec;
                           return (
                             <span
                               key={idx}
                               style={{
-                                height: `${Math.round(peak * 36 + 6)}px`,
+                                height: `${Math.round(peak * 34 + 6)}px`,
                                 backgroundColor: inWindow
-                                  ? BRAND_ORANGE
-                                  : "rgba(255,255,255,0.22)",
+                                  ? "rgba(255,255,255,0.95)"
+                                  : "rgba(255,255,255,0.20)",
                               }}
                               className="flex-1 rounded-full transition-colors duration-75"
                             />
                           );
                         })}
 
-                        {/* Draggable Orange-Red Selection Bracket */}
+                        {/* Vertical Coral-Orange Playhead */}
+                        {isPreviewPlaying && (
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              left: `${playheadPct}%`,
+                              backgroundColor: BRAND_ORANGE,
+                            }}
+                            className="pointer-events-none absolute inset-y-1.5 z-10 w-[2px] -translate-x-1/2 rounded-full shadow-[0_0_8px_rgba(240,78,35,0.65)]"
+                          />
+                        )}
+
+                        {/* Floating Drag Callout Tooltip */}
+                        {dragCalloutText && (
+                          <div
+                            style={{
+                              left: `${
+                                draggingMode === "start"
+                                  ? trimLeftPct
+                                  : trimRightPct
+                              }%`,
+                            }}
+                            className="pointer-events-none absolute -top-9 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#18181B] px-2.5 py-1 text-[11px] font-semibold text-white shadow-xl ring-1 ring-white/15"
+                          >
+                            {dragCalloutText}
+                          </div>
+                        )}
+
+                        {/* Minimal iOS-Style White Trim Slider */}
                         <div
                           style={{
                             left: `${trimLeftPct}%`,
                             width: `${Math.max(8, trimRightPct - trimLeftPct)}%`,
-                            borderColor: BRAND_ORANGE,
                           }}
-                          onPointerDown={(e) => startWaveformDrag(e, "window")}
-                          className="absolute inset-y-1 flex cursor-grab items-center justify-between rounded-xl border-2 bg-[#F04E23]/14 shadow-[0_0_20px_rgba(240,78,35,0.28)] active:cursor-grabbing"
+                          onPointerDown={(e) =>
+                            startWaveformDrag(
+                              e,
+                              "window",
+                              zoomStartSec,
+                              zoomSpanSec
+                            )
+                          }
+                          className="absolute inset-y-1 flex cursor-grab items-center justify-between rounded-md border-y-2 border-white bg-white/[0.06] touch-none active:cursor-grabbing"
                         >
                           <button
                             type="button"
                             aria-label="Trim start"
-                            onPointerDown={(e) => startWaveformDrag(e, "start")}
-                            style={{ backgroundColor: BRAND_ORANGE }}
-                            className="flex h-full w-4 items-center justify-center rounded-l-md text-white cursor-ew-resize"
+                            onPointerDown={(e) =>
+                              startWaveformDrag(
+                                e,
+                                "start",
+                                zoomStartSec,
+                                zoomSpanSec
+                              )
+                            }
+                            className="relative flex h-full w-2.5 -ml-0.5 shrink-0 items-center justify-center rounded-l-md bg-white touch-none cursor-ew-resize"
                           >
-                            <ChevronLeft className="h-3.5 w-3.5 stroke-[3]" />
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -inset-x-4 inset-y-0"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="h-4 w-[1.5px] rounded-full bg-[#18181B]/65"
+                            />
                           </button>
                           <button
                             type="button"
                             aria-label="Trim end"
-                            onPointerDown={(e) => startWaveformDrag(e, "end")}
-                            style={{ backgroundColor: BRAND_ORANGE }}
-                            className="flex h-full w-4 items-center justify-center rounded-r-md text-white cursor-ew-resize"
+                            onPointerDown={(e) =>
+                              startWaveformDrag(
+                                e,
+                                "end",
+                                zoomStartSec,
+                                zoomSpanSec
+                              )
+                            }
+                            className="relative flex h-full w-2.5 -mr-0.5 shrink-0 items-center justify-center rounded-r-md bg-white touch-none cursor-ew-resize"
                           >
-                            <ChevronRight className="h-3.5 w-3.5 stroke-[3]" />
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -inset-x-4 inset-y-0"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="h-4 w-[1.5px] rounded-full bg-[#18181B]/65"
+                            />
                           </button>
                         </div>
                         </div>
                       </div>
 
-                      <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold tabular-nums text-white/55">
+                      <div className="mt-1.5 flex items-center justify-between font-mono text-[11px] font-medium tabular-nums text-white/50">
                         <span>{formatClipTimestamp(trimStartSec)}</span>
-                        <span className="rounded-full bg-white/8 px-2.5 py-0.5 text-[10.5px] font-bold text-white/80 ring-1 ring-white/10">
-                          {t.reels.trimmedBadge(selectedDurationSec)}
+                        <span>
+                          {t.reels.selectedDurationLabel(selectedDurationSec)}
                         </span>
                         <span>{formatClipTimestamp(trimEndSec)}</span>
                       </div>
@@ -2914,11 +3120,33 @@ export function TableReelSheet({
                                     pendingMoment.preset !== "full" &&
                                     (pendingMoment.beatIndex ?? 0) ===
                                       beat.index;
+                                  const isCustomTrimmed =
+                                    isBeatSelected &&
+                                    (Math.abs(trimStartSec - beat.startSec) >
+                                      0.15 ||
+                                      Math.abs(trimEndSec - beat.endSec) >
+                                        0.15);
+                                  const beatWords = (
+                                    browsingRoast?.word_timings ?? []
+                                  ).filter(
+                                    (w) =>
+                                      w.endSec > beat.startSec + 0.02 &&
+                                      w.startSec < beat.endSec - 0.02
+                                  );
+                                  const absPlaySec =
+                                    trimStartSec + previewCurrentSec;
+                                  const minWindow = Math.min(
+                                    2,
+                                    totalClipDurationSec
+                                  );
+
                                   return (
-                                    <button
+                                    <div
                                       key={`beat-${beat.index}`}
-                                      type="button"
+                                      role="button"
+                                      tabIndex={0}
                                       onClick={() => {
+                                        if (isBeatSelected) return;
                                         setPendingMoment({
                                           kind: "audio",
                                           roastOptionId: audioOption.id,
@@ -2930,50 +3158,199 @@ export function TableReelSheet({
                                         setActivePreset("custom");
                                         setTrimStartSec(beat.startSec);
                                         setTrimEndSec(beat.endSec);
-                                        setPreviewCurrentSec(beat.startSec);
+                                        setPreviewCurrentSec(0);
+                                        setIsPreviewPlaying(false);
                                       }}
-                                      className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
+                                      onKeyDown={(e) => {
+                                        if (
+                                          (e.key === "Enter" || e.key === " ") &&
+                                          !isBeatSelected
+                                        ) {
+                                          e.preventDefault();
+                                          setPendingMoment({
+                                            kind: "audio",
+                                            roastOptionId: audioOption.id,
+                                            preset: "highlight",
+                                            awardId: null,
+                                            clapBackId: null,
+                                            beatIndex: beat.index,
+                                          });
+                                          setActivePreset("custom");
+                                          setTrimStartSec(beat.startSec);
+                                          setTrimEndSec(beat.endSec);
+                                          setPreviewCurrentSec(0);
+                                          setIsPreviewPlaying(false);
+                                        }
+                                      }}
+                                      className={`w-full rounded-2xl p-3.5 text-left transition-all ${
                                         isBeatSelected
-                                          ? "bg-white/12 ring-1 ring-[#F04E23]/80"
-                                          : "bg-white/[0.05] ring-1 ring-white/10 hover:bg-white/[0.08]"
+                                          ? "border border-white/25 bg-white/[0.08]"
+                                          : "cursor-pointer border border-white/10 bg-white/[0.04] hover:bg-white/[0.07] active:scale-[0.99]"
                                       }`}
                                     >
-                                      <div className="min-w-0 flex-1">
-                                        <span
-                                          style={{
-                                            backgroundColor: BRAND_ORANGE,
-                                          }}
-                                          className="inline-block rounded-md px-2 py-0.5 font-mono text-[10px] font-black uppercase tracking-wider text-white"
-                                        >
-                                          {t.reels.audioBeatTag(
-                                            idx + 1,
-                                            formatClipTimestamp(beat.startSec),
-                                            formatClipTimestamp(beat.endSec)
-                                          )}
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="font-mono text-[10.5px] font-semibold uppercase tracking-wider text-white/55">
+                                          {isCustomTrimmed
+                                            ? t.reels.audioBeatCustomTag(
+                                                idx + 1,
+                                                formatClipTimestamp(
+                                                  trimStartSec
+                                                ),
+                                                formatClipTimestamp(trimEndSec)
+                                              )
+                                            : t.reels.audioBeatTag(
+                                                idx + 1,
+                                                formatClipTimestamp(
+                                                  beat.startSec
+                                                ),
+                                                formatClipTimestamp(beat.endSec)
+                                              )}
                                         </span>
-                                        <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
+
+                                        <div className="flex shrink-0 items-center gap-2.5">
+                                          {isCustomTrimmed && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                setTrimStartSec(beat.startSec);
+                                                setTrimEndSec(beat.endSec);
+                                                setPreviewCurrentSec(0);
+                                                setIsPreviewPlaying(false);
+                                              }}
+                                              className="text-[11.5px] font-semibold text-white/55 hover:text-white transition-colors"
+                                            >
+                                              {t.reels.resetBtn}
+                                            </button>
+                                          )}
+                                          <span
+                                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                                              isBeatSelected
+                                                ? "bg-white text-[#18181B]"
+                                                : "border border-white/25 text-transparent"
+                                            }`}
+                                          >
+                                            <Check className="h-3.5 w-3.5 stroke-[3]" />
+                                          </span>
+                                        </div>
+                                      </div>
+
+                                      {isBeatSelected ? (
+                                        <>
+                                          <p className="mt-2 text-[14px] leading-[1.55]">
+                                            {beatWords.length > 0 ? (
+                                              beatWords.map((w, wIdx) => {
+                                                const inTrim =
+                                                  w.endSec >
+                                                    trimStartSec + 0.05 &&
+                                                  w.startSec <
+                                                    trimEndSec - 0.05;
+                                                const isSpoken =
+                                                  isPreviewPlaying &&
+                                                  inTrim &&
+                                                  absPlaySec >=
+                                                    w.startSec - 0.05 &&
+                                                  absPlaySec <= w.endSec + 0.05;
+                                                const displayWord = socialSafe
+                                                  ? maskProfanity(w.word)
+                                                  : w.word;
+                                                return (
+                                                  <span key={`${w.startSec}-${wIdx}`}>
+                                                    <button
+                                                      type="button"
+                                                      onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setActivePreset(
+                                                          "custom"
+                                                        );
+                                                        const mid =
+                                                          (trimStartSec +
+                                                            trimEndSec) /
+                                                          2;
+                                                        if (w.startSec < mid) {
+                                                          const nextStart =
+                                                            Math.max(
+                                                              0,
+                                                              Math.min(
+                                                                trimEndSec -
+                                                                  minWindow,
+                                                                w.startSec
+                                                              )
+                                                            );
+                                                          setTrimStartSec(
+                                                            Number(
+                                                              nextStart.toFixed(
+                                                                1
+                                                              )
+                                                            )
+                                                          );
+                                                          triggerBriefPreview(
+                                                            nextStart,
+                                                            nextStart
+                                                          );
+                                                        } else {
+                                                          const nextEnd =
+                                                            Math.min(
+                                                              totalClipDurationSec,
+                                                              Math.max(
+                                                                trimStartSec +
+                                                                  minWindow,
+                                                                w.endSec
+                                                              )
+                                                            );
+                                                          setTrimEndSec(
+                                                            Number(
+                                                              nextEnd.toFixed(1)
+                                                            )
+                                                          );
+                                                          const seekAt =
+                                                            Math.max(
+                                                              trimStartSec,
+                                                              nextEnd - 2
+                                                            );
+                                                          triggerBriefPreview(
+                                                            seekAt,
+                                                            trimStartSec
+                                                          );
+                                                        }
+                                                      }}
+                                                      className={`inline rounded px-0.5 transition-colors ${
+                                                        isSpoken
+                                                          ? "bg-[#F04E23]/30 font-semibold text-white"
+                                                          : inTrim
+                                                            ? "font-medium text-white hover:bg-white/10"
+                                                            : "text-white/35 hover:text-white/65"
+                                                      }`}
+                                                    >
+                                                      {displayWord}
+                                                    </button>{" "}
+                                                  </span>
+                                                );
+                                              })
+                                            ) : (
+                                              <span className="text-white/95">
+                                                &ldquo;
+                                                {socialSafe
+                                                  ? maskProfanity(beat.text)
+                                                  : beat.text}
+                                                &rdquo;
+                                              </span>
+                                            )}
+                                          </p>
+                                          <p className="mt-2.5 text-center text-[11px] font-medium text-white/40">
+                                            {t.reels.tapWordsHelper}
+                                          </p>
+                                        </>
+                                      ) : (
+                                        <p className="mt-1.5 line-clamp-2 text-[13px] font-medium leading-snug text-white/80">
                                           &ldquo;
                                           {socialSafe
                                             ? maskProfanity(beat.text)
                                             : beat.text}
                                           &rdquo;
                                         </p>
-                                      </div>
-                                      <span
-                                        style={
-                                          isBeatSelected
-                                            ? { backgroundColor: BRAND_ORANGE }
-                                            : undefined
-                                        }
-                                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
-                                          isBeatSelected
-                                            ? "text-white"
-                                            : "border border-white/25 text-transparent"
-                                        }`}
-                                      >
-                                        <Check className="h-3.5 w-3.5 stroke-[3]" />
-                                      </span>
-                                    </button>
+                                      )}
+                                    </div>
                                   );
                                 })
                               ) : (
@@ -3314,13 +3691,9 @@ export function TableReelSheet({
                       type="button"
                       onClick={handleApplyMoment}
                       style={{ backgroundColor: BRAND_ORANGE }}
-                      className="relative flex min-h-[48px] w-full items-center justify-center rounded-2xl px-5 text-[14.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] active:scale-[0.98] transition-transform"
+                      className="flex min-h-[48px] w-full items-center justify-center rounded-2xl px-5 text-[14.5px] font-extrabold text-white shadow-[0_6px_22px_rgba(240,78,35,0.42)] active:scale-[0.98] transition-transform"
                     >
                       <span>{t.reels.applyMomentBtn}</span>
-                      <ChevronRight
-                        className="absolute right-4 h-4 w-4 text-white/80"
-                        aria-hidden="true"
-                      />
                     </button>
                   </div>
                 </motion.div>
