@@ -2469,6 +2469,21 @@ export function TableSplitView({
       {/* ==================== TAB 3: ROAST ==================== */}
       {activeTab === "roast" && (
         <>
+          <div className="flex items-baseline justify-between gap-2 px-4 mb-2">
+            <h2 className="section-title">{t.table.verdictSectionTitle}</h2>
+            {(() => {
+              const roastCount =
+                state.roasts.length > 0
+                  ? state.roasts.length
+                  : state.banter.filter((b) => b.type !== "clap_back").length;
+              return roastCount > 0 ? (
+                <span className="shrink-0 font-mono text-[12px] font-bold text-[#FF4D1C]">
+                  {t.table.roastCountLabel(roastCount)}
+                </span>
+              ) : null;
+            })()}
+          </div>
+
           {/* Top Action Row: Dual Action Pills (+ Add Ammo & + Run It Back · $0.99+) */}
           <div className="mb-3 flex flex-col gap-2 px-4">
             <div className="flex items-center gap-2">
@@ -2598,17 +2613,20 @@ export function TableSplitView({
               id="table-banter-reels"
               className="mt-4 px-4"
             >
+              <div className="flex items-baseline justify-between gap-2 px-0.5 mb-2.5">
+                <h2 className="section-title">{t.table.rollTheTapeTitle}</h2>
+                <span className="shrink-0 font-mono text-[12px] font-bold text-[#FF4D1C]">
+                  {t.table.reelCountLabel(state.reels.length)}
+                </span>
+              </div>
               <div className="rounded-[20px] bg-[#120D0C]/58 p-4 text-[#FAF9F6] shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_8px_28px_rgba(0,0,0,0.28)] ring-1 ring-white/[0.14]">
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
                   <div className="flex items-center gap-2">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#F04E23]/20 text-[#F04E23]">
                       <Film className="h-4 w-4" aria-hidden="true" />
                     </span>
-                    <h3 className="text-[14px] font-extrabold tracking-tight text-white">
+                    <span className="font-mono text-[12px] font-bold uppercase tracking-wider text-white/85">
                       {t.reels.banterReelsHeading}
-                    </h3>
-                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold tabular-nums text-white/80">
-                      {state.reels.length}
                     </span>
                   </div>
                   <button
