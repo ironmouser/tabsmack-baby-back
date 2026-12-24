@@ -523,6 +523,17 @@ export function TableSplitView({
           }
           void refreshState(parsed.type);
         } else if (parsed.type && parsed.type !== "connected") {
+          if (
+            parsed.type === "settings_updated" &&
+            !isHostView &&
+            (parsed.splitMode === "even" || parsed.splitMode === "itemized")
+          ) {
+            toast.info(
+              parsed.splitMode === "even"
+                ? t.table.hostSwitchedEvenToast
+                : t.table.hostSwitchedItemizedToast
+            );
+          }
           void refreshState(parsed.type);
         }
       } catch {
@@ -532,7 +543,14 @@ export function TableSplitView({
     return () => {
       es.close();
     };
-  }, [slug, refreshState, dinerClientId]);
+  }, [
+    slug,
+    refreshState,
+    dinerClientId,
+    isHostView,
+    t.table.hostSwitchedEvenToast,
+    t.table.hostSwitchedItemizedToast,
+  ]);
 
   const activeBreakdown = state.split.diners.find(
     (d) => d.dinerId === activeDinerId
@@ -543,6 +561,44 @@ export function TableSplitView({
     typeof window !== "undefined"
       ? `${window.location.origin}/s/${slug}`
       : `/s/${slug}`;
+
+  async function handleToggleSplitMode(nextMode: "itemized" | "even") {
+    if (
+      !isHostView ||
+      nextMode === state.receipt.splitMode ||
+      busyAction === "split-mode"
+    ) {
+      return;
+    }
+    const prevMode = state.receipt.splitMode;
+    setBusyAction("split-mode");
+    setState((prev) => ({
+      ...prev,
+      receipt: { ...prev.receipt, splitMode: nextMode },
+    }));
+    try {
+      const res = await fetch(`/api/receipts/${slug}/settings`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ splitMode: nextMode }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Could not update split mode");
+      }
+      await refreshState();
+    } catch (err) {
+      setState((prev) => ({
+        ...prev,
+        receipt: { ...prev.receipt, splitMode: prevMode },
+      }));
+      toast.error(
+        err instanceof Error ? err.message : "Could not update split mode"
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  }
 
   async function handleJoinDiner(e: React.FormEvent) {
     e.preventDefault();
@@ -1476,18 +1532,50 @@ export function TableSplitView({
               )}
             </div>
 
-            {/* Claim your items Section Header */}
-            {state.receipt.splitMode !== "even" && (
-              <>
+            {/* Claim your items Section Header + Host Split-Mode Toggle */}
+            <div
+              aria-hidden="true"
+              className="mt-[10px] h-[4px] w-full bg-[#f0ece9] dark:bg-[#1f1a19]"
+            />
+            <div className="flex items-center justify-between gap-2 px-0.5 pt-1">
+              <h2 className="section-title min-w-0 truncate">
+                {t.table.claimItemsTitle}
+              </h2>
+              {isHostView ? (
                 <div
-                  aria-hidden="true"
-                  className="mt-[10px] h-[4px] w-full bg-[#f0ece9] dark:bg-[#1f1a19]"
-                />
-                <div className="flex items-baseline justify-between gap-2 px-0.5 pt-1">
-                  <h2 className="section-title">{t.table.claimItemsTitle}</h2>
+                  role="group"
+                  aria-label={t.scanner.splitModeLabel}
+                  className="inline-flex shrink-0 items-center rounded-full border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.08] dark:bg-white/[0.08] p-0.5"
+                >
+                  {(["itemized", "even"] as const).map((mode) => {
+                    const isActive = state.receipt.splitMode === mode;
+                    return (
+                      <button
+                        key={mode}
+                        type="button"
+                        disabled={busyAction === "split-mode"}
+                        onClick={() => void handleToggleSplitMode(mode)}
+                        className={`min-h-[28px] rounded-full px-2.5 text-[11.5px] font-bold whitespace-nowrap transition-all active:scale-[0.97] disabled:opacity-60 ${
+                          isActive
+                            ? "bg-white text-[#18181B] shadow-xs"
+                            : "text-[#71717A] dark:text-white/60 hover:text-[#18181B] dark:hover:text-white"
+                        }`}
+                      >
+                        {mode === "itemized"
+                          ? t.table.splitToggleItemized
+                          : t.table.splitToggleEven}
+                      </button>
+                    );
+                  })}
                 </div>
-              </>
-            )}
+              ) : (
+                <span className="shrink-0 font-mono text-[11px] font-bold uppercase tracking-wider text-black/55 dark:text-white/55">
+                  {state.receipt.splitMode === "even"
+                    ? t.table.splitStatusEven
+                    : t.table.splitStatusItemized}
+                </span>
+              )}
+            </div>
 
             {/* Unclaimed Alert Banner */}
             {state.receipt.splitMode === "itemized" &&
@@ -1513,26 +1601,113 @@ export function TableSplitView({
                 </div>
               )}
 
-            {/* Even Split Summary Banner */}
+            {/* Even Split Summary Card */}
             {state.receipt.splitMode === "even" && (
-              <div className="flex items-center justify-between gap-2 rounded-2xl bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] px-3.5 py-2.5">
-                <span className="text-[13px] font-medium text-[#18181B] dark:text-[#E4DFDB]">
-                  {t.table.splitEvenlyBanner(state.diners.length)}
+              <div className="rounded-[20px] bg-white/52 dark:bg-[#120D0C]/46 border border-white/65 dark:border-white/[0.14] shadow-[inset_0_1px_0_rgba(255,255,255,0.78),0_10px_28px_-10px_rgba(24,24,27,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.10),0_10px_30px_-10px_rgba(0,0,0,0.45)] p-4">
+                <span className="block font-mono text-[10.5px] font-bold uppercase tracking-[0.12em] text-black/55 dark:text-white/55">
+                  {t.table.splitEvenActiveEyebrow}
                 </span>
+
+                <div className="mt-2 flex items-baseline gap-1.5">
+                  <span className="font-mono text-2xl font-extrabold tabular-nums text-[#18181B] dark:text-[#FAF9F6]">
+                    <NumberFlow
+                      value={
+                        (state.diners.length > 0
+                          ? Math.round(
+                              state.split.grandTotalCents / state.diners.length
+                            )
+                          : state.split.grandTotalCents) / 100
+                      }
+                      format={CURRENCY_FORMAT}
+                    />
+                  </span>
+                  <span className="text-[13px] font-medium text-[#71717A] dark:text-white/60">
+                    {t.table.perPersonSuffix}
+                  </span>
+                </div>
+
+                <p className="mt-0.5 text-[12.5px] text-[#71717A] dark:text-white/65">
+                  {t.table.dinersTaxTipIncluded(state.diners.length)}
+                </p>
+
+                <div className="mt-3.5 space-y-1.5 border-t border-dashed border-black/15 dark:border-white/[0.14] pt-3 text-[12.5px] text-[#71717A] dark:text-[#E4DFDB]/70">
+                  <div className="flex justify-between tabular-nums">
+                    <span>{t.scanner.subtotal}</span>
+                    <NumberFlow
+                      value={state.receipt.subtotalCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                  </div>
+                  <div className="flex justify-between tabular-nums">
+                    <span>
+                      {t.scanner.tax} &amp;{" "}
+                      {state.receipt.hasAutoGratuity
+                        ? t.table.extraTipShort
+                        : t.scanner.tipLine(state.receipt.tipPercent)}
+                    </span>
+                    <NumberFlow
+                      value={
+                        (state.receipt.taxCents +
+                          state.receipt.surchargeCents +
+                          state.split.tipCents) /
+                        100
+                      }
+                      format={CURRENCY_FORMAT}
+                    />
+                  </div>
+                  <div className="flex justify-between pt-1 text-[14px] font-bold tabular-nums text-[#18181B] dark:text-[#FAF9F6]">
+                    <span>{t.table.total}</span>
+                    <NumberFlow
+                      value={state.split.grandTotalCents / 100}
+                      format={CURRENCY_FORMAT}
+                    />
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setEvenItemsExpanded((v) => !v)}
-                  className="shrink-0 text-[12px] font-semibold text-[#F04E23] hover:underline"
+                  aria-expanded={evenItemsExpanded}
+                  className="mt-3.5 flex min-h-[38px] w-full items-center justify-between rounded-xl border border-black/[0.08] dark:border-white/[0.12] bg-black/[0.03] dark:bg-white/[0.04] px-3 text-[12.5px] font-semibold text-[#18181B] dark:text-[#E4DFDB] transition-colors hover:bg-black/[0.05] dark:hover:bg-white/[0.07]"
                 >
-                  {evenItemsExpanded
-                    ? t.table.hideItems
-                    : t.table.viewItems(state.items.length)}
+                  <span>
+                    {evenItemsExpanded
+                      ? t.table.hideReceiptBreakdown
+                      : t.table.showReceiptBreakdown(state.items.length)}
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-[#71717A] dark:text-white/60 transition-transform duration-200 ${
+                      evenItemsExpanded ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
                 </button>
+
+                {evenItemsExpanded && (
+                  <div className="mt-2.5 divide-y divide-dashed divide-black/15 dark:divide-white/[0.12] border-t border-dashed border-black/15 dark:border-white/[0.12] pt-2">
+                    {state.items.map((item) => (
+                      <div
+                        key={`even-readonly-${item.id}`}
+                        className="flex items-center justify-between gap-2 py-2 text-[13px]"
+                      >
+                        <span className="min-w-0 truncate text-[#18181B] dark:text-[#E4DFDB]">
+                          {item.name}
+                        </span>
+                        <span className="shrink-0 font-mono font-semibold tabular-nums text-[#71717A] dark:text-white/75">
+                          <NumberFlow
+                            value={item.priceCents / 100}
+                            format={CURRENCY_FORMAT}
+                          />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
-            {/* Receipt Item List Card */}
-            {(state.receipt.splitMode !== "even" || evenItemsExpanded) && (
+            {/* Receipt Item List Card (Itemized Mode Only) */}
+            {state.receipt.splitMode !== "even" && (
               <div className="receipt-paper-surface overflow-hidden rounded-none">
                 <div className="receipt-serrated-top bg-transparent" />
                 <div className="border-x border-black/[0.08] dark:border-white/[0.08] px-4 py-1">

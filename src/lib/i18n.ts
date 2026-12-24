@@ -249,6 +249,19 @@ export const UI_COPY = {
       tableChatSub: "Roasts & clap backs",
       billBreakdownTitle: "Bill breakdown",
       claimItemsTitle: "Claim your items",
+      splitToggleItemized: "Itemized",
+      splitToggleEven: "Even",
+      splitStatusItemized: "ITEMIZED",
+      splitStatusEven: "SPLIT EVENLY",
+      hostSwitchedEvenToast: "Host switched to Split Evenly",
+      hostSwitchedItemizedToast: "Host switched to Itemized",
+      splitEvenActiveEyebrow: "SPLIT EVENLY ACTIVE",
+      perPersonSuffix: "/ person",
+      dinersTaxTipIncluded: (n: number) =>
+        `${n} ${n === 1 ? "diner" : "diners"} · Tax & tip included`,
+      showReceiptBreakdown: (n: number) =>
+        `Show Receipt Breakdown (${n} ${n === 1 ? "item" : "items"})`,
+      hideReceiptBreakdown: "Hide Receipt Breakdown",
       whosHereTitle: "Who's here?",
       dinersAtTableLabel: "Diners at the Table",
       claimingAsLabel: (name: string | null) =>
@@ -1030,6 +1043,19 @@ export const UI_COPY = {
       tableChatSub: "Roasts y respuestas",
       billBreakdownTitle: "Desglose de cuenta",
       claimItemsTitle: "Elige tus platillos",
+      splitToggleItemized: "Por artículo",
+      splitToggleEven: "Parejo",
+      splitStatusItemized: "POR ARTÍCULO",
+      splitStatusEven: "PAREJO",
+      hostSwitchedEvenToast: "El anfitrión cambió a División Pareja",
+      hostSwitchedItemizedToast: "El anfitrión cambió a Por artículo",
+      splitEvenActiveEyebrow: "DIVISIÓN PAREJA ACTIVA",
+      perPersonSuffix: "/ persona",
+      dinersTaxTipIncluded: (n: number) =>
+        `${n} ${n === 1 ? "persona" : "personas"} · Impuestos y propina incluidos`,
+      showReceiptBreakdown: (n: number) =>
+        `Ver Desglose del Ticket (${n} ${n === 1 ? "artículo" : "artículos"})`,
+      hideReceiptBreakdown: "Ocultar Desglose del Ticket",
       whosHereTitle: "¿Quién está aquí?",
       dinersAtTableLabel: "Personas en la Mesa",
       claimingAsLabel: (name: string | null) =>

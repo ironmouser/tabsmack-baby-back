@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { receiptDiners, receipts, roasts } from "@/db/schema";
@@ -71,12 +71,31 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
   }
 
-  // Determine Base vs. Encore pricing strictly server-side from the roasts table
-  const existingActiveRoastCount = await countActiveRoasts(receipt.id);
+  // Determine Base vs. Encore vs. Pre-Launch Pay-the-Difference pricing server-side
+  const [pendingTextRound1] =
+    roastTier === "audio"
+      ? await db
+          .select({ id: roasts.id })
+          .from(roasts)
+          .where(
+            and(
+              eq(roasts.sessionId, receipt.id),
+              eq(roasts.roundNumber, 1),
+              eq(roasts.tier, "text"),
+              eq(roasts.status, "generating"),
+              isNull(roasts.script)
+            )
+          )
+          .limit(1)
+      : [];
+
+  const existingActiveRoastCount = pendingTextRound1
+    ? 0
+    : await countActiveRoasts(receipt.id);
   const pricing = resolveRoundPricing(existingActiveRoastCount, roastTier);
   const configuredStripePriceId = getStripePriceIdForSlot(pricing.priceEnvKey);
 
-  const baseAmountCents = pricing.amountCents;
+  const baseAmountCents = pendingTextRound1 ? 199 : pricing.amountCents;
   const hostName = parsed.data.hostName?.trim() || "Host";
   const resolvedLocale = locale ?? (receipt.locale === "es" ? "es" : "en");
   const resolvedSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
@@ -142,40 +161,82 @@ export async function POST(req: NextRequest) {
   if (amountCents === 0) {
     const createdRoast = await db.transaction(async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(${receipt.id})`);
-      const [maxRow] = await tx
-        .select({
-          maxRound: sql<number>`COALESCE(MAX(${roasts.roundNumber}), 0)`,
-        })
-        .from(roasts)
-        .where(eq(roasts.sessionId, receipt.id));
-      const nextRoundNumber = Number(maxRow?.maxRound ?? 0) + 1;
+      const [existingPendingText1] =
+        roastTier === "audio"
+          ? await tx
+              .select({ id: roasts.id, roundNumber: roasts.roundNumber })
+              .from(roasts)
+              .where(
+                and(
+                  eq(roasts.sessionId, receipt.id),
+                  eq(roasts.roundNumber, 1),
+                  eq(roasts.tier, "text"),
+                  eq(roasts.status, "generating"),
+                  isNull(roasts.script)
+                )
+              )
+              .limit(1)
+          : [];
 
-      const [inserted] = await tx
-        .insert(roasts)
-        .values({
-          sessionId: receipt.id,
-          roundNumber: nextRoundNumber,
-          personaId: persona.id,
-          tier: roastTier,
-          unlockedBy: hostName,
-          unlockedByDinerId: parsed.data.upgradedByDinerId ?? null,
-          status: "generating",
-          explicitMode: resolvedExplicitMode,
-          smackLevel: resolvedSmackLevel,
-          locale: resolvedLocale,
-          stripePaymentIntentId: null,
-        })
-        .returning({ id: roasts.id, roundNumber: roasts.roundNumber });
+      let targetRoastRow: { id: string; roundNumber: number };
+      if (existingPendingText1) {
+        const [updated] = await tx
+          .update(roasts)
+          .set({
+            personaId: persona.id,
+            tier: "audio",
+            unlockedBy: hostName,
+            unlockedByDinerId: parsed.data.upgradedByDinerId ?? null,
+            explicitMode: resolvedExplicitMode,
+            smackLevel: resolvedSmackLevel,
+            locale: resolvedLocale,
+            updatedAt: new Date(),
+          })
+          .where(eq(roasts.id, existingPendingText1.id))
+          .returning({ id: roasts.id, roundNumber: roasts.roundNumber });
+        targetRoastRow = updated;
+      } else {
+        const [maxRow] = await tx
+          .select({
+            maxRound: sql<number>`COALESCE(MAX(${roasts.roundNumber}), 0)`,
+          })
+          .from(roasts)
+          .where(eq(roasts.sessionId, receipt.id));
+        const nextRoundNumber = Number(maxRow?.maxRound ?? 0) + 1;
+
+        const [inserted] = await tx
+          .insert(roasts)
+          .values({
+            sessionId: receipt.id,
+            roundNumber: nextRoundNumber,
+            personaId: persona.id,
+            tier: roastTier,
+            unlockedBy: hostName,
+            unlockedByDinerId: parsed.data.upgradedByDinerId ?? null,
+            status: "generating",
+            explicitMode: resolvedExplicitMode,
+            smackLevel: resolvedSmackLevel,
+            locale: resolvedLocale,
+            stripePaymentIntentId: null,
+          })
+          .returning({ id: roasts.id, roundNumber: roasts.roundNumber });
+        targetRoastRow = inserted;
+      }
 
       await tx
         .update(receiptDiners)
         .set({ clapBackUsed: false })
         .where(eq(receiptDiners.receiptId, receipt.id));
 
+      const effectiveLegacyTier =
+        receipt.tier === "audio_upgrade" || roastTier === "audio"
+          ? "audio_upgrade"
+          : legacyTier;
+
       await tx
         .update(receipts)
         .set({
-          tier: legacyTier,
+          tier: effectiveLegacyTier,
           selectedPersona: persona.id,
           locale: resolvedLocale,
           upgradedByName: hostName,
@@ -188,7 +249,7 @@ export async function POST(req: NextRequest) {
         })
         .where(eq(receipts.id, receipt.id));
 
-      return inserted;
+      return targetRoastRow;
     });
 
     publishTableEvent(slug, "roast_started", {

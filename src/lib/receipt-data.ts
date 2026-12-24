@@ -382,18 +382,18 @@ export async function getReceiptStateBySlug(
       tipPercent: receipt.tipPercent,
       hasAutoGratuity: receipt.hasAutoGratuity,
       splitMode: receipt.splitMode,
-      smackLevel: receipt.smackLevel,
+      smackLevel: latestRoast?.smack_level ?? receipt.smackLevel,
       status: receipt.status,
       locale: receiptLocale,
       hasImage: Boolean(receipt.imageKey),
       cuisine: receipt.cuisine,
       hasAlcohol: receipt.hasAlcohol,
       ticketSize: receipt.ticketSize,
-      tier: latestRoast
-        ? latestRoast.tier === "audio"
-          ? "audio_upgrade"
-          : "text_upgrade"
-        : receipt.tier,
+      tier: hydratedRoasts.some((r) => r.tier === "audio")
+        ? "audio_upgrade"
+        : latestRoast
+          ? "text_upgrade"
+          : receipt.tier,
       selectedPersona: latestRoast?.persona_id ?? receipt.selectedPersona,
       roastScript: latestRoast?.script ?? receipt.roastScript,
       roastAudioUrl: latestRoast?.audio_url ?? receipt.roastAudioUrl,

@@ -9,6 +9,7 @@ import {
   lineItems,
   banterEvents,
   roastAmmo,
+  roasts,
 } from "@/db/schema";
 import { getReceiptStateBySlug } from "@/lib/receipt-data";
 import { generateTableRoast } from "@/lib/receipt-ocr";
@@ -176,6 +177,22 @@ export async function PATCH(
           : {}),
       })
       .where(eq(receipts.id, receipt.id));
+
+    if (
+      (smackLevel !== undefined && smackLevel !== receipt.smackLevel) ||
+      (locale !== undefined && locale !== currentLocale)
+    ) {
+      await tx
+        .update(roasts)
+        .set({
+          smackLevel: nextSmackLevel,
+          locale: nextLocale,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(eq(roasts.sessionId, receipt.id), eq(roasts.status, "generating"))
+        );
+    }
   });
 
   if (roastNeedsRegen) {

@@ -281,27 +281,18 @@ export function getRoastTemperature(
   smackLevel: number,
   explicitMode = false
 ): number {
-  const mode = resolveRoastMode(smackLevel, explicitMode);
-  if (mode === "after_dark" || mode === "unhinged") return 0.95;
-  if (mode === "ruthless") return 0.8;
-  return 0.9;
+  const boost = explicitMode ? 0.03 : 0;
+  if (smackLevel === 4) return 0.95;
+  if (smackLevel === 3) return Math.min(0.95, 0.8 + boost);
+  if (smackLevel === 1) return Math.min(0.95, 0.82 + boost);
+  return Math.min(0.95, 0.9 + boost);
 }
 
 export function getElevenLabsVoiceSettings(
   smackLevel: number,
   explicitMode = false
 ): ElevenLabsVoiceSettings | null {
-  const mode = resolveRoastMode(smackLevel, explicitMode);
-  if (mode === "after_dark") {
-    return {
-      stability: 0.42,
-      similarity_boost: 0.75,
-      style: 0.55,
-      use_speaker_boost: true,
-      speed: 0.93,
-    };
-  }
-  if (mode === "unhinged") {
+  if (smackLevel === 4) {
     return {
       stability: 0.4,
       similarity_boost: 0.75,
@@ -310,13 +301,22 @@ export function getElevenLabsVoiceSettings(
       speed: 0.93,
     };
   }
-  if (mode === "ruthless") {
+  if (smackLevel === 3) {
     return {
-      stability: 0.48,
+      stability: explicitMode ? 0.45 : 0.48,
       similarity_boost: 0.75,
-      style: 0.42,
+      style: explicitMode ? 0.48 : 0.42,
       use_speaker_boost: true,
       speed: 0.92,
+    };
+  }
+  if (smackLevel === 2 && explicitMode) {
+    return {
+      stability: 0.45,
+      similarity_boost: 0.75,
+      style: 0.48,
+      use_speaker_boost: true,
+      speed: 0.93,
     };
   }
   return null;
@@ -538,7 +538,7 @@ export async function generateTableRoast(params: {
   // Static prefix per (locale, smackLevel, explicitMode) for DeepSeek prefix caching.
   const systemPrompt = [
     getComedySystemPrompt(locale, Boolean(params.explicitMode)),
-    getToneDescription(params.smackLevel, locale),
+    getToneDescription(params.smackLevel, locale, Boolean(params.explicitMode)),
     locale === "es" ? TABLE_ROAST_JSON_RULES_ES : TABLE_ROAST_JSON_RULES_EN,
   ].join("\n\n");
 
@@ -614,12 +614,12 @@ export async function generateCashRoast(params: {
   const ammoBlock = formatUserAmmoBlock(locale, params.userAmmoLines);
   const userPrompt =
     (locale === "es"
-      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
+      ? `Tono: ${getToneDescription(params.smackLevel, "es", Boolean(params.explicitMode))}
 Comensal: ${params.dinerName}
 Pagos previos en efectivo en este grupo: ${params.cashPaymentCount}
 
 Escribe UN roast en español porque quiere pagar en efectivo (1-2 oraciones, máximo 30 palabras).${params.cashPaymentCount > 1 ? " Sube el nivel porque ya es costumbre suya pagar siempre en efectivo." : ""}`
-      : `Tone: ${getToneDescription(params.smackLevel, "en")}
+      : `Tone: ${getToneDescription(params.smackLevel, "en", Boolean(params.explicitMode))}
 Diner: ${params.dinerName}
 Prior cash payments in this group: ${params.cashPaymentCount}
 
@@ -667,11 +667,11 @@ export async function generateUnclaimedInterrogation(params: {
 
   const userPrompt =
     (locale === "es"
-      ? `Tono: ${getToneDescription(params.smackLevel, "es")}
+      ? `Tono: ${getToneDescription(params.smackLevel, "es", Boolean(params.explicitMode))}
 Platillos sin reclamar: ${summary}
 
 Escribe UN interrogatorio cómico en español por los platillos sin dueño (1-2 oraciones, máximo 30 palabras). NUNCA amenaces con dividirlos entre todos. Usa pura presión social.`
-      : `Tone: ${getToneDescription(params.smackLevel, "en")}
+      : `Tone: ${getToneDescription(params.smackLevel, "en", Boolean(params.explicitMode))}
 Unclaimed items: ${summary}
 
 Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER threaten an automatic even split. Use pure social pressure.`) +
@@ -754,9 +754,8 @@ export async function generateClapBackMicDrop(params: {
 
   const systemPrompt = [
     voiceBlock,
-    params.explicitMode
-      ? getExplicitModePromptBlock(locale)
-      : getToneDescription(params.smackLevel, locale),
+    getToneDescription(params.smackLevel, locale, Boolean(params.explicitMode)),
+    ...(params.explicitMode ? [getExplicitModePromptBlock(locale)] : []),
     locale === "es" ? CLAPBACK_JSON_RULES_ES : CLAPBACK_JSON_RULES_EN,
   ].join("\n\n");
 

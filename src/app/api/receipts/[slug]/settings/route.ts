@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { receiptDiners, receipts } from "@/db/schema";
+import { receiptDiners, receipts, roasts } from "@/db/schema";
 import { resolveRequestUserId } from "@/lib/auth";
 import { publishTableEvent } from "@/lib/sse-bus";
 
@@ -10,10 +10,14 @@ const PatchSettingsSchema = z
   .object({
     explicitMode: z.boolean().optional(),
     smackLevel: z.number().int().min(1).max(4).optional(),
+    splitMode: z.enum(["itemized", "even"]).optional(),
     dinerId: z.number().int().positive().nullable().optional(),
   })
   .refine(
-    (val) => val.explicitMode !== undefined || val.smackLevel !== undefined,
+    (val) =>
+      val.explicitMode !== undefined ||
+      val.smackLevel !== undefined ||
+      val.splitMode !== undefined,
     { message: "At least one setting must be provided" }
   );
 
@@ -41,6 +45,7 @@ export async function PATCH(
       upgradedByDinerId: receipts.upgradedByDinerId,
       explicitMode: receipts.explicitMode,
       smackLevel: receipts.smackLevel,
+      splitMode: receipts.splitMode,
     })
     .from(receipts)
     .where(eq(receipts.slug, slug))
@@ -59,6 +64,13 @@ export async function PATCH(
 
   const callerUserId = await resolveRequestUserId();
   const isHost = callerUserId !== null && callerUserId === receipt.ownerId;
+
+  if (parsed.data.splitMode !== undefined && !isHost) {
+    return NextResponse.json(
+      { error: "Only the table host can change split mode" },
+      { status: 403 }
+    );
+  }
 
   let isUpgraderDiner = false;
   if (
@@ -88,6 +100,7 @@ export async function PATCH(
 
   const nextExplicitMode = parsed.data.explicitMode ?? receipt.explicitMode;
   const nextSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
+  const nextSplitMode = parsed.data.splitMode ?? receipt.splitMode;
   const roastChanged =
     nextExplicitMode !== receipt.explicitMode ||
     nextSmackLevel !== receipt.smackLevel;
@@ -99,6 +112,7 @@ export async function PATCH(
     .set({
       explicitMode: nextExplicitMode,
       smackLevel: nextSmackLevel,
+      splitMode: nextSplitMode,
       ...(shouldInvalidateUpgradeCache
         ? {
             roastScript: null,
@@ -109,12 +123,28 @@ export async function PATCH(
     })
     .where(eq(receipts.id, receipt.id));
 
-  publishTableEvent(slug, "settings_updated");
+  if (roastChanged) {
+    await db
+      .update(roasts)
+      .set({
+        explicitMode: nextExplicitMode,
+        smackLevel: nextSmackLevel,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(eq(roasts.sessionId, receipt.id), eq(roasts.status, "generating"))
+      );
+  }
+
+  publishTableEvent(slug, "settings_updated", {
+    ...(parsed.data.splitMode !== undefined ? { splitMode: nextSplitMode } : {}),
+  });
 
   return NextResponse.json({
     ok: true,
     explicitMode: nextExplicitMode,
     smackLevel: nextSmackLevel,
+    splitMode: nextSplitMode,
     shouldRegenerateAudio:
       receipt.tier === "audio_upgrade" && roastChanged,
   });

@@ -10,6 +10,7 @@ import {
   receiptDiners,
   receipts,
   roastReels,
+  roasts,
   type CachedReelAudioSegment,
   type ElevenLabsAlignment,
 } from "@/db/schema";
@@ -100,7 +101,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Receipt not found" }, { status: 404 });
     }
 
-    if (receipt.tier !== "audio_upgrade") {
+    const roastIdRaw = formData.get("roastId");
+    const roastId =
+      typeof roastIdRaw === "string" && roastIdRaw.trim()
+        ? roastIdRaw.trim()
+        : null;
+
+    const [targetRoast] = roastId
+      ? await db
+          .select()
+          .from(roasts)
+          .where(and(eq(roasts.id, roastId), eq(roasts.sessionId, receipt.id)))
+          .limit(1)
+      : await db
+          .select()
+          .from(roasts)
+          .where(and(eq(roasts.sessionId, receipt.id), eq(roasts.tier, "audio")))
+          .orderBy(desc(roasts.roundNumber))
+          .limit(1);
+
+    if (receipt.tier !== "audio_upgrade" && targetRoast?.tier !== "audio") {
       return NextResponse.json(
         {
           error: "Full Table + RoastReel upgrade required",
@@ -134,20 +154,26 @@ export async function POST(req: NextRequest) {
 
     const roastTextRaw = formData.get("roastText");
     const clapBackTextRaw = formData.get("clapBackText");
-    const roastIdRaw = formData.get("roastId");
     const socialSafeRaw = formData.get("socialSafe");
     const creatorNameRaw = formData.get("creatorName");
     const trimStartRaw = formData.get("trimStart");
     const trimEndRaw = formData.get("trimEnd");
-    const roastId =
-      typeof roastIdRaw === "string" && roastIdRaw.trim()
-        ? roastIdRaw.trim()
-        : null;
+
+    const effectiveRoastScript = targetRoast?.script ?? receipt.roastScript;
+    const effectiveRoastAudioUrl = targetRoast?.audioUrl ?? receipt.roastAudioUrl;
+    const effectiveRoastAlignment =
+      targetRoast?.alignmentJson ?? receipt.roastAlignmentJson;
+    const effectivePersonaId =
+      targetRoast?.personaId ?? receipt.selectedPersona;
+    const effectiveSmackLevel = targetRoast?.smackLevel ?? receipt.smackLevel;
+    const effectiveExplicitMode = Boolean(
+      targetRoast?.explicitMode ?? receipt.explicitMode
+    );
 
     const roastText =
       typeof roastTextRaw === "string" && roastTextRaw.trim()
         ? roastTextRaw.trim().slice(0, 1400)
-        : (receipt.roastScript ?? "").trim().slice(0, 1400);
+        : (effectiveRoastScript ?? "").trim().slice(0, 1400);
 
     if (!roastText) {
       return NextResponse.json(
@@ -182,7 +208,7 @@ export async function POST(req: NextRequest) {
 
     const bgBuffer = Buffer.from(await bgFile.arrayBuffer());
     const bgHash = sha256Hex(bgBuffer).slice(0, 16);
-    const roastLocale = normalizeLocale(receipt.locale);
+    const roastLocale = normalizeLocale(targetRoast?.locale ?? receipt.locale);
     const cacheKey = sha256Hex(
       JSON.stringify({
         bgHash,
@@ -191,7 +217,7 @@ export async function POST(req: NextRequest) {
         socialSafe,
         trimStart: hasRequestedTrim ? parsedTrimStart.toFixed(1) : null,
         trimEnd: hasRequestedTrim ? parsedTrimEnd.toFixed(1) : null,
-        persona: receipt.selectedPersona,
+        persona: effectivePersonaId,
         locale: roastLocale,
       })
     );
@@ -245,11 +271,11 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Resolve or synthesize ElevenLabs audio + character timestamps (cached per quote)
-    const persona = getPersonaServerById(receipt.selectedPersona, roastLocale);
+    const persona = getPersonaServerById(effectivePersonaId, roastLocale);
     const roastVoiceSettings =
       getElevenLabsVoiceSettings(
-        receipt.smackLevel,
-        Boolean(receipt.explicitMode)
+        effectiveSmackLevel,
+        effectiveExplicitMode
       ) ?? persona.voiceSettings;
 
     const audioCache: Record<string, CachedReelAudioSegment> = {
@@ -274,15 +300,15 @@ export async function POST(req: NextRequest) {
     }> {
       if (
         params.reuseFullRoastIfMatching &&
-        receipt.roastScript &&
-        receipt.roastScript.trim() === params.text.trim() &&
-        receipt.roastAlignmentJson
+        effectiveRoastScript &&
+        effectiveRoastScript.trim() === params.text.trim() &&
+        effectiveRoastAlignment
       ) {
-        let roastIdParam: string | null = null;
-        if (receipt.roastAudioUrl) {
+        let roastIdParam: string | null = targetRoast?.id ?? null;
+        if (!roastIdParam && effectiveRoastAudioUrl) {
           try {
             const parsedUrl = new URL(
-              receipt.roastAudioUrl,
+              effectiveRoastAudioUrl,
               "https://tabsmack.local"
             );
             roastIdParam = parsedUrl.searchParams.get("roastId");
@@ -295,14 +321,14 @@ export async function POST(req: NextRequest) {
             ? await getObjectBuffer(`roasts/${slug}/${roastIdParam}.mp3`)
             : null) ?? (await getObjectBuffer(`roasts/${slug}.mp3`));
         if (fullMp3) {
-          const ends = receipt.roastAlignmentJson.character_end_times_seconds;
+          const ends = effectiveRoastAlignment.character_end_times_seconds;
           const dur = Math.max(
             ends[ends.length - 1] ?? fullMp3.byteLength / 16_000,
             0.5
           );
           return {
             buffer: fullMp3,
-            alignment: receipt.roastAlignmentJson,
+            alignment: effectiveRoastAlignment,
             durationSec: dur,
           };
         }

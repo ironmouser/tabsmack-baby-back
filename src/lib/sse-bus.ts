@@ -33,6 +33,7 @@ export interface TableSseEvent {
   diner_client_id?: string | null;
   unlocked_by_original?: string;
   message?: string;
+  splitMode?: "itemized" | "even";
 }
 
 const globalForSse = globalThis as unknown as {

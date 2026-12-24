@@ -1,7 +1,7 @@
 import "server-only";
 
 import type Stripe from "stripe";
-import { and, count, eq, inArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { receiptDiners, receipts, roasts } from "@/db/schema";
 import { publishTableEvent } from "@/lib/sse-bus";
@@ -192,8 +192,25 @@ export async function processRoastPaymentSucceeded(params: {
       };
     }
 
-    // Round 1 race-condition guard
-    if (meta.targetRound === 1) {
+    // Round 1 race-condition guard (allow in-place Text -> Audio pay-the-difference upgrade if Round 1 is still un-generated)
+    const [existingPendingTextRound1] =
+      meta.targetRound === 1 && meta.tier === "audio"
+        ? await tx
+            .select({ id: roasts.id, roundNumber: roasts.roundNumber })
+            .from(roasts)
+            .where(
+              and(
+                eq(roasts.sessionId, meta.sessionId),
+                eq(roasts.roundNumber, 1),
+                eq(roasts.tier, "text"),
+                eq(roasts.status, "generating"),
+                isNull(roasts.script)
+              )
+            )
+            .limit(1)
+        : [];
+
+    if (meta.targetRound === 1 && !existingPendingTextRound1) {
       const [existingRound1] = await tx
         .select({ id: roasts.id, unlockedBy: roasts.unlockedBy })
         .from(roasts)
@@ -214,18 +231,9 @@ export async function processRoastPaymentSucceeded(params: {
       }
     }
 
-    // Assign next available round_number atomically
-    const [maxRow] = await tx
-      .select({
-        maxRound: sql<number>`COALESCE(MAX(${roasts.roundNumber}), 0)`,
-      })
-      .from(roasts)
-      .where(eq(roasts.sessionId, meta.sessionId));
-
-    const nextRoundNumber = Number(maxRow?.maxRound ?? 0) + 1;
-
     const [receiptRow] = await tx
       .select({
+        tier: receipts.tier,
         locale: receipts.locale,
         smackLevel: receipts.smackLevel,
       })
@@ -238,25 +246,59 @@ export async function processRoastPaymentSucceeded(params: {
     const resolvedSmackLevel =
       meta.smackLevel ?? receiptRow?.smackLevel ?? 2;
 
-    const [inserted] = await tx
-      .insert(roasts)
-      .values({
-        sessionId: meta.sessionId,
-        roundNumber: nextRoundNumber,
-        personaId: meta.personaId,
-        tier: meta.tier,
-        unlockedBy: meta.unlockedBy,
-        unlockedByDinerId: meta.unlockedByDinerId,
-        status: "generating",
-        explicitMode: meta.explicitMode,
-        smackLevel: resolvedSmackLevel,
-        locale: resolvedLocale,
-        stripePaymentIntentId: paymentIntentId,
-      })
-      .returning({
-        id: roasts.id,
-        roundNumber: roasts.roundNumber,
-      });
+    let savedRoast: { id: string; roundNumber: number };
+    if (existingPendingTextRound1) {
+      const [updated] = await tx
+        .update(roasts)
+        .set({
+          personaId: meta.personaId,
+          tier: "audio",
+          unlockedBy: meta.unlockedBy,
+          unlockedByDinerId: meta.unlockedByDinerId,
+          explicitMode: meta.explicitMode,
+          smackLevel: resolvedSmackLevel,
+          locale: resolvedLocale,
+          stripePaymentIntentId: paymentIntentId,
+          updatedAt: new Date(),
+        })
+        .where(eq(roasts.id, existingPendingTextRound1.id))
+        .returning({
+          id: roasts.id,
+          roundNumber: roasts.roundNumber,
+        });
+      savedRoast = updated;
+    } else {
+      // Assign next available round_number atomically
+      const [maxRow] = await tx
+        .select({
+          maxRound: sql<number>`COALESCE(MAX(${roasts.roundNumber}), 0)`,
+        })
+        .from(roasts)
+        .where(eq(roasts.sessionId, meta.sessionId));
+
+      const nextRoundNumber = Number(maxRow?.maxRound ?? 0) + 1;
+
+      const [inserted] = await tx
+        .insert(roasts)
+        .values({
+          sessionId: meta.sessionId,
+          roundNumber: nextRoundNumber,
+          personaId: meta.personaId,
+          tier: meta.tier,
+          unlockedBy: meta.unlockedBy,
+          unlockedByDinerId: meta.unlockedByDinerId,
+          status: "generating",
+          explicitMode: meta.explicitMode,
+          smackLevel: resolvedSmackLevel,
+          locale: resolvedLocale,
+          stripePaymentIntentId: paymentIntentId,
+        })
+        .returning({
+          id: roasts.id,
+          roundNumber: roasts.roundNumber,
+        });
+      savedRoast = inserted;
+    }
 
     // Reset each diner's 1-turn Clap Back allowance for the newly unlocked round
     await tx
@@ -264,11 +306,16 @@ export async function processRoastPaymentSucceeded(params: {
       .set({ clapBackUsed: false })
       .where(eq(receiptDiners.receiptId, meta.sessionId));
 
+    const effectiveLegacyTier =
+      receiptRow?.tier === "audio_upgrade" || meta.tier === "audio"
+        ? "audio_upgrade"
+        : toLegacyTableTier(meta.tier);
+
     // Mirror to legacy single-roast columns on receipts for backward compatibility
     await tx
       .update(receipts)
       .set({
-        tier: toLegacyTableTier(meta.tier),
+        tier: effectiveLegacyTier,
         selectedPersona: meta.personaId,
         locale: resolvedLocale,
         stripePaymentIntentId: paymentIntentId,
@@ -284,8 +331,8 @@ export async function processRoastPaymentSucceeded(params: {
 
     return {
       status: "created" as const,
-      roastId: inserted.id,
-      roundNumber: inserted.roundNumber,
+      roastId: savedRoast.id,
+      roundNumber: savedRoast.roundNumber,
     };
   });
 
