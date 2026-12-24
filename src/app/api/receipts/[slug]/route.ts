@@ -238,6 +238,7 @@ export async function PATCH(
         smackLevel: nextSmackLevel,
         locale: nextLocale,
         explicitMode: receipt.tier !== "free" && receipt.explicitMode,
+        personaId: receipt.tier !== "free" ? receipt.selectedPersona : null,
         userAmmoLines,
       });
     } catch {

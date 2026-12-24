@@ -152,8 +152,8 @@ export default async function TermsPage() {
             </h3>
             <p className="mt-1 text-[13px] leading-relaxed text-[#71717A]">
               {isEs
-                ? 'TabSmack ofrece un Modo "Sin Filtro" / Explícito opcional que incluye groserías y humor adulto. Al activar el Modo Explícito, declaras y garantizas que:'
-                : 'TabSmack offers an optional "After Dark" / Explicit Mode that includes strong profanity and mature humor. By enabling Explicit Mode, you represent and warrant that:'}
+                ? 'TabSmack está diseñado para adultos y todos los roasts son sátira cómica generada por IA. El Modo "Sin Filtro" / Explícito opcional (18+) incluye groserías fuertes y humor adulto. Al activar el Modo Explícito, declaras y garantizas que:'
+                : 'TabSmack is intended for adults, and all roasts are AI-generated satirical comedy. The optional "After Dark" / Explicit Mode (18+) includes strong profanity and mature humor. By enabling After Dark Mode, you represent and warrant that:'}
             </p>
             <ul className="mt-1 list-disc space-y-1 pl-5 text-[13px] leading-relaxed text-[#71717A]">
               <li>

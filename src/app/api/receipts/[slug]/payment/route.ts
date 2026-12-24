@@ -140,6 +140,7 @@ export async function POST(
       smackLevel: receipt.smackLevel,
       locale,
       explicitMode: receipt.tier !== "free" && receipt.explicitMode,
+      personaId: receipt.tier !== "free" ? receipt.selectedPersona : null,
       userAmmoLines,
     });
 

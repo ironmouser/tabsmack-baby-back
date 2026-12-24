@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
       smackLevel: receipts.smackLevel,
       selectedPersona: receipts.selectedPersona,
       explicitMode: receipts.explicitMode,
+      explicitConfirmedAt: receipts.explicitConfirmedAt,
     })
     .from(receipts)
     .where(eq(receipts.slug, slug))
@@ -100,6 +101,9 @@ export async function POST(req: NextRequest) {
   const resolvedLocale = locale ?? (receipt.locale === "es" ? "es" : "en");
   const resolvedSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
   const resolvedExplicitMode = Boolean(parsed.data.explicitMode);
+  const resolvedExplicitConfirmedAt = resolvedExplicitMode
+    ? new Date()
+    : null;
   const dinerClientId = parsed.data.dinerClientId?.trim() || "";
 
   const stripe = new Stripe(secretKey);
@@ -188,6 +192,7 @@ export async function POST(req: NextRequest) {
             unlockedBy: hostName,
             unlockedByDinerId: parsed.data.upgradedByDinerId ?? null,
             explicitMode: resolvedExplicitMode,
+            explicitConfirmedAt: resolvedExplicitConfirmedAt,
             smackLevel: resolvedSmackLevel,
             locale: resolvedLocale,
             updatedAt: new Date(),
@@ -215,6 +220,7 @@ export async function POST(req: NextRequest) {
             unlockedByDinerId: parsed.data.upgradedByDinerId ?? null,
             status: "generating",
             explicitMode: resolvedExplicitMode,
+            explicitConfirmedAt: resolvedExplicitConfirmedAt,
             smackLevel: resolvedSmackLevel,
             locale: resolvedLocale,
             stripePaymentIntentId: null,
@@ -242,6 +248,12 @@ export async function POST(req: NextRequest) {
           upgradedByName: hostName,
           upgradedByDinerId: parsed.data.upgradedByDinerId ?? null,
           explicitMode: resolvedExplicitMode,
+          ...(resolvedExplicitConfirmedAt
+            ? {
+                explicitConfirmedAt:
+                  receipt.explicitConfirmedAt ?? resolvedExplicitConfirmedAt,
+              }
+            : {}),
           smackLevel: resolvedSmackLevel,
           roastScript: null,
           roastAudioUrl: null,
@@ -314,6 +326,9 @@ export async function POST(req: NextRequest) {
         ? String(parsed.data.upgradedByDinerId)
         : "",
       explicitMode: resolvedExplicitMode ? "true" : "false",
+      ...(resolvedExplicitConfirmedAt
+        ? { explicitConfirmedAt: resolvedExplicitConfirmedAt.toISOString() }
+        : {}),
       smackLevel: String(resolvedSmackLevel),
       ...(appliedPromoCode ? { promoCode: appliedPromoCode } : {}),
     },

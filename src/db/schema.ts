@@ -207,6 +207,9 @@ export const receipts = pgTable("receipts", {
   upgradedByName: text("upgraded_by_name"),
   upgradedByDinerId: integer("upgraded_by_diner_id"),
   explicitMode: boolean("explicit_mode").default(false).notNull(),
+  explicitConfirmedAt: timestamp("explicit_confirmed_at", {
+    withTimezone: true,
+  }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -377,6 +380,9 @@ export const roasts = pgTable(
       .notNull(),
     errorMessage: text("error_message"),
     explicitMode: boolean("explicit_mode").default(false).notNull(),
+    explicitConfirmedAt: timestamp("explicit_confirmed_at", {
+      withTimezone: true,
+    }),
     smackLevel: integer("smack_level").default(2).notNull(),
     locale: text("locale").default("en").notNull(),
     stripePaymentIntentId: text("stripe_payment_intent_id"),

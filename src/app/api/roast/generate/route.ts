@@ -310,7 +310,7 @@ export async function POST(req: NextRequest) {
         isExplicit
       );
       const modeBlock = isExplicit
-        ? `${toneBlock}\n\n${getExplicitModePromptBlock(roastLocale, effectiveSmackLevel)}`
+        ? `${toneBlock}\n\n${getExplicitModePromptBlock(roastLocale, effectiveSmackLevel, persona.id)}`
         : toneBlock;
       // Keep system prompt 100% static per (persona, locale, mode) for prefix caching.
       const systemPrompt = `${persona.systemPrompt}\n\n${getGlobalAntiTameRule(roastLocale)}\n\n${modeBlock}`;
@@ -448,6 +448,7 @@ export async function POST(req: NextRequest) {
             locale: roastLocale,
             smackLevel: effectiveSmackLevel,
             systemPromptPrefix: persona.systemPrompt,
+            personaId: persona.id,
             maxTokens: 360,
           });
         }

@@ -598,8 +598,8 @@ export const UI_COPY = {
       badgeShort: "18+",
       modalTitle: "Turn on 18+ Explicit Roasts?",
       modalBody:
-        "Roasts will include strong profanity for comedic effect. Confirm you're 18+ and everyone at the table is cool with uncensored banter.",
-      confirmCta: "Yes, Unleash It (18+)",
+        "Roasts will include strong profanity for comedic effect. I confirm I am 18+ and want uncensored comedy with strong profanity, and everyone at the table is cool with it.",
+      confirmCta: "I Confirm I Am 18+ (Unleash It)",
       cancelCta: "Keep It Clean",
       audioWarningBadge: "18+ Explicit Audio",
       audioVolumeHint: "Heads up: NSFW audio. Check your volume.",
@@ -1394,8 +1394,8 @@ export const UI_COPY = {
       badgeShort: "18+",
       modalTitle: "¿Activar Roasts Explícitos (18+)?",
       modalBody:
-        "Los roasts incluirán lenguaje fuerte y groserías en tono de comedia. Confirma que tienes 18+ años y que todos en la mesa están de acuerdo.",
-      confirmCta: "Sí, Sin Filtro (18+)",
+        "Los roasts incluirán lenguaje fuerte y groserías en tono de comedia. Confirmo que tengo 18+ años y quiero comedia sin censura con groserías fuertes, y que todos en la mesa están de acuerdo.",
+      confirmCta: "Confirmo que Tengo 18+ (Sin Filtro)",
       cancelCta: "Déjalo Limpio",
       audioWarningBadge: "Audio Explícito 18+",
       audioVolumeHint: "Ojo: audio sin censura. Revisa tu volumen.",

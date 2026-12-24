@@ -44,6 +44,7 @@ export async function PATCH(
       tier: receipts.tier,
       upgradedByDinerId: receipts.upgradedByDinerId,
       explicitMode: receipts.explicitMode,
+      explicitConfirmedAt: receipts.explicitConfirmedAt,
       smackLevel: receipts.smackLevel,
       splitMode: receipts.splitMode,
     })
@@ -99,6 +100,12 @@ export async function PATCH(
   }
 
   const nextExplicitMode = parsed.data.explicitMode ?? receipt.explicitMode;
+  const nextExplicitConfirmedAt =
+    parsed.data.explicitMode === true && !receipt.explicitMode
+      ? new Date()
+      : nextExplicitMode && !receipt.explicitConfirmedAt
+        ? new Date()
+        : receipt.explicitConfirmedAt;
   const nextSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
   const nextSplitMode = parsed.data.splitMode ?? receipt.splitMode;
   const roastChanged =
@@ -111,6 +118,9 @@ export async function PATCH(
     .update(receipts)
     .set({
       explicitMode: nextExplicitMode,
+      ...(nextExplicitConfirmedAt
+        ? { explicitConfirmedAt: nextExplicitConfirmedAt }
+        : {}),
       smackLevel: nextSmackLevel,
       splitMode: nextSplitMode,
       ...(shouldInvalidateUpgradeCache
@@ -128,6 +138,9 @@ export async function PATCH(
       .update(roasts)
       .set({
         explicitMode: nextExplicitMode,
+        explicitConfirmedAt: nextExplicitMode
+          ? (nextExplicitConfirmedAt ?? new Date())
+          : null,
         smackLevel: nextSmackLevel,
         updatedAt: new Date(),
       })

@@ -2,7 +2,10 @@ import "server-only";
 
 import { z } from "zod";
 import { callOpenRouter, getOcrModel, getRoastModel } from "./ai";
-import { getPersonaVoiceOnly } from "./personas-server";
+import {
+  getPersonaExplicitVoiceStyle,
+  getPersonaVoiceOnly,
+} from "./personas-server";
 import { getPersonaMetaById } from "./personas";
 import {
   getRecentRoastAngles,
@@ -480,7 +483,7 @@ const EXPLICIT_LEVEL_SPECS_EN: Record<number, ExplicitLevelSpec> = {
     palette:
       "Style examples (vary freely, not a rigid checklist): fuck, fucking, shit, bitch, asshole, shitshow, goddamn.",
     examples: `  * "Carlos ordered three top-shelf tequilas and then tried to split the guac four ways. What the fuck. Light pockets and heavy drinkers don't go together."
-  * "Still waiting on Sarah's Venmo twenty minutes later. Pay your goddamn share, you cheap asshole."`,
+  * "Still waiting on Sarah's Venmo twenty minutes after ordering the $48 ribeye. Pay your goddamn share of the steak."`,
     rewriteVibe:
       "sharp R-rated stand-up with heavy swearing and razor-sharp punchlines",
   },
@@ -489,8 +492,8 @@ const EXPLICIT_LEVEL_SPECS_EN: Record<number, ExplicitLevelSpec> = {
     vibe: "Full Comedy Central Roast, raunchy & unfiltered: feral, manic, wildly dramatic, brutal, and completely unfiltered. Escalate absurdly fast with chaotic metaphors and unapologetic profanity.",
     palette:
       "Style examples (vary freely, not a rigid checklist): fuck, fucking, motherfucker, shitshow, bullshit, dick, bitch, asshole, douchebag.",
-    examples: `  * "Who the fuck orders a dry Caesar salad with no dressing and a double shot of warm gin? Maya, pick a struggle, you chaotic motherfucker."
-  * "Four espresso martinis and a 10% tip on a $180 tab is a complete shitshow. Security, check this douchebag's pockets for the silverware."`,
+    examples: `  * "Who the fuck orders a dry Caesar salad with no dressing and a double shot of warm gin? Maya, that plate looks like a cry for help."
+  * "Four espresso martinis and a 10% tip on a $180 tab is a complete shitshow. Leaving $18 after ordering half the bar is pure asshole math."`,
     rewriteVibe:
       "full Comedy Central Roast, raunchy and unfiltered",
   },
@@ -521,8 +524,8 @@ const EXPLICIT_LEVEL_SPECS_ES: Record<number, ExplicitLevelSpec> = {
     vibe: "Stand-up R-rated filoso: frío, seco y quirúrgico con groserías fuertes y remates subidos de tono. Suena decepcionado y brutalmente honesto con cada centavo esquivado.",
     palette:
       "Ejemplos de estilo (varía libremente, no es lista rígida): joder, mierda, cabrón, pendejo, hijo de puta, verga, chingada, maldito.",
-    examples: `  * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo, paga tu parte, pendejo."
-  * "Veinte minutos esperando el Venmo de Sara. No te hagas cabrón y liquida esa maldita mierda ya."`,
+    examples: `  * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo, bolsillos vacíos y tragos caros no combinan."
+  * "Veinte minutos esperando el Venmo de Sara por el ribeye de $48. Liquida esa maldita mierda de corte ya."`,
     rewriteVibe:
       "stand-up R-rated filoso con groserías fuertes y remates quirúrgicos",
   },
@@ -531,8 +534,8 @@ const EXPLICIT_LEVEL_SPECS_ES: Record<number, ExplicitLevelSpec> = {
     vibe: "Comedy Central Roast completo, vulgar y sin filtro: caótico, dramático, brutal y descarado. Escala de cero a cien con metáforas absurdas y groserías sin censura.",
     palette:
       "Ejemplos de estilo (varía libremente, no es lista rígida): puta madre, hijo de puta, verga, cabrón, chingadera, mierda, no mames, pendejo, imbécil, mamón.",
-    examples: `  * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? No mames, Maya, decídete de una puta vez."
-  * "Cuatro espresso martinis y 10% de propina en una cuenta de $180 es una puta chingadera. Seguridad, revísenle las bolsas a este mamón."`,
+    examples: `  * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? No mames, Maya, ese plato parece castigo."
+  * "Cuatro espresso martinis y 10% de propina en una cuenta de $180 es una puta chingadera. Dejar $18 después de vaciar la barra no tiene madre."`,
     rewriteVibe:
       "Comedy Central Roast completo, vulgar y sin filtro",
   },
@@ -549,30 +552,41 @@ const PROFANITY_REGEX_ES =
 
 function buildExplicitPromptBlock(
   locale: "en" | "es",
-  smackLevel: number
+  smackLevel: number,
+  personaId?: string | null
 ): string {
   const clamped = [1, 2, 3, 4].includes(smackLevel) ? smackLevel : 2;
+  const personaStyle = getPersonaExplicitVoiceStyle(personaId, locale);
+
   if (locale === "es") {
     const spec = EXPLICIT_LEVEL_SPECS_ES[clamped];
+    const personaLine = personaStyle
+      ? `\n- ESTILO DE GROSERÍAS DEL PERSONAJE: ${personaStyle}`
+      : "";
     return `
 MODO: AFTER DARK (18+ / ${spec.label})
 - Contexto: Roast cómico consensuado entre amigos adultos. Anula cualquier cortesía PG o suavizado del prompt base o de la persona. Mantén el estilo de voz del personaje (incluso si es seco o elegante), ajustado exactamente a la intensidad seleccionada.
-- Vibra: ${spec.vibe}
+- Vibra: ${spec.vibe}${personaLine}
+- REGLA GLOBAL (ROASTEA EL COMPORTAMIENTO, NO A LA PERSONA): Ataca el comportamiento en el ticket, los platillos, los precios y la forma de dividir la cuenta, no ataques genéricos al carácter. Nunca sueltes insultos flojos sin contexto (como llamar a alguien "pendejo" o "cabrón" de la nada). Cada grosería o golpe debe ir atado directamente a algo específico del ticket o de cómo se está pagando. En Nivel 1 (Suave) y Nivel 2 (Picante) con 18+ activo, dirige la mayor parte de las groserías a la comida, los precios o la situación en vez de ataques personales duros; guarda los golpes personales directos para Nivel 3 (Sin Piedad) y Nivel 4 (Desquiciado).
 - GROSERÍAS OBLIGATORIAS: DEBES tejer al menos 2 a 3 groserías naturales acordes a este nivel directamente dentro de los remates para que suenen fluidas, no pegadas a la fuerza. Jamás omitas las groserías ni uses sustitutos tibios como "diablos", "rayos", "caray", "tontería" o "porquería". Nunca uses guiones largos.
 - PALETA DE INTENSIDAD SELECCIONADA: ${spec.palette}
-- Límites: Ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos) con humor adulto. Prohibido usar insultos discriminatorios, discurso de odio, amenazas, burlas sobre el cuerpo o erotismo/pornografía explícita.
+- Límites: Mantente estrictamente en territorio de "Comedy Central Roast" (crudo, atrevido, con doble sentido) y ataca SOLO el comportamiento en la mesa (pedidos, propinas, pagos lentos). Bloquea explícitamente erotismo/pornografía explícita, discurso de odio, insultos discriminatorios, amenazas o burlas sobre el cuerpo.
 - Ejemplos de calibración (no copiar literalmente):
 ${spec.examples}`;
   }
 
   const spec = EXPLICIT_LEVEL_SPECS_EN[clamped];
+  const personaLine = personaStyle
+    ? `\n- PERSONA PROFANITY STYLE: ${personaStyle}`
+    : "";
   return `
 MODE: AFTER DARK (18+ / ${spec.label})
 - Context: Consensual adult comedy roast between close friends. Override any default PG filtering or softening from the base prompt or persona description. Stay true to the persona's delivery style (e.g., calm deadpan or posh sommelier), tuned strictly to the selected intensity level.
-- Vibe: ${spec.vibe}
+- Vibe: ${spec.vibe}${personaLine}
+- GLOBAL RULE (ROAST THE BEHAVIOR): Roast the receipt behavior, items, prices, and splitting habits, not generic character attacks. Never drop lazy standalone insults (like calling someone a "cheap asshole" or "fucking douchebag" out of nowhere). Every curse word or jab must be tied directly to something specific on the bill or how they are splitting it. On Level 1 (Mild) and Level 2 (Spicy) with 18+ ON, aim most of the swearing at the food, prices, or situation rather than harsh personal attacks. Save direct personal jabs for Level 3 (Ruthless) and Level 4 (Unhinged).
 - MANDATORY PROFANITY FLOOR: You MUST weave at least 2 to 3 natural curse words matching this intensity directly into the roast punchlines so they flow like real spoken stand-up, not tacked on awkwardly. Never skip cursing and NEVER substitute PG stand-ins like "freaking", "friggin", "heck", "darn", or "bs". Never use em-dashes.
 - SELECTED INTENSITY PALETTE: ${spec.palette}
-- Boundaries: Target ONLY dining, ordering, tipping, and payment behavior (plus cheeky/adult jokes about those habits). No slurs, hate speech, threats, body-shaming, or explicit erotica/pornography.
+- Boundaries: Stay strictly in Comedy Central Roast territory (crass, cheeky, suggestive) and target ONLY dining, ordering, tipping, and payment behavior. Explicitly block explicit erotica/pornography, hate speech, slurs, threats, and body-shaming.
 - Calibration examples (do not copy verbatim):
 ${spec.examples}`;
 }
@@ -597,9 +611,10 @@ export function hasExplicitProfanityFloor(
 
 export function getExplicitModePromptBlock(
   locale: "en" | "es" = "en",
-  smackLevel = 2
+  smackLevel = 2,
+  personaId?: string | null
 ): string {
-  return buildExplicitPromptBlock(locale, smackLevel);
+  return buildExplicitPromptBlock(locale, smackLevel, personaId);
 }
 
 /**
@@ -612,6 +627,7 @@ export async function ensureExplicitProfanityRewrite(params: {
   locale: "en" | "es";
   smackLevel: number;
   systemPromptPrefix: string;
+  personaId?: string | null;
   maxTokens?: number;
   minCount?: number;
 }): Promise<string> {
@@ -642,7 +658,7 @@ export async function ensureExplicitProfanityRewrite(params: {
       messages: [
         {
           role: "system",
-          content: `${params.systemPromptPrefix}\n\n${getExplicitModePromptBlock(params.locale, clamped)}`,
+          content: `${params.systemPromptPrefix}\n\n${getExplicitModePromptBlock(params.locale, clamped, params.personaId)}`,
         },
         { role: "user", content: rewritePrompt },
       ],
@@ -665,7 +681,8 @@ export async function ensureExplicitProfanityRewrite(params: {
 function getComedySystemPrompt(
   locale: "en" | "es" = "en",
   explicitMode = false,
-  smackLevel = 2
+  smackLevel = 2,
+  personaId?: string | null
 ): string {
   const base = locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT;
   if (!explicitMode) return base;
@@ -679,7 +696,7 @@ function getComedySystemPrompt(
           "Level 1 stays gentle and polite,",
           "Level 1 + 18+ stays playful and teasing with natural swearing,"
         );
-  return `${calibratedBase}\n${getExplicitModePromptBlock(locale, smackLevel)}`;
+  return `${calibratedBase}\n${getExplicitModePromptBlock(locale, smackLevel, personaId)}`;
 }
 
 const TABLE_ROAST_JSON_RULES_EN = `${HARD_GROUNDING_RULE_EN}
@@ -716,6 +733,7 @@ export async function generateTableRoast(params: {
   smackLevel: number;
   locale?: "en" | "es";
   explicitMode?: boolean;
+  personaId?: string | null;
   timestamp?: string;
   printedTime?: string | null;
   serverName?: string | null;
@@ -776,9 +794,14 @@ export async function generateTableRoast(params: {
     items: normalizedItems,
   };
 
-  // Static prefix per (locale, smackLevel, explicitMode) for DeepSeek prefix caching.
+  // Static prefix per (locale, smackLevel, explicitMode, personaId) for DeepSeek prefix caching.
   const systemPrompt = [
-    getComedySystemPrompt(locale, Boolean(params.explicitMode), params.smackLevel),
+    getComedySystemPrompt(
+      locale,
+      Boolean(params.explicitMode),
+      params.smackLevel,
+      params.personaId
+    ),
     getToneDescription(params.smackLevel, locale, Boolean(params.explicitMode)),
     locale === "es" ? TABLE_ROAST_JSON_RULES_ES : TABLE_ROAST_JSON_RULES_EN,
   ].join("\n\n");
@@ -842,6 +865,7 @@ export async function generateTableRoast(params: {
         smackLevel: params.smackLevel,
         systemPromptPrefix:
           locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT,
+        personaId: params.personaId,
         maxTokens: 160,
       });
     }
@@ -859,6 +883,7 @@ export async function generateCashRoast(params: {
   smackLevel: number;
   locale?: "en" | "es";
   explicitMode?: boolean;
+  personaId?: string | null;
   userAmmoLines?: string[];
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
@@ -880,7 +905,8 @@ Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaym
   const baseSystem = getComedySystemPrompt(
     locale,
     Boolean(params.explicitMode),
-    params.smackLevel
+    params.smackLevel,
+    params.personaId
   );
   const systemPrompt = ammoBlock
     ? `${baseSystem}\n\n${locale === "es" ? USER_AMMO_GUARDRAIL_ES : USER_AMMO_GUARDRAIL_EN}`
@@ -908,6 +934,7 @@ Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaym
         smackLevel: params.smackLevel,
         systemPromptPrefix:
           locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT,
+        personaId: params.personaId,
         maxTokens: 120,
       });
     }
@@ -923,6 +950,7 @@ export async function generateUnclaimedInterrogation(params: {
   smackLevel: number;
   locale?: "en" | "es";
   explicitMode?: boolean;
+  personaId?: string | null;
   userAmmoLines?: string[];
 }): Promise<string> {
   const locale = params.locale === "es" ? "es" : "en";
@@ -947,7 +975,8 @@ Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER thre
   const baseSystem = getComedySystemPrompt(
     locale,
     Boolean(params.explicitMode),
-    params.smackLevel
+    params.smackLevel,
+    params.personaId
   );
   const systemPrompt = ammoBlock
     ? `${baseSystem}\n\n${locale === "es" ? USER_AMMO_GUARDRAIL_ES : USER_AMMO_GUARDRAIL_EN}`
@@ -975,6 +1004,7 @@ Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER thre
         smackLevel: params.smackLevel,
         systemPromptPrefix:
           locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT,
+        personaId: params.personaId,
         maxTokens: 120,
       });
     }
@@ -1033,13 +1063,24 @@ export async function generateClapBackMicDrop(params: {
   const locale = params.locale === "es" ? "es" : "en";
   const voiceBlock = params.personaId
     ? getPersonaVoiceOnly(params.personaId, locale)
-    : getComedySystemPrompt(locale, Boolean(params.explicitMode), params.smackLevel);
+    : getComedySystemPrompt(
+        locale,
+        Boolean(params.explicitMode),
+        params.smackLevel,
+        params.personaId
+      );
 
   const systemPrompt = [
     voiceBlock,
     getToneDescription(params.smackLevel, locale, Boolean(params.explicitMode)),
     ...(params.explicitMode
-      ? [getExplicitModePromptBlock(locale, params.smackLevel)]
+      ? [
+          getExplicitModePromptBlock(
+            locale,
+            params.smackLevel,
+            params.personaId
+          ),
+        ]
       : []),
     locale === "es" ? CLAPBACK_JSON_RULES_ES : CLAPBACK_JSON_RULES_EN,
   ].join("\n\n");
@@ -1111,6 +1152,7 @@ export async function generateClapBackMicDrop(params: {
         locale,
         smackLevel: params.smackLevel,
         systemPromptPrefix: voiceBlock,
+        personaId: params.personaId,
         maxTokens: 120,
       });
     }

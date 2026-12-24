@@ -60,6 +60,7 @@ export interface RoastPaymentMetadata {
   dinerClientId: string | null;
   targetRound: number;
   explicitMode: boolean;
+  explicitConfirmedAt?: string;
   smackLevel?: number;
   locale?: "en" | "es";
 }
@@ -99,6 +100,11 @@ export function parseRoastPaymentMetadata(
       : 1;
 
   const explicitMode = metadata.explicitMode === "true";
+  const rawConfirmedAt = metadata.explicitConfirmedAt?.trim();
+  const explicitConfirmedAt =
+    explicitMode && rawConfirmedAt && !Number.isNaN(Date.parse(rawConfirmedAt))
+      ? rawConfirmedAt
+      : undefined;
   const rawSmackLevel = Number(metadata.smackLevel);
   const smackLevel = [1, 2, 3, 4].includes(rawSmackLevel)
     ? rawSmackLevel
@@ -120,6 +126,7 @@ export function parseRoastPaymentMetadata(
     dinerClientId,
     targetRound,
     explicitMode,
+    explicitConfirmedAt,
     smackLevel,
     locale,
   };
@@ -236,6 +243,7 @@ export async function processRoastPaymentSucceeded(params: {
         tier: receipts.tier,
         locale: receipts.locale,
         smackLevel: receipts.smackLevel,
+        explicitConfirmedAt: receipts.explicitConfirmedAt,
       })
       .from(receipts)
       .where(eq(receipts.id, meta.sessionId))
@@ -245,6 +253,11 @@ export async function processRoastPaymentSucceeded(params: {
       meta.locale ?? (receiptRow?.locale === "es" ? "es" : "en");
     const resolvedSmackLevel =
       meta.smackLevel ?? receiptRow?.smackLevel ?? 2;
+    const resolvedExplicitConfirmedAt = meta.explicitMode
+      ? meta.explicitConfirmedAt
+        ? new Date(meta.explicitConfirmedAt)
+        : new Date()
+      : null;
 
     let savedRoast: { id: string; roundNumber: number };
     if (existingPendingTextRound1) {
@@ -256,6 +269,7 @@ export async function processRoastPaymentSucceeded(params: {
           unlockedBy: meta.unlockedBy,
           unlockedByDinerId: meta.unlockedByDinerId,
           explicitMode: meta.explicitMode,
+          explicitConfirmedAt: resolvedExplicitConfirmedAt,
           smackLevel: resolvedSmackLevel,
           locale: resolvedLocale,
           stripePaymentIntentId: paymentIntentId,
@@ -289,6 +303,7 @@ export async function processRoastPaymentSucceeded(params: {
           unlockedByDinerId: meta.unlockedByDinerId,
           status: "generating",
           explicitMode: meta.explicitMode,
+          explicitConfirmedAt: resolvedExplicitConfirmedAt,
           smackLevel: resolvedSmackLevel,
           locale: resolvedLocale,
           stripePaymentIntentId: paymentIntentId,
@@ -322,6 +337,12 @@ export async function processRoastPaymentSucceeded(params: {
         upgradedByName: meta.unlockedBy,
         upgradedByDinerId: meta.unlockedByDinerId,
         explicitMode: meta.explicitMode,
+        ...(resolvedExplicitConfirmedAt
+          ? {
+              explicitConfirmedAt:
+                receiptRow?.explicitConfirmedAt ?? resolvedExplicitConfirmedAt,
+            }
+          : {}),
         smackLevel: resolvedSmackLevel,
         roastScript: null,
         roastAudioUrl: null,

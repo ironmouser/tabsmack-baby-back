@@ -148,6 +148,13 @@
       "when": 1797997454736,
       "tag": "0020_shocking_speedball",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798144432807,
+      "tag": "0021_sour_queen_noir",
+      "breakpoints": true
     }
   ]
 }

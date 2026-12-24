@@ -55,6 +55,44 @@ export interface RoastPersonaServer extends RoastPersonaMeta {
   elevenLabsVoiceId: string;
   voiceSettings: ElevenLabsVoiceSettings;
   systemPrompt: string;
+  explicitVoiceStyle: { en: string; es: string };
+}
+
+export const PERSONA_EXPLICIT_VOICE_STYLE: Record<
+  string,
+  { en: string; es: string }
+> = {
+  east_coast: {
+    en: "Loud, fast-talking bar-table energy. Use profanity as punctuation and hype to blow up the sheer audacity of the order.",
+    es: "Energía intensa, rápida y callejera. Usa groserías como signo de exclamación para exagerar el descaro de la cuenta.",
+  },
+  auntie: {
+    en: "Blunt, sassy, zero-filter truth-teller. Drop sharp, exasperated profanity like scolding grown adults at a family cookout.",
+    es: "Directa, picante y sin filtro. Suelta groserías con tono de regaño y cero paciencia, como poniendo orden en la mesa familiar.",
+  },
+  deadpan_confused: {
+    en: "Flat, baffled, overly literal delivery. Drop casual profanity in complete disbelief while trying to make sense of a ridiculous order.",
+    es: "Tono seco, confundido y demasiado literal. Suelta groserías con total incredulidad mientras intentas entender una orden absurda.",
+  },
+  disappointed_parent: {
+    en: "Heavy sighs and guilt-tripping. Let profanity slip out like a parent who has finally lost their last nerve over bad financial choices.",
+    es: "Suspiros pesados y culpa. Deja escapar groserías como un padre o madre al que por fin se le acabó la paciencia con tus malas decisiones.",
+  },
+  sommelier: {
+    en: "Pair pretentious, high-brow vocabulary with sudden, surgical profanity. Treat tacky or cheap orders as a personal insult to fine dining.",
+    es: "Combina vocabulario elitista y refinado con groserías quirúrgicas. Trata las órdenes baratas o de mal gusto como un insulto personal a la alta cocina.",
+  },
+};
+
+export function getPersonaExplicitVoiceStyle(
+  id: string | null | undefined,
+  locale: AppLocale = "en"
+): string | null {
+  if (!id) return null;
+  const meta = getPersonaMetaById(id, locale);
+  const style = PERSONA_EXPLICIT_VOICE_STYLE[meta.id];
+  if (!style) return null;
+  return locale === "es" ? style.es : style.en;
 }
 
 const BASE_ROAST_RULES_EN = `
@@ -268,6 +306,9 @@ export function getPersonaServerById(
     elevenLabsVoiceId: resolveVoiceId(meta.id, locale),
     voiceSettings: PERSONA_VOICE_SETTINGS[meta.id] ?? DEFAULT_VOICE_SETTINGS,
     systemPrompt: promptMap[meta.id] ?? promptMap.east_coast,
+    explicitVoiceStyle:
+      PERSONA_EXPLICIT_VOICE_STYLE[meta.id] ??
+      PERSONA_EXPLICIT_VOICE_STYLE.east_coast,
   };
 }
 
