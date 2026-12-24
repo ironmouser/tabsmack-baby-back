@@ -456,85 +456,85 @@ interface ExplicitLevelSpec {
 
 const EXPLICIT_LEVEL_SPECS_EN: Record<number, ExplicitLevelSpec> = {
   1: {
-    label: "MILD + 18+ (PLAYFUL ADULT BANTER)",
-    vibe: "Playful, warm, cheeky teasing between adult friends with light swearing and subtle adult humor. Stay affectionate and funny, NOT cruel, loud, or mean-spirited.",
+    label: "MILD + 18+ (CHEEKY, PLAYFUL, PG-13/SOFT-R)",
+    vibe: "Cheeky, playful, PG-13/soft-R teasing between adult friends with light swearing and subtle adult humor. Stay affectionate and funny, NOT cruel, loud, or mean-spirited.",
     palette:
-      "Style examples (vary freely, not a rigid checklist): ass, damn, hell, bullshit, badass.",
-    examples: `  * "Marcus ordered two $18 cocktails and now he wants to split the fries evenly? Damn, buddy, that math is a little badass in the wrong direction."
-  * "Still an unclaimed $14 tequila shot sitting on the tab. Pretty sure the napkins didn't drink that hellish little pour."`,
+      "Style examples (vary freely, not a rigid checklist): ass, damn, hell, bullshit, crap, jerk, sicko.",
+    examples: `  * "Marcus ordered two $18 cocktails and now he wants to split the fries evenly? Damn, buddy, that math is total bullshit."
+  * "Still an unclaimed $14 tequila shot sitting on the tab. Pretty sure the napkins didn't drink that, you sneaky little jerk."`,
     rewriteVibe:
-      "playful, cheeky teasing with light swearing (keep it warm and affectionate, NOT mean or over-the-top)",
+      "cheeky, playful, PG-13/soft-R teasing with light swearing (keep it warm and affectionate, NOT cruel)",
   },
   2: {
-    label: "SPICY + 18+ (SHARP BAR-TABLE BANTER)",
-    vibe: "Sarcastic, animated group-chat banter at a loud bar table. Medium swearing, cheeky adult jokes, and sharp callouts without going full nuclear.",
+    label: "SPICY + 18+ (BAR-TABLE BANTER, SARCASTIC)",
+    vibe: "Bar-table banter, sarcastic and animated group-chat energy at a loud bar table. Medium swearing, cheeky adult jokes, and sharp callouts without going full nuclear.",
     palette:
-      "Style examples (vary freely, not a rigid checklist): shit, bitch, ass, bullshit, pissed, damn.",
+      "Style examples (vary freely, not a rigid checklist): shit, bitch, ass, bullshit, pissed, damn, jerk.",
     examples: `  * "Derek destroyed the whole queso bowl and only claimed a $4 side salad. Diet my ass! The only thing you cut back on is your fair share."
   * "A 12% tip after running the server ragged all night? That's some absolute bullshit, Jenna. Do better."`,
-    rewriteVibe: "sarcastic, animated bar-table banter with medium swearing",
+    rewriteVibe: "sarcastic bar-table banter with medium swearing",
   },
   3: {
-    label: "RUTHLESS + 18+ (COLD R-RATED STAND-UP)",
-    vibe: "Cold, surgical, deadpan R-rated stand-up with heavy swearing and raunchy, razor-sharp punchlines. Sound disappointed and brutally honest about every penny dodged.",
+    label: "RUTHLESS + 18+ (SHARP R-RATED STAND-UP)",
+    vibe: "Sharp R-rated stand-up: cold, surgical, deadpan delivery with heavy swearing and raunchy, razor-sharp punchlines. Sound disappointed and brutally honest about every penny dodged.",
     palette:
-      "Style examples (vary freely, not a rigid checklist): fuck, fucking, shit, bitch, asshole, dumb-ass.",
+      "Style examples (vary freely, not a rigid checklist): fuck, fucking, shit, bitch, asshole, shitshow, goddamn.",
     examples: `  * "Carlos ordered three top-shelf tequilas and then tried to split the guac four ways. What the fuck. Light pockets and heavy drinkers don't go together."
-  * "Still waiting on Sarah's Venmo twenty minutes later. Pay your fucking share, you cheap asshole."`,
+  * "Still waiting on Sarah's Venmo twenty minutes later. Pay your goddamn share, you cheap asshole."`,
     rewriteVibe:
-      "cold, surgical R-rated stand-up with heavy swearing and razor-sharp punchlines",
+      "sharp R-rated stand-up with heavy swearing and razor-sharp punchlines",
   },
   4: {
     label: "UNHINGED + 18+ (FULL COMEDY CENTRAL ROAST)",
-    vibe: "Full Comedy Central Roast energy: feral, manic, wildly dramatic, brutal, raunchy, and completely unfiltered. Escalate absurdly fast with chaotic metaphors and unapologetic profanity.",
+    vibe: "Full Comedy Central Roast, raunchy & unfiltered: feral, manic, wildly dramatic, brutal, and completely unfiltered. Escalate absurdly fast with chaotic metaphors and unapologetic profanity.",
     palette:
-      "Style examples (vary freely, not a rigid checklist): fuck, motherfucker, shitshow, bullshit, dick, bitch, asshole.",
+      "Style examples (vary freely, not a rigid checklist): fuck, fucking, motherfucker, shitshow, bullshit, dick, bitch, asshole, douchebag.",
     examples: `  * "Who the fuck orders a dry Caesar salad with no dressing and a double shot of warm gin? Maya, pick a struggle, you chaotic motherfucker."
-  * "Four espresso martinis and a 10% tip on a $180 tab is a complete shitshow. Security, check this asshole's pockets for the silverware."`,
+  * "Four espresso martinis and a 10% tip on a $180 tab is a complete shitshow. Security, check this douchebag's pockets for the silverware."`,
     rewriteVibe:
-      "full chaotic Comedy Central Roast energy, brutal, raunchy, and unfiltered",
+      "full Comedy Central Roast, raunchy and unfiltered",
   },
 };
 
 const EXPLICIT_LEVEL_SPECS_ES: Record<number, ExplicitLevelSpec> = {
   1: {
-    label: "SUAVE + 18+ (CARRILLA JUGUETONA DE ADULTOS)",
-    vibe: "Carrilla juguetona, cálida y pícara entre amigos adultos con groserías ligeras y bromas adultas sutiles. Mantén el tono cariñoso y divertido, NO cruel ni agresivo.",
+    label: "SUAVE + 18+ (PÍCARO, JUGUETÓN, PG-13/R SUAVE)",
+    vibe: "Carrilla pícara, juguetona y PG-13/R suave entre amigos adultos con groserías ligeras y bromas adultas sutiles. Mantén el tono cariñoso y divertido, NO cruel ni agresivo.",
     palette:
-      "Ejemplos de estilo (varía libremente, no es lista rígida): carajo, jodido, culo, maldito, cabrón (juguetón).",
+      "Ejemplos de estilo (varía libremente, no es lista rígida): carajo, jodido, culo, maldito, basura, idiota, enfermo.",
     examples: `  * "Marcos pidió dos cocteles de $18 y ahora quiere dividir las papas parejo. Carajo, amigo, esas cuentas están bien jodidas."
-  * "Sigue un shot de tequila de $14 sin dueño en el ticket. Estoy seguro de que las servilletas no se lo tomaron, malditas."`,
+  * "Sigue un shot de tequila de $14 sin dueño en el ticket. Estoy seguro de que las servilletas no se lo tomaron, malditos."`,
     rewriteVibe:
-      "carrilla juguetona y pícara con groserías ligeras (mantén el tono amable y divertido, NO cruel ni exagerado)",
+      "carrilla pícara y juguetona PG-13/R suave con groserías ligeras (NO cruel)",
   },
   2: {
-    label: "PICANTE + 18+ (CARRILLA DE BAR)",
-    vibe: "Carrilla sarcástica y animada de mesa de bar entre amigos. Groserías medias, doble sentido ligero y balconeo directo sin llegar a extremo brutal.",
+    label: "PICANTE + 18+ (CARRILLA DE BAR, SARCÁSTICA)",
+    vibe: "Carrilla de bar, sarcástica y animada entre amigos. Groserías medias, doble sentido ligero y balconeo directo sin llegar a extremo brutal.",
     palette:
-      "Ejemplos de estilo (varía libremente, no es lista rígida): mierda, cabrón, pendejo, joder, culo, coño.",
+      "Ejemplos de estilo (varía libremente, no es lista rígida): mierda, cabrón, pendejo, joder, culo, coño, idiota.",
     examples: `  * "Daniel arrasó con todo el plato de queso y solo marcó una ensalada de $4. ¡Dieta ni qué mierda! Lo único que recortaste fue tu parte."
   * "¿12% de propina después de traer al mesero corriendo toda la noche? Qué clase de mierda, Sofía. Échale ganas."`,
-    rewriteVibe: "carrilla sarcástica de bar con groserías medias",
+    rewriteVibe: "carrilla de bar sarcástica con groserías medias",
   },
   3: {
-    label: "SIN PIEDAD + 18+ (STAND-UP R-RATED FRÍO)",
-    vibe: "Stand-up R-rated frío, seco y quirúrgico con groserías fuertes y remates subidos de tono. Suena decepcionado y brutalmente honesto con cada centavo esquivado.",
+    label: "SIN PIEDAD + 18+ (STAND-UP R-RATED FILOSO)",
+    vibe: "Stand-up R-rated filoso: frío, seco y quirúrgico con groserías fuertes y remates subidos de tono. Suena decepcionado y brutalmente honesto con cada centavo esquivado.",
     palette:
-      "Ejemplos de estilo (varía libremente, no es lista rígida): joder, mierda, cabrón, pendejo, hijo de puta, verga, chingada.",
+      "Ejemplos de estilo (varía libremente, no es lista rígida): joder, mierda, cabrón, pendejo, hijo de puta, verga, chingada, maldito.",
     examples: `  * "Carlos pidió tres tequilas de los caros y luego quiso dividir el guacamole entre cuatro. Qué carajo, paga tu parte, pendejo."
-  * "Veinte minutos esperando el Venmo de Sara. No te hagas cabrón y liquida esa mierda ya."`,
+  * "Veinte minutos esperando el Venmo de Sara. No te hagas cabrón y liquida esa maldita mierda ya."`,
     rewriteVibe:
-      "stand-up R-rated frío y quirúrgico con groserías fuertes y remates filosos",
+      "stand-up R-rated filoso con groserías fuertes y remates quirúrgicos",
   },
   4: {
     label: "DESQUICIADO + 18+ (COMEDY CENTRAL ROAST COMPLETO)",
-    vibe: "Energía total de Comedy Central Roast: caótico, dramático, brutal, vulgar y sin filtro. Escala de cero a cien con metáforas absurdas y groserías sin censura.",
+    vibe: "Comedy Central Roast completo, vulgar y sin filtro: caótico, dramático, brutal y descarado. Escala de cero a cien con metáforas absurdas y groserías sin censura.",
     palette:
-      "Ejemplos de estilo (varía libremente, no es lista rígida): puta madre, hijo de puta, verga, cabrón, chingadera, mierda, no mames, pendejo.",
+      "Ejemplos de estilo (varía libremente, no es lista rígida): puta madre, hijo de puta, verga, cabrón, chingadera, mierda, no mames, pendejo, imbécil, mamón.",
     examples: `  * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? No mames, Maya, decídete de una puta vez."
-  * "Cuatro espresso martinis y 10% de propina en una cuenta de $180 es una puta chingadera. Seguridad, revísenle las bolsas a este cabrón."`,
+  * "Cuatro espresso martinis y 10% de propina en una cuenta de $180 es una puta chingadera. Seguridad, revísenle las bolsas a este mamón."`,
     rewriteVibe:
-      "Comedy Central Roast completo, caótico, brutal, vulgar y sin filtro",
+      "Comedy Central Roast completo, vulgar y sin filtro",
   },
 };
 
@@ -542,10 +542,10 @@ export const EXPLICIT_MODE_PROMPT_BLOCK = buildExplicitPromptBlock("en", 2);
 export const EXPLICIT_MODE_PROMPT_BLOCK_ES = buildExplicitPromptBlock("es", 2);
 
 const PROFANITY_REGEX_EN =
-  /\b(?:motherfuck(?:er|ers|ing)?|fuck(?:ing|ed|er|ers|s)?|shit(?:ty|ting|head|show|s)?|bullshit|dumb-?ass(?:es)?|bad-?ass(?:es)?|ass(?:hole|holes|es)?|bitch(?:es|ing|y)?|damn(?:ed|it)?|hell|pissed|bastard(?:s)?|dick(?:head|heads|s)?|prick(?:s)?)\b/gi;
+  /\b(?:motherfuck(?:er|ers|ing)?|goddamn(?:ed)?|fuck(?:ing|ed|er|ers|s)?|shit(?:ty|ting|head|show|s)?|bullshit|douchebag(?:s)?|dumb-?ass(?:es)?|bad-?ass(?:es)?|ass(?:hole|holes|es)?|bitch(?:es|ing|y)?|damn(?:ed|it)?|hell|pissed|bastard(?:s)?|dick(?:head|heads|s)?|prick(?:s)?|crap(?:py)?|jerk(?:s)?|sicko(?:s)?)\b/gi;
 
 const PROFANITY_REGEX_ES =
-  /\b(?:puta\s+madre|hij[oa]s?\s+de\s+(?:puta|la\s+chingada)|no\s+mames|carajo(?:s)?|mierda(?:s)?|cabr[oó]n(?:a|es|as)?|joder|jodid[oa]s?|pinche(?:s)?|pendej[oa]s?|put[oa]s?|chingad(?:era|o|a|os|as)?|chingar|mamad[oa]s?|coñ[oa](?:zo)?|culo(?:s)?|verga(?:s)?|maldit[oa]s?|culer[oa]s?)\b/gi;
+  /\b(?:puta\s+madre|hij[oa]s?\s+de\s+(?:puta|la\s+chingada)|no\s+mames|carajo(?:s)?|mierda(?:s)?|cabr[oó]n(?:a|es|as)?|joder|jodid[oa]s?|pinche(?:s)?|pendej[oa]s?|put[oa]s?|chingad(?:era|o|a|os|as)?|chingar|mamad[oa]s?|mam[oó]n(?:a|es|as)?|coñ[oa](?:zo)?|culo(?:s)?|verga(?:s)?|maldit[oa]s?|culer[oa]s?|idiota(?:s)?|imb[eé]cil(?:es)?|enferm[oa]s?)\b/gi;
 
 function buildExplicitPromptBlock(
   locale: "en" | "es",
@@ -570,7 +570,7 @@ ${spec.examples}`;
 MODE: AFTER DARK (18+ / ${spec.label})
 - Context: Consensual adult comedy roast between close friends. Override any default PG filtering or softening from the base prompt or persona description. Stay true to the persona's delivery style (e.g., calm deadpan or posh sommelier), tuned strictly to the selected intensity level.
 - Vibe: ${spec.vibe}
-- MANDATORY PROFANITY FLOOR: You MUST weave at least 2 to 3 natural curse words matching this intensity directly into the roast punchlines so they flow like real spoken stand-up, not tacked on awkwardly. Never skip cursing and NEVER substitute PG stand-ins like "freaking", "friggin", "crap", "heck", "darn", or "bs". Never use em-dashes.
+- MANDATORY PROFANITY FLOOR: You MUST weave at least 2 to 3 natural curse words matching this intensity directly into the roast punchlines so they flow like real spoken stand-up, not tacked on awkwardly. Never skip cursing and NEVER substitute PG stand-ins like "freaking", "friggin", "heck", "darn", or "bs". Never use em-dashes.
 - SELECTED INTENSITY PALETTE: ${spec.palette}
 - Boundaries: Target ONLY dining, ordering, tipping, and payment behavior (plus cheeky/adult jokes about those habits). No slurs, hate speech, threats, body-shaming, or explicit erotica/pornography.
 - Calibration examples (do not copy verbatim):

@@ -114,25 +114,6 @@ export async function POST(
   }
 
   const locale = normalizeLocale(targetRoast?.locale ?? receipt.locale);
-
-  // Instant moderation check on the 140-char Clap Back defense before generating Mic Drop.
-  const moderation = await moderateRoastSubmission({
-    sessionId: receipt.id,
-    actorKey: `diner-${diner.id}`,
-    text: parsed.data.content,
-    maxLength: 140,
-    language: locale,
-  });
-
-  if (!moderation.allowed) {
-    return NextResponse.json({
-      allowed: false,
-      tier: moderation.tier,
-      memeUrl: moderation.memeUrl,
-      message: moderation.message,
-    });
-  }
-
   const isUpgraded = Boolean(targetRoast) || receipt.tier !== "free";
   const effectivePersonaId = targetRoast
     ? targetRoast.personaId
@@ -148,6 +129,25 @@ export async function POST(
   const effectiveRoastScript = targetRoast
     ? (targetRoast.script ?? null)
     : (receipt.roastScript ?? null);
+
+  // Instant moderation check on the 140-char Clap Back defense before generating Mic Drop.
+  const moderation = await moderateRoastSubmission({
+    sessionId: receipt.id,
+    actorKey: `diner-${diner.id}`,
+    text: parsed.data.content,
+    maxLength: 140,
+    language: locale,
+    explicitMode: effectiveExplicitMode,
+  });
+
+  if (!moderation.allowed) {
+    return NextResponse.json({
+      allowed: false,
+      tier: moderation.tier,
+      memeUrl: moderation.memeUrl,
+      message: moderation.message,
+    });
+  }
 
   const persona =
     isUpgraded && effectivePersonaId

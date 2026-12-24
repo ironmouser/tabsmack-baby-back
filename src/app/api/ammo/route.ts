@@ -1,9 +1,9 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
-import { receiptDiners, receipts, roastAmmo } from "@/db/schema";
+import { receiptDiners, receipts, roastAmmo, roasts } from "@/db/schema";
 import {
   AMMO_GUEST_COOKIE_NAME,
   setSignedAmmoGuestCookie,
@@ -138,7 +138,12 @@ export async function POST(req: NextRequest) {
     const locale = normalizeLocale(language);
 
     const [receipt] = await db
-      .select({ id: receipts.id, slug: receipts.slug })
+      .select({
+        id: receipts.id,
+        slug: receipts.slug,
+        tier: receipts.tier,
+        explicitMode: receipts.explicitMode,
+      })
       .from(receipts)
       .where(eq(receipts.id, sessionId))
       .limit(1);
@@ -250,6 +255,17 @@ export async function POST(req: NextRequest) {
       ? `diner-${verifiedDinerId}`
       : `guest-${resolvedGuestId}`;
 
+    const [latestRoast] = await db
+      .select({ explicitMode: roasts.explicitMode })
+      .from(roasts)
+      .where(eq(roasts.sessionId, receipt.id))
+      .orderBy(desc(roasts.roundNumber))
+      .limit(1);
+
+    const effectiveExplicitMode = latestRoast
+      ? latestRoast.explicitMode
+      : receipt.tier !== "free" && receipt.explicitMode;
+
     // 3. Layer 1 pre-filter + Layer 2 scope-first LLM allowlist
     const moderation = await moderateRoastSubmission({
       sessionId: receipt.id,
@@ -257,6 +273,7 @@ export async function POST(req: NextRequest) {
       text,
       maxLength: 80,
       language: locale,
+      explicitMode: effectiveExplicitMode,
     });
 
     if (!moderation.allowed) {
