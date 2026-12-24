@@ -470,11 +470,25 @@ MODO: AFTER DARK (18+ / ROAST R-RATED DE MEDIANOCHE)
   * "Daniel arrasó con todo el plato de queso y solo marcó una ensalada de $4. ¡Dieta ni qué mierda! Lo único que recortaste fue tu parte de la cuenta."
   * "¿Quién carajo pide una ensalada César seca sin aderezo y un trago doble de ginebra tibia? Maya, decídete: ¿eres vegana o alcohólica?"`;
 
+const EXPLICIT_PALETTE_EN: Record<number, string> = {
+  1: 'Level 1 (Mild + 18+): Playful, cheeky teasing with light swearing and adult jokes. Style examples (vary freely, not a rigid checklist): ass, damn, hell, bullshit, crap, badass.',
+  2: 'Level 2 (Spicy + 18+): Sarcastic bar-table banter with medium swearing. Style examples (vary freely, not a rigid checklist): shit, bitch, ass, bullshit, pissed, damn.',
+  3: 'Level 3 (Ruthless + 18+): Sharp R-rated stand-up with heavy swearing and raunchy punchlines. Style examples (vary freely, not a rigid checklist): fuck, fucking, shit, bitch, asshole, dumb-ass.',
+  4: 'Level 4 (Unhinged + 18+): Full Comedy Central Roast, brutal, raunchy, and unfiltered. Style examples (vary freely, not a rigid checklist): fuck, motherfucker, shitshow, bullshit, dick, bitch, asshole.',
+};
+
+const EXPLICIT_PALETTE_ES: Record<number, string> = {
+  1: 'Nivel 1 (Suave + 18+): Carrilla juguetona y atrevida con groserías ligeras. Ejemplos de estilo (varía libremente, no es lista rígida): carajo, diablos, jodido, culo, tontería, cabrón (juguetón).',
+  2: 'Nivel 2 (Picante + 18+): Carrilla sarcástica de bar con groserías medias. Ejemplos de estilo (varía libremente, no es lista rígida): mierda, cabrón, pendejo, joder, culo, coño.',
+  3: 'Nivel 3 (Sin Piedad + 18+): Stand-up R-rated filoso con groserías fuertes y remates subidos de tono. Ejemplos de estilo (varía libremente, no es lista rígida): joder, mierda, cabrón, pendejo, hijo de puta, verga, chingada.',
+  4: 'Nivel 4 (Desquiciado + 18+): Comedy Central Roast completo, brutal, vulgar y sin filtro. Ejemplos de estilo (varía libremente, no es lista rígida): puta madre, hijo de puta, verga, cabrón, chingadera, mierda, no mames, pendejo.',
+};
+
 const PROFANITY_REGEX_EN =
-  /\b(?:fuck(?:ing|ed|er|ers|s)?|shit(?:ty|ting|head|s)?|bullshit|ass(?:hole|holes|es)?|bitch(?:es|ing|y)?|damn(?:ed|it)?|hell|bastard(?:s)?|dick(?:head|s)?|prick(?:s)?|crap(?:py)?|motherfuck(?:er|ers|ing)?)\b/gi;
+  /\b(?:motherfuck(?:er|ers|ing)?|fuck(?:ing|ed|er|ers|s)?|shit(?:ty|ting|head|show|s)?|bullshit|dumb-?ass(?:es)?|bad-?ass(?:es)?|ass(?:hole|holes|es)?|bitch(?:es|ing|y)?|damn(?:ed|it)?|hell|pissed|bastard(?:s)?|dick(?:head|heads|s)?|prick(?:s)?|crap(?:py)?)\b/gi;
 
 const PROFANITY_REGEX_ES =
-  /\b(?:carajo(?:s)?|mierda(?:s)?|cabr[oó]n(?:a|es|as)?|joder|jodid[oa]s?|pinche(?:s)?|pendej[oa]s?|put[oa]s?|chingad[oa]s?|chingar|mamad[oa]s?|coñ[oa](?:zo)?|verga(?:s)?|maldit[oa]s?|culer[oa]s?|no\s+mames)\b/gi;
+  /\b(?:puta\s+madre|hij[oa]s?\s+de\s+(?:puta|la\s+chingada)|no\s+mames|carajo(?:s)?|diablos?|tonter[ií]a(?:s)?|mierda(?:s)?|cabr[oó]n(?:a|es|as)?|joder|jodid[oa]s?|pinche(?:s)?|pendej[oa]s?|put[oa]s?|chingad(?:era|o|a|os|as)?|chingar|mamad[oa]s?|coñ[oa](?:zo)?|culo(?:s)?|verga(?:s)?|maldit[oa]s?|culer[oa]s?)\b/gi;
 
 export function countProfanityMatches(
   text: string,
@@ -494,15 +508,81 @@ export function hasExplicitProfanityFloor(
   return countProfanityMatches(text, locale) >= minCount;
 }
 
-export function getExplicitModePromptBlock(locale: "en" | "es" = "en"): string {
-  return locale === "es"
-    ? EXPLICIT_MODE_PROMPT_BLOCK_ES
-    : EXPLICIT_MODE_PROMPT_BLOCK;
+export function getExplicitModePromptBlock(
+  locale: "en" | "es" = "en",
+  smackLevel = 2
+): string {
+  const clamped = [1, 2, 3, 4].includes(smackLevel) ? smackLevel : 2;
+  if (locale === "es") {
+    return `${EXPLICIT_MODE_PROMPT_BLOCK_ES}\n- PALETA DE INTENSIDAD SELECCIONADA: ${EXPLICIT_PALETTE_ES[clamped]}`;
+  }
+  return `${EXPLICIT_MODE_PROMPT_BLOCK}\n- SELECTED INTENSITY PALETTE: ${EXPLICIT_PALETTE_EN[clamped]}`;
+}
+
+/**
+ * Single fast rewrite pass for 18+ outputs that came back below the 2-word
+ * profanity floor. Keeps the exact same receipt details, targets, and line
+ * breaks while injecting 2 to 3 natural curse words matched to smackLevel.
+ */
+export async function ensureExplicitProfanityRewrite(params: {
+  script: string;
+  locale: "en" | "es";
+  smackLevel: number;
+  systemPromptPrefix: string;
+  maxTokens?: number;
+  minCount?: number;
+}): Promise<string> {
+  const minCount = params.minCount ?? 2;
+  const currentCount = countProfanityMatches(params.script, params.locale);
+  if (!params.script || currentCount >= minCount) {
+    return params.script;
+  }
+
+  const clamped = [1, 2, 3, 4].includes(params.smackLevel)
+    ? params.smackLevel
+    : 2;
+  const palette =
+    params.locale === "es"
+      ? EXPLICIT_PALETTE_ES[clamped]
+      : EXPLICIT_PALETTE_EN[clamped];
+
+  const rewritePrompt =
+    params.locale === "es"
+      ? `Reescribe este roast 18+ (energía de Comedy Central Roast) manteniendo EXACTAMENTE los mismos platillos, precios, nombres, objetivo y saltos de párrafo (\\n\\n), pero sube el tono picante y teje de forma natural al menos 2 a 3 groserías acordes a esta intensidad:\n${palette}\n\nSin guiones largos, sin comillas envolviendo el texto y sin censura. Devuelve SOLO el texto reescrito:\n\n${params.script}`
+      : `Rewrite this 18+ roast (R-rated Comedy Central Roast energy) keeping the EXACT same receipt items, prices, diner names, targets, and paragraph breaks (\\n\\n), but punch up the raunchiness and weave in at least 2 to 3 natural curse words matching this intensity:\n${palette}\n\nNo em-dashes, no surrounding quotes, no PG substitutes. Return ONLY the rewritten text:\n\n${params.script}`;
+
+  try {
+    const completion = await callOpenRouter({
+      model: getRoastModel(),
+      temperature: 1.0,
+      max_tokens: params.maxTokens ?? 360,
+      messages: [
+        {
+          role: "system",
+          content: `${params.systemPromptPrefix}\n\n${getExplicitModePromptBlock(params.locale, clamped)}`,
+        },
+        { role: "user", content: rewritePrompt },
+      ],
+    });
+    const rewritten = (completion.choices[0]?.message?.content ?? "")
+      .trim()
+      .replace(/^["'“”]+|["'“”]+$/g, "");
+    if (
+      rewritten &&
+      countProfanityMatches(rewritten, params.locale) > currentCount
+    ) {
+      return rewritten;
+    }
+  } catch (err) {
+    console.warn("[ensureExplicitProfanityRewrite] Rewrite pass failed:", err);
+  }
+  return params.script;
 }
 
 function getComedySystemPrompt(
   locale: "en" | "es" = "en",
-  explicitMode = false
+  explicitMode = false,
+  smackLevel = 2
 ): string {
   const base = locale === "es" ? COMEDY_SYSTEM_PROMPT_ES : COMEDY_SYSTEM_PROMPT;
   if (!explicitMode) return base;
@@ -516,7 +596,7 @@ function getComedySystemPrompt(
           "Level 1 stays gentle and polite,",
           "Level 1 + 18+ stays playful and teasing with natural swearing,"
         );
-  return `${calibratedBase}\n${getExplicitModePromptBlock(locale)}`;
+  return `${calibratedBase}\n${getExplicitModePromptBlock(locale, smackLevel)}`;
 }
 
 const TABLE_ROAST_JSON_RULES_EN = `${HARD_GROUNDING_RULE_EN}
@@ -615,7 +695,7 @@ export async function generateTableRoast(params: {
 
   // Static prefix per (locale, smackLevel, explicitMode) for DeepSeek prefix caching.
   const systemPrompt = [
-    getComedySystemPrompt(locale, Boolean(params.explicitMode)),
+    getComedySystemPrompt(locale, Boolean(params.explicitMode), params.smackLevel),
     getToneDescription(params.smackLevel, locale, Boolean(params.explicitMode)),
     locale === "es" ? TABLE_ROAST_JSON_RULES_ES : TABLE_ROAST_JSON_RULES_EN,
   ].join("\n\n");
@@ -704,7 +784,11 @@ Prior cash payments in this group: ${params.cashPaymentCount}
 Write ONE Always-Pays-Cash Roast (1-2 sentences, max 30 words).${params.cashPaymentCount > 1 ? " Escalate with Group Lore because they keep paying cash." : ""}`) +
     ammoBlock;
 
-  const baseSystem = getComedySystemPrompt(locale, Boolean(params.explicitMode));
+  const baseSystem = getComedySystemPrompt(
+    locale,
+    Boolean(params.explicitMode),
+    params.smackLevel
+  );
   const systemPrompt = ammoBlock
     ? `${baseSystem}\n\n${locale === "es" ? USER_AMMO_GUARDRAIL_ES : USER_AMMO_GUARDRAIL_EN}`
     : baseSystem;
@@ -755,7 +839,11 @@ Unclaimed items: ${summary}
 Write ONE Unclaimed Item Interrogation (1-2 sentences, max 30 words). NEVER threaten an automatic even split. Use pure social pressure.`) +
     ammoBlock;
 
-  const baseSystem = getComedySystemPrompt(locale, Boolean(params.explicitMode));
+  const baseSystem = getComedySystemPrompt(
+    locale,
+    Boolean(params.explicitMode),
+    params.smackLevel
+  );
   const systemPrompt = ammoBlock
     ? `${baseSystem}\n\n${locale === "es" ? USER_AMMO_GUARDRAIL_ES : USER_AMMO_GUARDRAIL_EN}`
     : baseSystem;
@@ -828,12 +916,14 @@ export async function generateClapBackMicDrop(params: {
   const locale = params.locale === "es" ? "es" : "en";
   const voiceBlock = params.personaId
     ? getPersonaVoiceOnly(params.personaId, locale)
-    : getComedySystemPrompt(locale, Boolean(params.explicitMode));
+    : getComedySystemPrompt(locale, Boolean(params.explicitMode), params.smackLevel);
 
   const systemPrompt = [
     voiceBlock,
     getToneDescription(params.smackLevel, locale, Boolean(params.explicitMode)),
-    ...(params.explicitMode ? [getExplicitModePromptBlock(locale)] : []),
+    ...(params.explicitMode
+      ? [getExplicitModePromptBlock(locale, params.smackLevel)]
+      : []),
     locale === "es" ? CLAPBACK_JSON_RULES_ES : CLAPBACK_JSON_RULES_EN,
   ].join("\n\n");
 
@@ -898,6 +988,15 @@ export async function generateClapBackMicDrop(params: {
   }
 
   if (parsed) {
+    if (params.explicitMode) {
+      return ensureExplicitProfanityRewrite({
+        script: parsed.finalRoast,
+        locale,
+        smackLevel: params.smackLevel,
+        systemPromptPrefix: voiceBlock,
+        maxTokens: 120,
+      });
+    }
     return parsed.finalRoast;
   }
 
