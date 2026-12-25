@@ -2033,12 +2033,14 @@ export function TableReelSheet({
           clapBackReactionCount={selectedClapBack?.reactionCount}
           socialSafe={socialSafe}
           stampText={t.reels.friendsOnlyStamp}
+          attributionText={t.reels.attributionText}
         />
         <RoastReelBackdrop
           ref={reelBackdropCaptureRef}
           restaurantName={restaurantName}
           photoUrl={photoBlobUrl}
           stampText={t.reels.friendsOnlyStamp}
+          attributionText={t.reels.attributionText}
         />
       </div>
 
@@ -2431,6 +2433,7 @@ export function TableReelSheet({
                       clapBackReactionCount={selectedClapBack?.reactionCount}
                       socialSafe={socialSafe}
                       stampText={t.reels.friendsOnlyStamp}
+                      attributionText={t.reels.attributionText}
                     />
                   </div>
                 </motion.div>
@@ -2508,7 +2511,7 @@ export function TableReelSheet({
                   {/* Subtle bottom-right attribution in 9:16 live preview matching exported MP4 */}
                   {!momentSheetOpen && (
                     <span className="mt-3 self-end text-[11px] font-normal tracking-wide text-white/40">
-                      tabsmack.com
+                      {t.reels.attributionText}
                     </span>
                   )}
 

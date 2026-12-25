@@ -1,7 +1,14 @@
 "use client";
 
-import { forwardRef } from "react";
+import { forwardRef, useLayoutEffect, useRef, useState } from "react";
 import { maskProfanity } from "@/utils/profanityMask";
+
+const ROAST_CARD_PADDING_TOP = 36;
+const ROAST_CARD_PADDING_BOTTOM = 58;
+const ROAST_CARD_MAX_HEIGHT = 540; // ~2x the original 3-line card (~270px)
+const ROAST_TEXT_MAX_HEIGHT =
+  ROAST_CARD_MAX_HEIGHT - ROAST_CARD_PADDING_TOP - ROAST_CARD_PADDING_BOTTOM;
+const MIN_ROAST_FONT_SIZE = 16;
 
 export interface SmackShotCardProps {
   restaurantName: string;
@@ -14,6 +21,7 @@ export interface SmackShotCardProps {
   clapBackReactionCount?: number;
   socialSafe?: boolean;
   stampText?: string;
+  attributionText?: string;
 }
 
 /**
@@ -32,6 +40,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
       clapBackEmoji = "🔥",
       clapBackReactionCount = 0,
       socialSafe = false,
+      attributionText = "Roasted by TabSmack.com",
     },
     ref
   ) {
@@ -48,25 +57,44 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
     const clapBackWordCount = displayClapBack
       ? displayClapBack.split(/\s+/).filter(Boolean).length
       : 0;
-    const totalWeightedWords =
-      roastWordCount + Math.ceil(clapBackWordCount * 0.7);
-    const roastFontSizePx =
-      totalWeightedWords <= 12
-        ? 48
-        : totalWeightedWords <= 18
-          ? 44
-          : totalWeightedWords <= 30
-            ? 38
-            : totalWeightedWords <= 48
-              ? 34
-              : totalWeightedWords <= 72
-                ? 28
-                : totalWeightedWords <= 105
-                  ? 24
-                  : 22;
+    const baseRoastFontSize = roastWordCount <= 12 ? 48 : 44;
     const clapBackFontSizePx =
       clapBackWordCount <= 18 ? 32 : clapBackWordCount <= 36 ? 28 : 24;
-    const isLongRoast = roastWordCount > 45;
+
+    const roastTextRef = useRef<HTMLParagraphElement | null>(null);
+    const [roastFontSizePx, setRoastFontSizePx] = useState(baseRoastFontSize);
+
+    // Keep the base font size while the card expands up to 2x its original height.
+    // Only start reducing the font size once the text would exceed ROAST_TEXT_MAX_HEIGHT.
+    useLayoutEffect(() => {
+      let cancelled = false;
+
+      const fitText = () => {
+        if (cancelled) return;
+        const el = roastTextRef.current;
+        if (!el) return;
+
+        let size = baseRoastFontSize;
+        el.style.fontSize = `${size}px`;
+        while (
+          size > MIN_ROAST_FONT_SIZE &&
+          el.scrollHeight > ROAST_TEXT_MAX_HEIGHT
+        ) {
+          size -= 2;
+          el.style.fontSize = `${size}px`;
+        }
+        setRoastFontSizePx((prev) => (prev === size ? prev : size));
+      };
+
+      fitText();
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        void document.fonts.ready.then(fitText);
+      }
+
+      return () => {
+        cancelled = true;
+      };
+    }, [displayRoast, baseRoastFontSize]);
 
     return (
       <div
@@ -218,15 +246,15 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
               background: "rgba(20, 20, 22, 0.75)",
               border: "2px solid rgba(255, 77, 46, 0.55)",
               boxShadow: "0 24px 60px rgba(0, 0, 0, 0.55)",
-              padding: isLongRoast
-                ? "28px 38px 50px 38px"
-                : "36px 44px 58px 44px",
+              maxHeight: ROAST_CARD_MAX_HEIGHT,
+              padding: `${ROAST_CARD_PADDING_TOP}px 44px ${ROAST_CARD_PADDING_BOTTOM}px 44px`,
             }}
           >
             <p
+              ref={roastTextRef}
               style={{
                 fontSize: roastFontSizePx,
-                lineHeight: isLongRoast ? 1.26 : 1.24,
+                lineHeight: 1.24,
                 fontWeight: 800,
                 letterSpacing: "-0.02em",
                 color: "#FFFFFF",
@@ -249,7 +277,7 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
                 color: "rgba(255, 255, 255, 0.40)",
               }}
             >
-              tabsmack.com
+              {attributionText}
             </span>
           </div>
 

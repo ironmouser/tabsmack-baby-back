@@ -6,12 +6,13 @@ export interface RoastReelBackdropProps {
   restaurantName: string;
   photoUrl: string | null;
   stampText?: string;
+  attributionText?: string;
 }
 
 /**
  * Locked 9:16 (`1080px × 1920px`) clean background PNG (`bg_9x16.png`) for RoastReels.
  * - Subtle restaurant pill placed below the top 250px safe zone (`paddingTop: 268px`).
- * - Subtle low-opacity `tabsmack.com` attribution tucked in the bottom-right safe area (`paddingBottom: 344px`).
+ * - Subtle low-opacity `Roasted by TabSmack.com` attribution tucked in the bottom-right safe area (`paddingBottom: 344px`).
  * - Darkened center/lower-middle scrim so FFmpeg burned-in `.ass` kinetic captions pop.
  * - Contains ZERO baked-in quote text.
  */
@@ -22,6 +23,7 @@ export const RoastReelBackdrop = forwardRef<
   {
     restaurantName,
     photoUrl,
+    attributionText = "Roasted by TabSmack.com",
   },
   ref
 ) {
@@ -166,7 +168,7 @@ export const RoastReelBackdrop = forwardRef<
             color: "rgba(255, 255, 255, 0.38)",
           }}
         >
-          tabsmack.com
+          {attributionText}
         </span>
       </div>
     </div>
