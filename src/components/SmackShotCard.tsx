@@ -2,7 +2,6 @@
 
 import { forwardRef } from "react";
 import { maskProfanity } from "@/utils/profanityMask";
-import { capRoastWords } from "@/utils/reelQuotes";
 
 export interface SmackShotCardProps {
   restaurantName: string;
@@ -27,7 +26,6 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
     {
       restaurantName,
       photoUrl,
-      roastAuthor,
       roastText,
       clapBackAuthor,
       clapBackText,
@@ -37,8 +35,8 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
     },
     ref
   ) {
-    const cappedRoast = capRoastWords(roastText, 22);
-    const displayRoast = socialSafe ? maskProfanity(cappedRoast) : cappedRoast;
+    const trimmedRoast = roastText.trim();
+    const displayRoast = socialSafe ? maskProfanity(trimmedRoast) : trimmedRoast;
     const displayClapBack =
       clapBackText && clapBackText.trim()
         ? socialSafe
@@ -47,8 +45,28 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
         : null;
 
     const roastWordCount = displayRoast.split(/\s+/).filter(Boolean).length;
+    const clapBackWordCount = displayClapBack
+      ? displayClapBack.split(/\s+/).filter(Boolean).length
+      : 0;
+    const totalWeightedWords =
+      roastWordCount + Math.ceil(clapBackWordCount * 0.7);
     const roastFontSizePx =
-      roastWordCount <= 12 ? 48 : roastWordCount <= 17 ? 44 : 40;
+      totalWeightedWords <= 12
+        ? 48
+        : totalWeightedWords <= 18
+          ? 44
+          : totalWeightedWords <= 30
+            ? 38
+            : totalWeightedWords <= 48
+              ? 34
+              : totalWeightedWords <= 72
+                ? 28
+                : totalWeightedWords <= 105
+                  ? 24
+                  : 22;
+    const clapBackFontSizePx =
+      clapBackWordCount <= 18 ? 32 : clapBackWordCount <= 36 ? 28 : 24;
+    const isLongRoast = roastWordCount > 45;
 
     return (
       <div
@@ -197,56 +215,23 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
             style={{
               position: "relative",
               borderRadius: 36,
-              background: "rgba(20, 20, 22, 0.92)",
+              background: "rgba(20, 20, 22, 0.75)",
               border: "2px solid rgba(255, 77, 46, 0.55)",
               boxShadow: "0 24px 60px rgba(0, 0, 0, 0.55)",
-              padding: "36px 44px 58px 44px",
+              padding: isLongRoast
+                ? "28px 38px 50px 38px"
+                : "36px 44px 58px 44px",
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                marginBottom: 16,
-              }}
-            >
-              <span
-                style={{
-                  borderRadius: 999,
-                  background: "#F04E23",
-                  padding: "6px 16px",
-                  fontSize: 18,
-                  fontWeight: 900,
-                  letterSpacing: "0.1em",
-                  textTransform: "uppercase",
-                  color: "#FFFFFF",
-                }}
-              >
-                TABLE ROAST
-              </span>
-              <span
-                style={{
-                  fontSize: 22,
-                  fontWeight: 700,
-                  color: "rgba(247, 246, 242, 0.72)",
-                }}
-              >
-                {roastAuthor}
-              </span>
-            </div>
-
             <p
               style={{
                 fontSize: roastFontSizePx,
-                lineHeight: 1.24,
+                lineHeight: isLongRoast ? 1.26 : 1.24,
                 fontWeight: 800,
                 letterSpacing: "-0.02em",
                 color: "#FFFFFF",
-                display: "-webkit-box",
-                WebkitLineClamp: 3,
-                WebkitBoxOrient: "vertical",
-                overflow: "hidden",
+                overflowWrap: "break-word",
+                whiteSpace: "pre-wrap",
               }}
             >
               &ldquo;{displayRoast}&rdquo;
@@ -325,15 +310,13 @@ export const SmackShotCard = forwardRef<HTMLDivElement, SmackShotCardProps>(
 
               <p
                 style={{
-                  fontSize: 32,
+                  fontSize: clapBackFontSizePx,
                   lineHeight: 1.28,
                   fontWeight: 700,
                   letterSpacing: "-0.01em",
                   color: "#18181B",
-                  display: "-webkit-box",
-                  WebkitLineClamp: 3,
-                  WebkitBoxOrient: "vertical",
-                  overflow: "hidden",
+                  overflowWrap: "break-word",
+                  whiteSpace: "pre-wrap",
                 }}
               >
                 &ldquo;{displayClapBack}&rdquo;

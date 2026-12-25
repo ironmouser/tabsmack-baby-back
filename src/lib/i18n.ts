@@ -670,7 +670,7 @@ export const UI_COPY = {
         `Unlock RoastReel (${price})`,
       upgradeDiffReelBtn: (price: string) =>
         `Upgrade to RoastReel (${price})`,
-      buildRoastReelBtn: "CUT THE REEL",
+      buildRoastReelBtn: "Finalize Reel",
       shareReelBtn: "Share Reel",
       previewBadge: "● STAGE PREVIEW",
       previewSyncNote:
@@ -682,7 +682,7 @@ export const UI_COPY = {
       banterReelsHeading: "Roast Reels",
       syncingCaptions: "Syncing captions...",
       renderingReel: "Rendering reel...",
-      tapToShareReelBtn: "DROP IN THE GROUP CHAT",
+      tapToShareReelBtn: "Share With Friends",
       tapToShareShotBtn: "Tap to Share SmackShot",
       saveVideoBtn: "Save Video",
       rebuildReelBtn: "Rebuild with New Selection",
@@ -1470,7 +1470,7 @@ export const UI_COPY = {
         `Desbloquear RoastReel (${price})`,
       upgradeDiffReelBtn: (price: string) =>
         `Subir a RoastReel (${price})`,
-      buildRoastReelBtn: "CORTAR EL REEL",
+      buildRoastReelBtn: "Finalizar Reel",
       shareReelBtn: "Compartir Reel",
       previewBadge: "● VISTA PREVIA EN VIVO",
       previewSyncNote:
@@ -1482,7 +1482,7 @@ export const UI_COPY = {
       banterReelsHeading: "Roast Reels",
       syncingCaptions: "Sincronizando subtítulos...",
       renderingReel: "Renderizando video...",
-      tapToShareReelBtn: "SOLTAR EN EL CHAT",
+      tapToShareReelBtn: "Compartir con Amigos",
       tapToShareShotBtn: "Toca para Compartir SmackShot",
       saveVideoBtn: "Guardar Video",
       rebuildReelBtn: "Recrear con Nueva Selección",
