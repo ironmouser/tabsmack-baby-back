@@ -188,8 +188,9 @@ export const receipts = pgTable("receipts", {
   ticketSize: text("ticket_size"),
   printedTime: text("printed_time"),
   serverName: text("server_name"),
-  // Two-tier Table Roast Upgrade ($1.99 Text / $3.99 Audio)
+  // Two-tier Table Roast Upgrade ($1.99 Text / $2.99 Audio + 1 free Encore Text)
   tier: tableTierEnum("tier").default("free").notNull(),
+  freeEncoreTextCredits: integer("free_encore_text_credits").default(0).notNull(),
   selectedPersona: text("selected_persona").default("east_coast").notNull(),
   stripePaymentIntentId: text("stripe_payment_intent_id"),
   roastScript: text("roast_script"),

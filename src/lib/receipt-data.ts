@@ -151,6 +151,7 @@ export interface HydratedReceiptState {
   roasts: HydratedRoast[];
   reels: HydratedRoastReel[];
   is_encore_eligible: boolean;
+  freeEncoreTextCredits: number;
   items: HydratedLineItem[];
   diners: HydratedDiner[];
   banter: HydratedBanterEvent[];
@@ -425,6 +426,7 @@ export async function getReceiptStateBySlug(
     roasts: hydratedRoasts,
     reels: hydratedReels,
     is_encore_eligible: isEncoreEligible,
+    freeEncoreTextCredits: receipt.freeEncoreTextCredits,
     items: hydratedItems,
     diners: hydratedDiners,
     banter: banter.map((b) => {

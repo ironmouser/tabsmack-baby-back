@@ -23,8 +23,8 @@ export function getStripePriceIdForSlot(slot: RoastPriceEnvKey): string {
     case "STRIPE_PRICE_ROAST_AUDIO_BASE":
       return (
         process.env.STRIPE_PRICE_ROAST_AUDIO_BASE?.trim() ||
-        process.env.PRICE_FULL_UPGRADE_399?.trim() ||
-        process.env.STRIPE_PRICE_FULL_UPGRADE_399?.trim() ||
+        process.env.PRICE_FULL_UPGRADE_299?.trim() ||
+        process.env.STRIPE_PRICE_FULL_UPGRADE_299?.trim() ||
         ""
       );
     case "STRIPE_PRICE_ROAST_TEXT_ENCORE":
@@ -326,6 +326,10 @@ export async function processRoastPaymentSucceeded(params: {
         ? "audio_upgrade"
         : toLegacyTableTier(meta.tier);
 
+    // Grant 1 free Encore Text Roast credit atomically when purchasing Round 1 Audio + RoastReel
+    const grantsFreeEncoreText =
+      savedRoast.roundNumber === 1 && meta.tier === "audio";
+
     // Mirror to legacy single-roast columns on receipts for backward compatibility
     await tx
       .update(receipts)
@@ -347,6 +351,11 @@ export async function processRoastPaymentSucceeded(params: {
         roastScript: null,
         roastAudioUrl: null,
         roastAlignmentJson: null,
+        ...(grantsFreeEncoreText
+          ? {
+              freeEncoreTextCredits: sql`${receipts.freeEncoreTextCredits} + 1`,
+            }
+          : {}),
       })
       .where(eq(receipts.id, meta.sessionId));
 

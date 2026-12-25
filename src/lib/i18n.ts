@@ -215,7 +215,7 @@ export const UI_COPY = {
         },
       ],
       spiceUpTitle: "TURN UP THE HEAT",
-      spiceUpSub: "Unlock Voice Roast ($3.99) or Text Personas ($1.99)",
+      spiceUpSub: "Unlock Voice Roast ($2.99) or Text Personas ($1.99)",
       upgradePill: "Upgrade",
       audioUnlocked: "Unhinged Audio + Text Unlocked",
       textUnlocked: "Unhinged Text Roast Unlocked",
@@ -508,7 +508,8 @@ export const UI_COPY = {
       retryRoastBtn: "Retry",
       runItBackBtn: "Run It Back",
       runItBackPill: "+ Run It Back · $0.99+",
-      runItBackSub: "Encore pricing unlocked ($0.99 / $2.99)",
+      runItBackFreePill: "+ Run It Back · Free",
+      runItBackSub: "Encore pricing unlocked ($0.99 / $1.99)",
       clapBackAtPlaceholder: (personaName: string) =>
         `Clap back at ${personaName}...`,
       clapBackUsedForRound: (roundNum: number) =>
@@ -555,6 +556,13 @@ export const UI_COPY = {
       encoreDesc:
         "Keep the table roasting with a fresh set. Encore discount applied.",
       encoreBadge: "Encore Price",
+      freeEncoreIncludedBullet: "+ 1 Free Encore Text Roast",
+      freeEncoreBadge: "Free (Included)",
+      freeEncoreDesc:
+        "You have 1 free Encore Text Roast included with your Round 1 Audio + RoastReel.",
+      freeEncoreCta: "REDEEM FREE ENCORE TEXT",
+      freeEncoreToast: "Free Encore Text Roast redeemed! Generating your roast...",
+      freeLabel: "Free",
       playedBadge: "Played",
     },
     ammo: {
@@ -659,6 +667,7 @@ export const UI_COPY = {
         `Clap Back (${idx}/${total})`,
       noClapBackYet: "No clap back on this tab yet",
       friendsOnlyStamp: "TABSMACK ROAST • FRIENDS ONLY",
+      attributionText: "Roasted by TabSmack.com",
       socialSafeLabel: "Social-Safe (Mask Profanity)",
       socialSafeSub: "Masks harsh words (f***, s***) on cards & captions.",
       afterDarkWarning:
@@ -1013,7 +1022,7 @@ export const UI_COPY = {
         },
       ],
       spiceUpTitle: "SUBE EL FUEGO",
-      spiceUpSub: "Desbloquea Roast con Voz ($3.99) o Texto ($1.99)",
+      spiceUpSub: "Desbloquea Roast con Voz ($2.99) o Texto ($1.99)",
       upgradePill: "Mejorar",
       audioUnlocked: "Roast de Voz + Texto Activado",
       textUnlocked: "Roast de Texto Activado",
@@ -1307,7 +1316,8 @@ export const UI_COPY = {
       retryRoastBtn: "Reintentar",
       runItBackBtn: "Otra Ronda",
       runItBackPill: "+ Otra Ronda · $0.99+",
-      runItBackSub: "Precio encore activado ($0.99 / $2.99)",
+      runItBackFreePill: "+ Otra Ronda · Gratis",
+      runItBackSub: "Precio encore activado ($0.99 / $1.99)",
       clapBackAtPlaceholder: (personaName: string) =>
         `Respóndele a ${personaName}...`,
       clapBackUsedForRound: (roundNum: number) =>
@@ -1354,6 +1364,13 @@ export const UI_COPY = {
       encoreDesc:
         "Sigue rostizando la mesa con un set nuevo. Descuento encore aplicado.",
       encoreBadge: "Precio Encore",
+      freeEncoreIncludedBullet: "+ 1 Roast Texto Encore gratis",
+      freeEncoreBadge: "Gratis (Incluido)",
+      freeEncoreDesc:
+        "Tienes 1 Roast Texto Encore gratis incluido con tu Audio + RoastReel de la Ronda 1.",
+      freeEncoreCta: "CANJEAR ENCORE TEXTO GRATIS",
+      freeEncoreToast: "¡Encore Texto gratis canjeado! Generando tu roast...",
+      freeLabel: "Gratis",
       playedBadge: "Usado",
     },
     ammo: {
@@ -1459,6 +1476,7 @@ export const UI_COPY = {
         `Respuesta (${idx}/${total})`,
       noClapBackYet: "Aún no hay respuestas en esta mesa",
       friendsOnlyStamp: "TABSMACK ROAST • SOLO AMIGOS",
+      attributionText: "Roasteado por TabSmack.com",
       socialSafeLabel: "Modo Redes (Ocultar Groserías)",
       socialSafeSub: "Oculta palabras fuertes en tarjetas y subtítulos.",
       afterDarkWarning:

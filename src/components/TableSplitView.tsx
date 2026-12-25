@@ -2971,7 +2971,11 @@ export function TableSplitView({
                   onClick={() => openUpgradeDrawer(null)}
                   className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-full border border-[#18181B]/20 dark:border-white/20 bg-white/55 dark:bg-white/[0.05] hover:bg-white/75 dark:hover:bg-white/[0.08] px-3.5 text-[12.5px] font-bold leading-none text-[#18181B] dark:text-[#FAF9F6] whitespace-nowrap transition-transform active:scale-[0.97]"
                 >
-                  <span>{t.banter.runItBackPill}</span>
+                  <span>
+                    {state.freeEncoreTextCredits > 0
+                      ? t.banter.runItBackFreePill
+                      : t.banter.runItBackPill}
+                  </span>
                 </motion.button>
               )}
             </div>
@@ -3832,6 +3836,7 @@ export function TableSplitView({
         roundNumber={Math.max(1, state.roasts.length)}
         usedAmmo={(ammoCountOverride ?? state.receipt.ammoCount) > 0}
         isRunback={state.roasts.length >= 1}
+        freeEncoreTextCredits={state.freeEncoreTextCredits}
         playedPersonaIds={Array.from(
           new Set(state.roasts.map((r) => r.persona_id))
         )}

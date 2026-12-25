@@ -1,0 +1,1 @@
+ALTER TABLE "receipts" ADD COLUMN "free_encore_text_credits" integer DEFAULT 0 NOT NULL;

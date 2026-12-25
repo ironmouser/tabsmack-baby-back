@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import { receiptDiners, receipts, roasts } from "@/db/schema";
@@ -31,14 +31,6 @@ const CreateIntentSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
-  if (!secretKey) {
-    return NextResponse.json(
-      { error: "Stripe is not configured yet (missing STRIPE_SECRET_KEY)." },
-      { status: 503 }
-    );
-  }
-
   const body = await req.json();
   const parsed = CreateIntentSchema.safeParse(body);
   if (!parsed.success) {
@@ -59,6 +51,7 @@ export async function POST(req: NextRequest) {
       slug: receipts.slug,
       restaurantName: receipts.restaurantName,
       tier: receipts.tier,
+      freeEncoreTextCredits: receipts.freeEncoreTextCredits,
       locale: receipts.locale,
       smackLevel: receipts.smackLevel,
       selectedPersona: receipts.selectedPersona,
@@ -97,7 +90,7 @@ export async function POST(req: NextRequest) {
   const pricing = resolveRoundPricing(existingActiveRoastCount, roastTier);
   const configuredStripePriceId = getStripePriceIdForSlot(pricing.priceEnvKey);
 
-  const baseAmountCents = pendingTextRound1 ? 199 : pricing.amountCents;
+  const baseAmountCents = pendingTextRound1 ? 100 : pricing.amountCents;
   const hostName = parsed.data.hostName?.trim() || "Host";
   const resolvedLocale = locale ?? (receipt.locale === "es" ? "es" : "en");
   const resolvedSmackLevel = parsed.data.smackLevel ?? receipt.smackLevel;
@@ -106,6 +99,134 @@ export async function POST(req: NextRequest) {
     ? new Date()
     : null;
   const dinerClientId = parsed.data.dinerClientId?.trim() || "";
+
+  // Bundled free Encore Text Roast redemption (bypasses Stripe Checkout completely)
+  if (
+    pricing.pricingTier === "encore" &&
+    roastTier === "text" &&
+    receipt.freeEncoreTextCredits > 0
+  ) {
+    const redemptionResult = await db.transaction(async (tx) => {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${receipt.id})`);
+
+      const [redeemed] = await tx
+        .update(receipts)
+        .set({
+          freeEncoreTextCredits: sql`${receipts.freeEncoreTextCredits} - 1`,
+        })
+        .where(
+          and(
+            eq(receipts.id, receipt.id),
+            gt(receipts.freeEncoreTextCredits, 0)
+          )
+        )
+        .returning({ freeEncoreTextCredits: receipts.freeEncoreTextCredits });
+
+      if (!redeemed) {
+        return null;
+      }
+
+      const [maxRow] = await tx
+        .select({
+          maxRound: sql<number>`COALESCE(MAX(${roasts.roundNumber}), 0)`,
+        })
+        .from(roasts)
+        .where(eq(roasts.sessionId, receipt.id));
+      const nextRoundNumber = Number(maxRow?.maxRound ?? 0) + 1;
+
+      const [inserted] = await tx
+        .insert(roasts)
+        .values({
+          sessionId: receipt.id,
+          roundNumber: nextRoundNumber,
+          personaId: persona.id,
+          tier: "text",
+          unlockedBy: hostName,
+          unlockedByDinerId: parsed.data.upgradedByDinerId ?? null,
+          status: "generating",
+          explicitMode: resolvedExplicitMode,
+          explicitConfirmedAt: resolvedExplicitConfirmedAt,
+          smackLevel: resolvedSmackLevel,
+          locale: resolvedLocale,
+          stripePaymentIntentId: null,
+        })
+        .returning({ id: roasts.id, roundNumber: roasts.roundNumber });
+
+      await tx
+        .update(receiptDiners)
+        .set({ clapBackUsed: false })
+        .where(eq(receiptDiners.receiptId, receipt.id));
+
+      await tx
+        .update(receipts)
+        .set({
+          selectedPersona: persona.id,
+          locale: resolvedLocale,
+          upgradedByName: hostName,
+          upgradedByDinerId: parsed.data.upgradedByDinerId ?? null,
+          explicitMode: resolvedExplicitMode,
+          ...(resolvedExplicitConfirmedAt
+            ? {
+                explicitConfirmedAt:
+                  receipt.explicitConfirmedAt ?? resolvedExplicitConfirmedAt,
+              }
+            : {}),
+          smackLevel: resolvedSmackLevel,
+          roastScript: null,
+          roastAudioUrl: null,
+          roastAlignmentJson: null,
+        })
+        .where(eq(receipts.id, receipt.id));
+
+      return inserted;
+    });
+
+    if (!redemptionResult) {
+      return NextResponse.json(
+        {
+          error:
+            resolvedLocale === "es"
+              ? "Este Encore Text gratis ya fue usado."
+              : "This free Encore Text Roast has already been redeemed.",
+        },
+        { status: 409 }
+      );
+    }
+
+    publishTableEvent(slug, "roast_started", {
+      roast_id: redemptionResult.id,
+      round_number: redemptionResult.roundNumber,
+      persona_id: persona.id,
+      tier: "text",
+      unlocked_by: hostName,
+      status: "generating",
+    });
+    publishTableEvent(slug, "table_upgraded");
+    triggerRoastGenerationInBackground({
+      slug,
+      roastId: redemptionResult.id,
+    });
+
+    return NextResponse.json({
+      freeUpgrade: true,
+      redeemedFreeCredit: true,
+      roastId: redemptionResult.id,
+      roundNumber: redemptionResult.roundNumber,
+      pricingTier: "encore",
+      targetRound: redemptionResult.roundNumber,
+      amountCents: 0,
+      discountCents: baseAmountCents,
+      appliedPromoCode: null,
+    });
+  }
+
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  if (!secretKey) {
+    return NextResponse.json(
+      { error: "Stripe is not configured yet (missing STRIPE_SECRET_KEY)." },
+      { status: 503 }
+    );
+  }
 
   const stripe = new Stripe(secretKey);
   let amountCents: number = baseAmountCents;
@@ -240,6 +361,9 @@ export async function POST(req: NextRequest) {
           ? "audio_upgrade"
           : legacyTier;
 
+      const grantsFreeEncoreText =
+        targetRoastRow.roundNumber === 1 && roastTier === "audio";
+
       await tx
         .update(receipts)
         .set({
@@ -259,6 +383,11 @@ export async function POST(req: NextRequest) {
           roastScript: null,
           roastAudioUrl: null,
           roastAlignmentJson: null,
+          ...(grantsFreeEncoreText
+            ? {
+                freeEncoreTextCredits: sql`${receipts.freeEncoreTextCredits} + 1`,
+              }
+            : {}),
         })
         .where(eq(receipts.id, receipt.id));
 

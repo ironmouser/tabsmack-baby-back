@@ -72,6 +72,7 @@ interface TableUpgradeDrawerProps {
   roundNumber?: number;
   usedAmmo?: boolean;
   isRunback?: boolean;
+  freeEncoreTextCredits?: number;
   playedPersonaIds?: string[];
   dinerClientId?: string;
   returnUrlPath?: string;
@@ -307,6 +308,7 @@ export function TableUpgradeDrawer({
   roundNumber = 1,
   usedAmmo = false,
   isRunback = false,
+  freeEncoreTextCredits = 0,
   playedPersonaIds = [],
   dinerClientId,
   returnUrlPath,
@@ -340,6 +342,10 @@ export function TableUpgradeDrawer({
   const [applyingPromo, setApplyingPromo] = useState(false);
   const [promoError, setPromoError] = useState<string | null>(null);
 
+  const hasFreeEncoreText = isRunback && freeEncoreTextCredits > 0;
+  const isRedeemingFreeEncore =
+    hasFreeEncoreText && selectedTier === "text_upgrade";
+
   const previewAudioRef = useRef<HTMLAudioElement | null>(null);
   const prevOpenRef = useRef(false);
 
@@ -364,6 +370,8 @@ export function TableUpgradeDrawer({
       setSmackLevel(initialSmackLevel);
       if (currentTier === "text_upgrade" || lockedToFullUpgrade) {
         setSelectedTier("audio_upgrade");
+      } else if (isRunback && freeEncoreTextCredits > 0) {
+        setSelectedTier("text_upgrade");
       }
     }
   }, [
@@ -374,6 +382,8 @@ export function TableUpgradeDrawer({
     uiLocale,
     currentTier,
     lockedToFullUpgrade,
+    isRunback,
+    freeEncoreTextCredits,
   ]);
 
   useEffect(() => {
@@ -451,8 +461,13 @@ export function TableUpgradeDrawer({
     });
   }
 
-  async function completeUpgradeSuccess(roastId?: string | null) {
-    toast.success(t.upgrade.upgradedToast);
+  async function completeUpgradeSuccess(
+    roastId?: string | null,
+    redeemedFreeCredit = false
+  ) {
+    toast.success(
+      redeemedFreeCredit ? t.upgrade.freeEncoreToast : t.upgrade.upgradedToast
+    );
     onOpenChange(false);
     await onUpgraded({
       tier: selectedTier,
@@ -487,6 +502,7 @@ export function TableUpgradeDrawer({
     }
     return data as {
       freeUpgrade?: boolean;
+      redeemedFreeCredit?: boolean;
       roastId?: string;
       clientSecret?: string;
       amountCents: number;
@@ -496,7 +512,7 @@ export function TableUpgradeDrawer({
   }
 
   async function handleStartCheckout() {
-    if (!stripePromise) {
+    if (!isRedeemingFreeEncore && !stripePromise) {
       toast.error(
         "Stripe is not configured yet (missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY)."
       );
@@ -522,15 +538,20 @@ export function TableUpgradeDrawer({
       }
       const data = await requestUpgradeIntent(appliedPromoCode);
       if (data.freeUpgrade) {
-        analytics.promoUpgradeRedeemed({
-          coupon: data.appliedPromoCode || appliedPromoCode || "promo_100",
-          upgradeType,
-          persona: selectedPersona,
-          smackLevel,
-          partySize,
-          is18Plus: explicitMode,
-        });
-        await completeUpgradeSuccess(data.roastId);
+        if (!data.redeemedFreeCredit) {
+          analytics.promoUpgradeRedeemed({
+            coupon: data.appliedPromoCode || appliedPromoCode || "promo_100",
+            upgradeType,
+            persona: selectedPersona,
+            smackLevel,
+            partySize,
+            is18Plus: explicitMode,
+          });
+        }
+        await completeUpgradeSuccess(
+          data.roastId,
+          Boolean(data.redeemedFreeCredit)
+        );
         return;
       }
       setEffectiveAmountCents(data.amountCents);
@@ -680,10 +701,15 @@ export function TableUpgradeDrawer({
     toRoastTier(selectedTier)
   );
   const basePriceCents = isRunback
-    ? encorePricing.amountCents
-    : activePricing.amountCents || 399;
+    ? hasFreeEncoreText && selectedTier === "text_upgrade"
+      ? 0
+      : encorePricing.amountCents
+    : activePricing.amountCents || 299;
   const displayAmountCents = effectiveAmountCents ?? basePriceCents;
-  const priceLabel = `$${(displayAmountCents / 100).toFixed(2)}`;
+  const priceLabel =
+    displayAmountCents === 0
+      ? t.upgrade.freeLabel
+      : `$${(displayAmountCents / 100).toFixed(2)}`;
   const personas = getPersonasForLocale(roastLocale);
   const playedPersonaSet = new Set(playedPersonaIds);
 
@@ -705,7 +731,11 @@ export function TableUpgradeDrawer({
             {isRunback ? t.upgrade.encoreTitle : t.upgrade.title}
           </DrawerTitle>
           <DrawerDescription className="text-[13px] text-[#71717A] dark:text-[#E4DFDB]/70">
-            {isRunback ? t.upgrade.encoreDesc : t.upgrade.desc}
+            {isRunback
+              ? hasFreeEncoreText
+                ? t.upgrade.freeEncoreDesc
+                : t.upgrade.encoreDesc
+              : t.upgrade.desc}
           </DrawerDescription>
         </DrawerHeader>
 
@@ -781,17 +811,26 @@ export function TableUpgradeDrawer({
                       : "border border-black/[0.08] bg-[#FAF9F6] text-[#18181B] dark:border-white/[0.1] dark:bg-white/[0.05] dark:text-[#E4DFDB]"
                   }`}
                 >
+                  {hasFreeEncoreText && (
+                    <span className="absolute -top-2.5 right-2.5 rounded-full bg-[#16A34A] px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-wider text-white">
+                      {t.upgrade.freeEncoreBadge}
+                    </span>
+                  )}
                   <div>
                     <span className="font-mono text-[10.5px] font-bold uppercase tracking-wider opacity-70">
                       {t.upgrade.textRoastLabel}
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
                       <p className="font-mono text-xl font-extrabold tabular-nums">
-                        {isRunback ? "$0.99" : "$1.99"}
+                        {isRunback
+                          ? hasFreeEncoreText
+                            ? t.upgrade.freeLabel
+                            : "$0.99"
+                          : "$1.99"}
                       </p>
                       {isRunback && (
                         <span className="font-mono text-xs font-semibold tabular-nums line-through opacity-60">
-                          $1.99
+                          {hasFreeEncoreText ? "$0.99" : "$1.99"}
                         </span>
                       )}
                     </div>
@@ -843,14 +882,14 @@ export function TableUpgradeDrawer({
                     <div className="mt-1 flex items-baseline gap-1.5">
                       <p className="font-mono text-xl font-extrabold tabular-nums">
                         {isRunback
-                          ? "$2.99"
+                          ? "$1.99"
                           : audioPricing.isPayTheDifference
-                            ? "$1.99"
-                            : "$3.99"}
+                            ? "$1.00"
+                            : "$2.99"}
                       </p>
                       {(isRunback || audioPricing.isPayTheDifference) && (
                         <span className="font-mono text-xs font-semibold tabular-nums line-through opacity-60">
-                          $3.99
+                          $2.99
                         </span>
                       )}
                     </div>
@@ -875,6 +914,12 @@ export function TableUpgradeDrawer({
                       <Check className="h-3 w-3 shrink-0 text-[#FF4D1C]" />
                       {t.upgrade.roastReelIncludedBullet}
                     </li>
+                    {!isRunback && (
+                      <li className="flex items-center gap-1 font-bold text-[#16A34A] dark:text-[#4ADE80]">
+                        <Check className="h-3 w-3 shrink-0" />
+                        {t.upgrade.freeEncoreIncludedBullet}
+                      </li>
+                    )}
                   </ul>
                 </button>
               </div>
@@ -1033,7 +1078,7 @@ export function TableUpgradeDrawer({
                 </div>
               </ReceiptCard>
 
-              {!stripePromise && (
+              {!stripePromise && !isRedeemingFreeEncore && (
                 <p className="rounded-xl bg-[#EFECE5] dark:bg-white/[0.06] px-3 py-2 text-[12px] text-[#71717A] dark:text-[#E4DFDB]/70">
                   Stripe Checkout activates once{" "}
                   <code>NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY</code> is added.
@@ -1056,10 +1101,12 @@ export function TableUpgradeDrawer({
                     <Mic className="h-4 w-4" aria-hidden="true" />
                     <span>
                       {selectedTier === "audio_upgrade"
-                        ? activePricing.isPayTheDifference
+                        ? !isRunback && activePricing.isPayTheDifference
                           ? t.upgrade.upgradeDiffCta(priceLabel)
                           : t.upgrade.unlockAudioCta(priceLabel)
-                        : t.upgrade.unlockTextCta(priceLabel)}
+                        : isRedeemingFreeEncore
+                          ? t.upgrade.freeEncoreCta
+                          : t.upgrade.unlockTextCta(priceLabel)}
                     </span>
                   </>
                 )}
