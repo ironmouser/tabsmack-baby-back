@@ -5,6 +5,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { receiptDiners, receipts, roasts } from "@/db/schema";
 import { getPersonaMetaById } from "@/lib/personas";
+import { triggerRoastGenerationInBackground } from "@/lib/roast-generator";
 import { publishTableEvent } from "@/lib/sse-bus";
 import {
   countActiveRoasts,
@@ -273,6 +274,10 @@ export async function POST(req: NextRequest) {
       status: "generating",
     });
     publishTableEvent(slug, "table_upgraded");
+    triggerRoastGenerationInBackground({
+      slug,
+      roastId: createdRoast.id,
+    });
 
     return NextResponse.json({
       freeUpgrade: true,

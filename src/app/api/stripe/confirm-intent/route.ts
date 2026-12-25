@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
 import { z } from "zod";
+import { triggerRoastGenerationInBackground } from "@/lib/roast-generator";
 import {
   parseRoastPaymentMetadata,
   processRoastPaymentSucceeded,
@@ -36,7 +37,10 @@ export async function POST(req: NextRequest) {
 
   if (paymentIntent.status !== "succeeded") {
     return NextResponse.json(
-      { error: `Payment is ${paymentIntent.status}, not succeeded` },
+      {
+        error: `Payment is ${paymentIntent.status}, not succeeded`,
+        paymentStatus: paymentIntent.status,
+      },
       { status: 402 }
     );
   }
@@ -71,6 +75,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  triggerRoastGenerationInBackground({
+    slug: meta.slug,
+    roastId: result.roastId,
+  });
+
   return NextResponse.json({
     ok: true,
     slug: meta.slug,
@@ -83,5 +92,6 @@ export async function POST(req: NextRequest) {
     upgradedByName: meta.unlockedBy,
     upgradedByDinerId: meta.unlockedByDinerId,
     explicitMode: meta.explicitMode,
+    smackLevel: meta.smackLevel,
   });
 }

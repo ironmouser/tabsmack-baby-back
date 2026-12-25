@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { loadStripe } from "@stripe/stripe-js";
+import {
+  loadStripe,
+  type StripeExpressCheckoutElementConfirmEvent,
+} from "@stripe/stripe-js";
 import {
   Elements,
   ExpressCheckoutElement,
@@ -71,17 +74,21 @@ interface TableUpgradeDrawerProps {
   isRunback?: boolean;
   playedPersonaIds?: string[];
   dinerClientId?: string;
+  returnUrlPath?: string;
+  onBeforeCheckout?: () => Promise<void>;
   onUpgraded: (result: {
     tier: "text_upgrade" | "audio_upgrade";
     personaId: string;
     locale: AppLocale;
     explicitMode: boolean;
     smackLevel: number;
+    roastId?: string;
   }) => void | Promise<void>;
 }
 
 function StripeCheckoutForm({
   amountLabel,
+  returnUrlPath,
   promoInput,
   onPromoInputChange,
   appliedPromoCode,
@@ -94,6 +101,7 @@ function StripeCheckoutForm({
   onBack,
 }: {
   amountLabel: string;
+  returnUrlPath: string;
   promoInput: string;
   onPromoInputChange: (val: string) => void;
   appliedPromoCode: string | null;
@@ -110,33 +118,52 @@ function StripeCheckoutForm({
   const { t } = useLocale();
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [hasExpressMethods, setHasExpressMethods] = useState(true);
 
-  async function confirmStripePayment() {
+  async function confirmStripePayment(
+    expressEvent?: StripeExpressCheckoutElementConfirmEvent
+  ) {
     if (!stripe || !elements) return;
     setSubmitting(true);
     setErrorMsg(null);
     try {
+      if (!expressEvent) {
+        const { error: submitError } = await elements.submit();
+        if (submitError) {
+          setErrorMsg(submitError.message || "Please check your payment details.");
+          return;
+        }
+      }
+
+      const returnUrl = returnUrlPath.startsWith("http")
+        ? returnUrlPath
+        : `${window.location.origin}${returnUrlPath.startsWith("/") ? "" : "/"}${returnUrlPath}`;
       const result = await stripe.confirmPayment({
         elements,
         redirect: "if_required",
         confirmParams: {
-          return_url: window.location.href,
+          return_url: returnUrl,
         },
       });
 
       if (result.error) {
+        expressEvent?.paymentFailed({ reason: "fail" });
         setErrorMsg(result.error.message || "Payment failed. Try again.");
         return;
       }
 
-      if (result.paymentIntent?.status === "succeeded") {
+      const status = result.paymentIntent?.status;
+      if (
+        result.paymentIntent &&
+        (status === "succeeded" || status === "processing")
+      ) {
         await onPaymentSucceeded(result.paymentIntent.id);
       } else {
-        setErrorMsg(
-          "Payment is still processing. Please check back in a moment."
-        );
+        expressEvent?.paymentFailed({ reason: "fail" });
+        setErrorMsg(t.upgrade.redirectFailedToast);
       }
     } catch (err) {
+      expressEvent?.paymentFailed({ reason: "fail" });
       setErrorMsg(err instanceof Error ? err.message : "Payment failed");
     } finally {
       setSubmitting(false);
@@ -197,21 +224,39 @@ function StripeCheckoutForm({
         )}
       </div>
 
-      <ExpressCheckoutElement
-        onConfirm={() => {
-          void confirmStripePayment();
-        }}
-      />
-
-      <div className="flex items-center gap-2">
-        <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
-        <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/60">
-          {t.upgrade.orPayCard}
-        </span>
-        <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
+      <div className={hasExpressMethods ? "block" : "hidden"}>
+        <ExpressCheckoutElement
+          onReady={({ availablePaymentMethods }) => {
+            const anyAvailable = Boolean(
+              availablePaymentMethods &&
+                Object.values(availablePaymentMethods).some(Boolean)
+            );
+            setHasExpressMethods(anyAvailable);
+          }}
+          onConfirm={(event) => {
+            void confirmStripePayment(event);
+          }}
+        />
       </div>
 
-      <PaymentElement />
+      {hasExpressMethods && (
+        <div className="flex items-center gap-2">
+          <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
+          <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#71717A] dark:text-[#E4DFDB]/60">
+            {t.upgrade.orPayCard}
+          </span>
+          <div className="h-px flex-1 bg-black/[0.08] dark:bg-white/[0.1]" />
+        </div>
+      )}
+
+      <PaymentElement
+        options={{
+          wallets: {
+            applePay: "never",
+            googlePay: "never",
+          },
+        }}
+      />
 
       {errorMsg && (
         <p className="rounded-xl bg-[#FEF2F2] dark:bg-[#F04E23]/15 px-3 py-2 text-[12px] font-medium text-[#F04E23]">
@@ -264,6 +309,8 @@ export function TableUpgradeDrawer({
   isRunback = false,
   playedPersonaIds = [],
   dinerClientId,
+  returnUrlPath,
+  onBeforeCheckout,
   onUpgraded,
 }: TableUpgradeDrawerProps) {
   const { locale: uiLocale, t } = useLocale();
@@ -404,7 +451,7 @@ export function TableUpgradeDrawer({
     });
   }
 
-  async function completeUpgradeSuccess() {
+  async function completeUpgradeSuccess(roastId?: string | null) {
     toast.success(t.upgrade.upgradedToast);
     onOpenChange(false);
     await onUpgraded({
@@ -413,6 +460,7 @@ export function TableUpgradeDrawer({
       locale: roastLocale,
       explicitMode,
       smackLevel,
+      ...(roastId ? { roastId } : {}),
     });
   }
 
@@ -439,6 +487,7 @@ export function TableUpgradeDrawer({
     }
     return data as {
       freeUpgrade?: boolean;
+      roastId?: string;
       clientSecret?: string;
       amountCents: number;
       discountCents?: number;
@@ -468,6 +517,9 @@ export function TableUpgradeDrawer({
       is18Plus: explicitMode,
     });
     try {
+      if (onBeforeCheckout) {
+        await onBeforeCheckout();
+      }
       const data = await requestUpgradeIntent(appliedPromoCode);
       if (data.freeUpgrade) {
         analytics.promoUpgradeRedeemed({
@@ -478,7 +530,7 @@ export function TableUpgradeDrawer({
           partySize,
           is18Plus: explicitMode,
         });
-        await completeUpgradeSuccess();
+        await completeUpgradeSuccess(data.roastId);
         return;
       }
       setEffectiveAmountCents(data.amountCents);
@@ -521,7 +573,7 @@ export function TableUpgradeDrawer({
           partySize,
           is18Plus: explicitMode,
         });
-        await completeUpgradeSuccess();
+        await completeUpgradeSuccess(data.roastId);
         return;
       }
       setEffectiveAmountCents(data.amountCents);
@@ -557,14 +609,50 @@ export function TableUpgradeDrawer({
   }
 
   async function handlePaymentSucceeded(paymentIntentId: string) {
-    const confirmRes = await fetch("/api/stripe/confirm-intent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ paymentIntentId }),
-    });
-    if (!confirmRes.ok) {
-      const err = await confirmRes.json().catch(() => ({}));
-      throw new Error(err.error || "Could not confirm upgrade");
+    const retryDelaysMs = [1500, 2000, 2500, 3000];
+    let confirmRes: Response | null = null;
+    let confirmData: {
+      error?: string;
+      roastId?: string;
+      paymentStatus?: string;
+    } = {};
+
+    for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+      confirmRes = await fetch("/api/stripe/confirm-intent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paymentIntentId }),
+      });
+      confirmData = (await confirmRes.json().catch(() => ({}))) as {
+        error?: string;
+        roastId?: string;
+        paymentStatus?: string;
+      };
+
+      if (
+        confirmRes.status === 402 &&
+        confirmData.paymentStatus === "processing" &&
+        attempt < retryDelaysMs.length
+      ) {
+        await new Promise((resolve) =>
+          window.setTimeout(resolve, retryDelaysMs[attempt])
+        );
+        continue;
+      }
+      break;
+    }
+
+    if (
+      confirmRes?.status === 402 &&
+      confirmData.paymentStatus === "processing"
+    ) {
+      toast(t.upgrade.redirectProcessingToast);
+      onOpenChange(false);
+      return;
+    }
+
+    if (!confirmRes || !confirmRes.ok) {
+      throw new Error(confirmData.error || "Could not confirm upgrade");
     }
 
     if (displayAmountCents > 0) {
@@ -582,7 +670,7 @@ export function TableUpgradeDrawer({
       });
     }
 
-    await completeUpgradeSuccess();
+    await completeUpgradeSuccess(confirmData.roastId);
   }
 
   const activePricing = resolveUpgradePricing(currentTier, selectedTier);
@@ -655,6 +743,9 @@ export function TableUpgradeDrawer({
             >
               <StripeCheckoutForm
                 amountLabel={priceLabel}
+                returnUrlPath={
+                  returnUrlPath ?? `/s/${encodeURIComponent(slug)}?tab=roast`
+                }
                 promoInput={promoInput}
                 onPromoInputChange={setPromoInput}
                 appliedPromoCode={appliedPromoCode}

@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { banterEvents, receiptDiners, receipts } from "@/db/schema";
 import { publishTableEvent } from "@/lib/sse-bus";
+import { triggerRoastGenerationInBackground } from "@/lib/roast-generator";
 import {
   parseRoastPaymentMetadata,
   processRoastPaymentSucceeded,
@@ -44,11 +45,17 @@ export async function POST(req: NextRequest) {
     const meta = parseRoastPaymentMetadata(paymentIntent.metadata);
 
     if (meta) {
-      await processRoastPaymentSucceeded({
+      const result = await processRoastPaymentSucceeded({
         stripe,
         paymentIntentId: paymentIntent.id,
         meta,
       });
+      if (result.status !== "duplicate_round_1") {
+        triggerRoastGenerationInBackground({
+          slug: meta.slug,
+          roastId: result.roastId,
+        });
+      }
     }
   } else if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
@@ -60,11 +67,17 @@ export async function POST(req: NextRequest) {
 
     // Multi-round roast Checkout Session path
     if (roastMeta && paymentIntentId) {
-      await processRoastPaymentSucceeded({
+      const result = await processRoastPaymentSucceeded({
         stripe,
         paymentIntentId,
         meta: roastMeta,
       });
+      if (result.status !== "duplicate_round_1") {
+        triggerRoastGenerationInBackground({
+          slug: roastMeta.slug,
+          roastId: result.roastId,
+        });
+      }
     } else {
       // Legacy Petty Collections Checkout Session path
       const receiptId = Number(session.metadata?.receiptId);

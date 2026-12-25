@@ -93,6 +93,58 @@ function buildSmsHref(body: string): string {
   return `sms:?body=${encoded}`;
 }
 
+function sanitizeVenmoHandle(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?(?:account\.)?venmo\.com\/(?:u\/)?/i, "")
+    .replace(/^(?:www\.)?(?:account\.)?venmo\.com\/(?:u\/)?/i, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/^@+/, "")
+    .trim();
+  return cleaned && cleaned.length > 0 ? cleaned : null;
+}
+
+function sanitizeCashAppHandle(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const cleaned = raw
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?cash\.app\//i, "")
+    .replace(/^(?:www\.)?cash\.app\//i, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/^\$+|@+/g, "")
+    .trim();
+  return cleaned && cleaned.length > 0 ? cleaned : null;
+}
+
+async function copyTextWithFallback(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back to legacy textarea selection below
+    }
+  }
+  if (typeof document === "undefined") return false;
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.top = "-9999px";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    const copied = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
 function getInitial(name: string): string {
   return name.trim().slice(0, 1).toUpperCase() || "?";
 }
@@ -469,6 +521,197 @@ export function TableSplitView({
     void refreshState();
   }, [uiLocale, refreshState]);
 
+  const handledRedirectPiRef = useRef<string | null>(null);
+  const autoResumedRoastIdsRef = useRef<Set<string>>(new Set());
+
+  // Handle full-page Stripe redirects (Cash App Pay, Link, 3DS) returning with ?payment_intent=pi_...
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    const paymentIntentId = url.searchParams.get("payment_intent");
+    const redirectStatus = url.searchParams.get("redirect_status");
+    if (
+      !paymentIntentId ||
+      handledRedirectPiRef.current === paymentIntentId
+    ) {
+      return;
+    }
+    handledRedirectPiRef.current = paymentIntentId;
+
+    url.searchParams.delete("payment_intent");
+    url.searchParams.delete("payment_intent_client_secret");
+    url.searchParams.delete("redirect_status");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+
+    if (redirectStatus === "failed") {
+      toast.error(t.upgrade.redirectFailedToast);
+      return;
+    }
+
+    setActiveTab("roast");
+    void (async () => {
+      setGeneratingRoast(true);
+      try {
+        const retryDelaysMs = [1500, 2000, 2500, 3000];
+        let confirmRes: Response | null = null;
+        let confirmData: {
+          ok?: boolean;
+          roastId?: string;
+          roundNumber?: number;
+          roastTier?: "text" | "audio";
+          personaId?: string;
+          locale?: AppLocale;
+          explicitMode?: boolean;
+          smackLevel?: number;
+          paymentStatus?: string;
+          message?: string;
+          error?: string;
+        } = {};
+
+        for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+          confirmRes = await fetch("/api/stripe/confirm-intent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentIntentId }),
+          });
+          confirmData = (await confirmRes.json().catch(() => ({}))) as typeof confirmData;
+
+          if (
+            confirmRes.status === 402 &&
+            confirmData.paymentStatus === "processing" &&
+            attempt < retryDelaysMs.length
+          ) {
+            await new Promise((resolve) =>
+              window.setTimeout(resolve, retryDelaysMs[attempt])
+            );
+            continue;
+          }
+          break;
+        }
+
+        if (confirmRes?.status === 402) {
+          toast(t.upgrade.redirectProcessingToast);
+          await refreshState();
+          return;
+        }
+
+        if (confirmRes?.status === 409) {
+          if (confirmData.message) {
+            toast.info(confirmData.message);
+          }
+          await refreshState();
+          return;
+        }
+
+        if (!confirmRes || !confirmRes.ok) {
+          throw new Error(
+            confirmData.error || t.table.toasts.generateRoastError
+          );
+        }
+
+        if (confirmData.roastId) {
+          autoResumedRoastIdsRef.current.add(confirmData.roastId);
+        }
+        markUpgraded();
+        toast.success(t.upgrade.upgradedToast);
+        await refreshState();
+
+        const genRes = await fetch("/api/roast/generate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug,
+            ...(confirmData.roastId ? { roastId: confirmData.roastId } : {}),
+          }),
+        });
+        if (!genRes.ok) {
+          const genErr = (await genRes.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          throw new Error(genErr.error || t.table.toasts.generateRoastError);
+        }
+
+        const roundNumber = confirmData.roundNumber ?? 1;
+        const usedAmmo = (ammoCountOverride ?? state.receipt.ammoCount) > 0;
+        const partySize = Math.max(1, state.diners.length);
+        analytics.roastGenerated({
+          persona: confirmData.personaId ?? state.receipt.selectedPersona,
+          language: confirmData.locale ?? state.receipt.locale,
+          smackLevel: confirmData.smackLevel ?? state.receipt.smackLevel,
+          roundNumber,
+          usedAmmo,
+          partySize,
+          is18Plus: confirmData.explicitMode ?? state.receipt.explicitMode,
+        });
+
+        await refreshState();
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : t.table.toasts.generateRoastError
+        );
+      } finally {
+        setGeneratingRoast(false);
+      }
+    })();
+  }, [
+    slug,
+    markUpgraded,
+    refreshState,
+    ammoCountOverride,
+    state.diners.length,
+    state.receipt.ammoCount,
+    state.receipt.explicitMode,
+    state.receipt.locale,
+    state.receipt.selectedPersona,
+    state.receipt.smackLevel,
+    t.table.toasts.generateRoastError,
+    t.upgrade.redirectFailedToast,
+    t.upgrade.redirectProcessingToast,
+    t.upgrade.upgradedToast,
+  ]);
+
+  // Auto-recover any round stuck in "generating" (e.g. after a mobile app switch/redirect or server restart)
+  useEffect(() => {
+    if (generatingRoast) return;
+    const generatingRound = state.roasts.find(
+      (r) =>
+        r.status === "generating" && !autoResumedRoastIdsRef.current.has(r.id)
+    );
+    if (!generatingRound) return;
+
+    const updatedMs = Date.parse(generatingRound.updated_at);
+    const ageMs = Number.isFinite(updatedMs) ? Date.now() - updatedMs : 30_000;
+    const STALE_THRESHOLD_MS = 15_000;
+
+    const resumeRound = () => {
+      if (autoResumedRoastIdsRef.current.has(generatingRound.id)) return;
+      autoResumedRoastIdsRef.current.add(generatingRound.id);
+      void (async () => {
+        try {
+          await fetch("/api/roast/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ slug, roastId: generatingRound.id }),
+          });
+          await refreshState();
+        } catch {
+          // If it fails, the server marks status = "failed" and exposes the Retry button
+        }
+      })();
+    };
+
+    if (ageMs >= STALE_THRESHOLD_MS) {
+      resumeRound();
+      return;
+    }
+
+    const timer = window.setTimeout(
+      resumeRound,
+      STALE_THRESHOLD_MS - Math.max(0, ageMs) + 500
+    );
+    return () => window.clearTimeout(timer);
+  }, [state.roasts, generatingRoast, slug, refreshState]);
+
   useEffect(() => {
     if (activeTab !== "roast" || !newReelTabVisible) return;
     const target = reelsSectionRef.current;
@@ -650,12 +893,36 @@ export function TableSplitView({
     const handles = state.hostPaymentHandles;
 
     if (method === "venmo") {
-      if (handles.venmoHandle) {
+      const cleanVenmo = sanitizeVenmoHandle(handles.venmoHandle);
+      if (cleanVenmo) {
         const note = encodeURIComponent(
           `TabSmack: ${state.receipt.restaurantName}`
         );
-        const recipient = encodeURIComponent(handles.venmoHandle);
-        window.location.href = `venmo://paycharge?txn=pay&recipients=${recipient}&amount=${amountDecimal}&note=${note}`;
+        const recipient = encodeURIComponent(cleanVenmo);
+        const webUrl = `https://venmo.com/${recipient}?txn=pay&amount=${amountDecimal}&note=${note}`;
+        const isMobile =
+          typeof navigator !== "undefined" &&
+          /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+        if (!isMobile) {
+          const win = window.open(webUrl, "_blank", "noopener,noreferrer");
+          if (!win) {
+            window.location.href = webUrl;
+          }
+          return;
+        }
+
+        const deepLink = `venmo://paycharge?txn=pay&recipients=${recipient}&amount=${amountDecimal}&note=${note}`;
+        const launchedAt = Date.now();
+        window.location.href = deepLink;
+        window.setTimeout(() => {
+          if (
+            document.visibilityState === "visible" &&
+            Date.now() - launchedAt < 2500
+          ) {
+            window.location.href = webUrl;
+          }
+        }, 1200);
       } else {
         toast(t.table.toasts.missingVenmo);
       }
@@ -663,13 +930,14 @@ export function TableSplitView({
     }
 
     if (method === "cashapp") {
-      if (handles.cashappHandle) {
-        const tag = encodeURIComponent(handles.cashappHandle);
-        window.open(
-          `https://cash.app/$${tag}/${amountDecimal}`,
-          "_blank",
-          "noopener,noreferrer"
-        );
+      const cleanCashTag = sanitizeCashAppHandle(handles.cashappHandle);
+      if (cleanCashTag) {
+        const tag = encodeURIComponent(cleanCashTag);
+        const cashUrl = `https://cash.app/$${tag}/${amountDecimal}`;
+        const win = window.open(cashUrl, "_blank", "noopener,noreferrer");
+        if (!win) {
+          window.location.href = cashUrl;
+        }
       } else {
         toast(t.table.toasts.missingCashapp);
       }
@@ -677,15 +945,19 @@ export function TableSplitView({
     }
 
     const formatted = `$${amountDecimal}`;
-    try {
-      await navigator.clipboard.writeText(formatted);
+    const copied = await copyTextWithFallback(formatted);
+    if (copied) {
       toast.success(
         handles.zelleContact
           ? t.table.toasts.copiedZelleTo(formatted, handles.zelleContact)
           : t.table.toasts.copiedZelle(formatted)
       );
-    } catch {
-      // ignore clipboard denial
+    } else {
+      toast(
+        handles.zelleContact
+          ? `${formatted} · Zelle: ${handles.zelleContact}`
+          : `Zelle: ${formatted}`
+      );
     }
   }
 
@@ -695,11 +967,11 @@ export function TableSplitView({
       toast(t.table.hostHandleNotSet);
       return;
     }
-    try {
-      await navigator.clipboard.writeText(contact);
+    const copied = await copyTextWithFallback(contact);
+    if (copied) {
       toast.success(t.table.toasts.copiedZelleHandle(contact));
-    } catch {
-      // ignore clipboard denial
+    } else {
+      toast(`Zelle: ${contact}`);
     }
   }
 
@@ -2048,8 +2320,8 @@ export function TableSplitView({
                           {t.table.noCardAtTableHint}
                         </p>
                       ) : (
-                        cardPayers.map((diner, idx) => {
-                          const isMain = idx === 0;
+                        cardPayers.map((diner) => {
+                          const isMain = diner.dinerId === hostDiner?.id;
                           const amount = isMain
                             ? state.split.mainUserCardRemainderCents
                             : diner.cardAtTableCents;
@@ -3412,8 +3684,8 @@ export function TableSplitView({
                 {t.table.noCardSelectedYet}
               </p>
             ) : (
-              cardPayers.map((diner, idx) => {
-                const isMain = idx === 0;
+              cardPayers.map((diner) => {
+                const isMain = diner.dinerId === hostDiner?.id;
                 const amount = isMain
                   ? state.split.mainUserCardRemainderCents
                   : diner.cardAtTableCents;
@@ -3564,13 +3836,24 @@ export function TableSplitView({
           new Set(state.roasts.map((r) => r.persona_id))
         )}
         dinerClientId={dinerClientId}
+        returnUrlPath={`/s/${encodeURIComponent(slug)}?tab=roast${
+          !isHostView &&
+          typeof window !== "undefined" &&
+          new URLSearchParams(window.location.search).get("diner") === "1"
+            ? "&diner=1"
+            : ""
+        }`}
         onUpgraded={async ({
           tier,
           personaId: upgradedPersonaId,
           locale: upgradedLocale,
           explicitMode: upgradedExplicitMode,
           smackLevel: upgradedSmackLevel,
+          roastId: upgradedRoastId,
         }) => {
+          if (upgradedRoastId) {
+            autoResumedRoastIdsRef.current.add(upgradedRoastId);
+          }
           const analyticsOverrides = {
             personaId: upgradedPersonaId,
             locale: upgradedLocale,
@@ -3589,7 +3872,10 @@ export function TableSplitView({
             setReelInitialStep("studio");
             setReelSkipPhotoPrompt(true);
             setReelOpen(true);
-            void handleGenerateUpgradedRoast(undefined, analyticsOverrides);
+            void handleGenerateUpgradedRoast(
+              upgradedRoastId,
+              analyticsOverrides
+            );
             return;
           }
           setTimeout(() => {
@@ -3602,7 +3888,10 @@ export function TableSplitView({
               block: "center",
             });
           }, 120);
-          await handleGenerateUpgradedRoast(undefined, analyticsOverrides);
+          await handleGenerateUpgradedRoast(
+            upgradedRoastId,
+            analyticsOverrides
+          );
           if (tier === "audio_upgrade") {
             setTimeout(() => {
               const playTarget =

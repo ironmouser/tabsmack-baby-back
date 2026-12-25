@@ -91,7 +91,7 @@ export function MissingHandlesToast({
         <div className="grid grid-cols-2 gap-2">
           <input
             type="text"
-            maxLength={40}
+            maxLength={120}
             placeholder="Venmo @username"
             value={venmo}
             onChange={(e) => setVenmo(e.target.value)}
@@ -99,7 +99,7 @@ export function MissingHandlesToast({
           />
           <input
             type="text"
-            maxLength={40}
+            maxLength={120}
             placeholder="Cash App $tag"
             value={cashapp}
             onChange={(e) => setCashapp(e.target.value)}

@@ -535,6 +535,10 @@ export const UI_COPY = {
       unlockAudioCta: (price: string) => `DROP THE MIC · ${price}`,
       unlockTextCta: (price: string) => `DROP THE MIC · ${price}`,
       upgradedToast: "Table upgraded! Generating your custom roast...",
+      redirectFailedToast:
+        "Payment was canceled or did not complete. Please try again.",
+      redirectProcessingToast:
+        "Payment is processing. Your roast will appear here shortly.",
       promoPlaceholder: "Promo code",
       promoApply: "Apply",
       promoApplying: "...",
@@ -1330,6 +1334,10 @@ export const UI_COPY = {
       unlockAudioCta: (price: string) => `SUELTA EL MIC · ${price}`,
       unlockTextCta: (price: string) => `SUELTA EL MIC · ${price}`,
       upgradedToast: "¡Mesa mejorada! Generando tu roast...",
+      redirectFailedToast:
+        "El pago fue cancelado o no se completó. Intenta de nuevo.",
+      redirectProcessingToast:
+        "El pago se está procesando. Tu roast aparecerá aquí en breve.",
       promoPlaceholder: "Código promocional",
       promoApply: "Aplicar",
       promoApplying: "...",

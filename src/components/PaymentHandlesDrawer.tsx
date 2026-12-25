@@ -100,7 +100,7 @@ export function PaymentHandlesDrawer({
             </span>
             <input
               type="text"
-              maxLength={40}
+              maxLength={120}
               placeholder="@username"
               value={venmo}
               onChange={(e) => setVenmo(e.target.value)}
@@ -114,7 +114,7 @@ export function PaymentHandlesDrawer({
             </span>
             <input
               type="text"
-              maxLength={40}
+              maxLength={120}
               placeholder="$cashtag"
               value={cashapp}
               onChange={(e) => setCashapp(e.target.value)}

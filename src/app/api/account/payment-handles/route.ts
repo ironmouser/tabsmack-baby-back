@@ -6,18 +6,35 @@ import { users } from "@/db/schema";
 import { resolveRequestUserId } from "@/lib/auth";
 
 const PaymentHandlesSchema = z.object({
-  venmoHandle: z.string().trim().max(40).nullable().optional(),
-  cashappHandle: z.string().trim().max(40).nullable().optional(),
+  venmoHandle: z.string().trim().max(120).nullable().optional(),
+  cashappHandle: z.string().trim().max(120).nullable().optional(),
   zelleContact: z.string().trim().max(80).nullable().optional(),
 });
 
-function normalizeHandle(
-  value: string | null | undefined,
-  stripPrefix: string
+function normalizeVenmoHandle(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const cleaned = value
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?(?:account\.)?venmo\.com\/(?:u\/)?/i, "")
+    .replace(/^(?:www\.)?(?:account\.)?venmo\.com\/(?:u\/)?/i, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/^@+/, "")
+    .trim();
+  return cleaned && cleaned.length > 0 ? cleaned.slice(0, 40) : null;
+}
+
+function normalizeCashAppHandle(
+  value: string | null | undefined
 ): string | null {
   if (!value) return null;
-  const trimmed = value.trim().replace(new RegExp(`^\\${stripPrefix}+`), "");
-  return trimmed.length > 0 ? trimmed : null;
+  const cleaned = value
+    .trim()
+    .replace(/^https?:\/\/(?:www\.)?cash\.app\//i, "")
+    .replace(/^(?:www\.)?cash\.app\//i, "")
+    .split(/[/?#]/)[0]
+    ?.replace(/^\$+|@+/g, "")
+    .trim();
+  return cleaned && cleaned.length > 0 ? cleaned.slice(0, 40) : null;
 }
 
 export async function GET() {
@@ -58,8 +75,8 @@ export async function PATCH(req: NextRequest) {
     );
   }
 
-  const venmoHandle = normalizeHandle(parsed.data.venmoHandle, "@");
-  const cashappHandle = normalizeHandle(parsed.data.cashappHandle, "$");
+  const venmoHandle = normalizeVenmoHandle(parsed.data.venmoHandle);
+  const cashappHandle = normalizeCashAppHandle(parsed.data.cashappHandle);
   const zelleContact =
     parsed.data.zelleContact && parsed.data.zelleContact.trim().length > 0
       ? parsed.data.zelleContact.trim()

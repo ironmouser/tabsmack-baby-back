@@ -171,6 +171,67 @@ export function ReceiptScannerForm({
   const [roastBannerDismissed, setRoastBannerDismissed] =
     useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const syncedCrewRef = useRef<Set<string>>(new Set());
+  const handledRedirectPiRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    const paymentIntentId = url.searchParams.get("payment_intent");
+    const redirectStatus = url.searchParams.get("redirect_status");
+    if (
+      !paymentIntentId ||
+      handledRedirectPiRef.current === paymentIntentId
+    ) {
+      return;
+    }
+    handledRedirectPiRef.current = paymentIntentId;
+
+    url.searchParams.delete("payment_intent");
+    url.searchParams.delete("payment_intent_client_secret");
+    url.searchParams.delete("redirect_status");
+    window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+
+    if (redirectStatus === "failed") {
+      toast.error(t.upgrade.redirectFailedToast);
+      return;
+    }
+
+    void (async () => {
+      try {
+        const retryDelaysMs = [1500, 2000, 2500, 3000];
+        for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+          const res = await fetch("/api/stripe/confirm-intent", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paymentIntentId }),
+          });
+          const data = (await res.json().catch(() => ({}))) as {
+            ok?: boolean;
+            slug?: string;
+            paymentStatus?: string;
+          };
+          if (
+            res.status === 402 &&
+            data.paymentStatus === "processing" &&
+            attempt < retryDelaysMs.length
+          ) {
+            await new Promise((resolve) =>
+              window.setTimeout(resolve, retryDelaysMs[attempt])
+            );
+            continue;
+          }
+          if (res.ok && data.slug) {
+            toast.success(t.upgrade.upgradedToast);
+            router.replace(`/s/${data.slug}?tab=roast&share=1`);
+          }
+          break;
+        }
+      } catch {
+        // Ignore; table page or webhook recovery will pick up
+      }
+    })();
+  }, [router, t.upgrade.redirectFailedToast, t.upgrade.upgradedToast]);
 
   useEffect(() => {
     if (initialHandles) {
@@ -416,6 +477,7 @@ export function ReceiptScannerForm({
       }
 
       const scannedPayload = data as ScannedReceiptResponse;
+      syncedCrewRef.current = new Set();
       setScanned(scannedPayload);
       analytics.receiptScanned({
         itemCount: scannedPayload.items.length,
@@ -465,62 +527,77 @@ export function ReceiptScannerForm({
     void executeLaunchSplit();
   }
 
+  async function syncWizardSettingsToReceipt() {
+    if (!scanned) return;
+    const shouldSendItems = itemsModified;
+    const patchRes = await fetch(`/api/receipts/${scanned.slug}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tipPercent,
+        splitMode,
+        smackLevel,
+        locale: roastLocale,
+        ...(selectedGroup ? { groupName: selectedGroup.name } : {}),
+        ...(shouldSendItems
+          ? {
+              items: scanned.items.map((item) => ({
+                name: item.name,
+                priceCents: item.priceCents,
+              })),
+            }
+          : {}),
+      }),
+    });
+
+    if (!patchRes.ok) {
+      const patchErr = await patchRes.json().catch(() => ({}));
+      throw new Error(patchErr.error || "Could not finalize split settings");
+    }
+
+    if (shouldSendItems) {
+      setItemsModified(false);
+    }
+
+    const hostName = (
+      scanned.hostDiner?.firstName ?? hostDisplayName
+    ).toLowerCase();
+    const unsyncedExtras = allCrew.filter(
+      (member) =>
+        selectedCrew.includes(member.name) &&
+        member.name.toLowerCase() !== hostName &&
+        !syncedCrewRef.current.has(member.name.toLowerCase())
+    );
+
+    if (unsyncedExtras.length > 0) {
+      const results = await Promise.allSettled(
+        unsyncedExtras.map(async (member) => {
+          const r = await fetch(`/api/receipts/${scanned.slug}/diners`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              firstName: member.name,
+              ...(member.groupMemberId
+                ? { groupMemberId: member.groupMemberId }
+                : {}),
+            }),
+          });
+          if (r.ok) {
+            syncedCrewRef.current.add(member.name.toLowerCase());
+          }
+        })
+      );
+      void results;
+    }
+  }
+
   async function executeLaunchSplit() {
     if (!scanned) return;
     setError(null);
     setIsLaunching(true);
 
     try {
-      const patchRes = await fetch(`/api/receipts/${scanned.slug}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          tipPercent,
-          splitMode,
-          smackLevel,
-          locale: roastLocale,
-          ...(selectedGroup ? { groupName: selectedGroup.name } : {}),
-          ...(itemsModified
-            ? {
-                items: scanned.items.map((item) => ({
-                  name: item.name,
-                  priceCents: item.priceCents,
-                })),
-              }
-            : {}),
-        }),
-      });
-
-      if (!patchRes.ok) {
-        const patchErr = await patchRes.json().catch(() => ({}));
-        throw new Error(patchErr.error || "Could not finalize split settings");
-      }
-
-      const hostName = (
-        scanned.hostDiner?.firstName ?? hostDisplayName
-      ).toLowerCase();
-      const extras = allCrew.filter(
-        (member) =>
-          selectedCrew.includes(member.name) &&
-          member.name.toLowerCase() !== hostName
-      );
-
-      if (extras.length > 0) {
-        await Promise.allSettled(
-          extras.map((member) =>
-            fetch(`/api/receipts/${scanned.slug}/diners`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                firstName: member.name,
-                ...(member.groupMemberId
-                  ? { groupMemberId: member.groupMemberId }
-                  : {}),
-              }),
-            })
-          )
-        );
-      }
+      await syncWizardSettingsToReceipt();
 
       if (tableTier !== "free") {
         await fetch("/api/roast/generate", {
@@ -1734,6 +1811,8 @@ export function ReceiptScannerForm({
           roundNumber={1}
           usedAmmo={false}
           isRunback={false}
+          returnUrlPath={`/s/${encodeURIComponent(scanned.slug)}?tab=roast&share=1`}
+          onBeforeCheckout={syncWizardSettingsToReceipt}
           onUpgraded={({
             tier,
             personaId,
