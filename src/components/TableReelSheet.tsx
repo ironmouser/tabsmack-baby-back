@@ -90,6 +90,7 @@ interface PendingMomentSelection {
 }
 
 const WAVEFORM_BAR_COUNT = 44;
+const HIGH_RES_PEAK_COUNT = 360;
 const BRAND_ORANGE = "#F04E23";
 
 const MAX_GROUP_PHOTO_BYTES = 7.5 * 1024 * 1024; // safely under 8MB backend limit
@@ -682,6 +683,31 @@ export function TableReelSheet({
       : selectedMomentKind === "clapback" && selectedClapBack
         ? selectedClapBack.authorName
         : selectedRoast.authorName;
+  const previewAudioRoast =
+    momentSheetOpen && momentTab === "audio" && browsingRoast
+      ? browsingRoast
+      : activeRoast;
+
+  const slicedClipWords: TranscriptWordTiming[] = useMemo(() => {
+    const isAudioMode =
+      (momentSheetOpen && momentTab === "audio" && browsingHasAudio) ||
+      selectedMomentKind === "audio";
+    if (!isAudioMode) return [];
+    const words = previewAudioRoast?.word_timings ?? [];
+    if (words.length === 0) return [];
+    return words.filter(
+      (w) => w.endSec > trimStartSec + 0.03 && w.startSec < trimEndSec - 0.03
+    );
+  }, [
+    momentSheetOpen,
+    momentTab,
+    browsingHasAudio,
+    selectedMomentKind,
+    previewAudioRoast?.word_timings,
+    trimStartSec,
+    trimEndSec,
+  ]);
+
   const smackShotDisplayText = useMemo(() => {
     if (selectedMomentKind === "award" && selectedAward) {
       return selectedAward.reason;
@@ -689,18 +715,10 @@ export function TableReelSheet({
     if (selectedMomentKind === "clapback" && selectedClapBack) {
       return selectedClapBack.text;
     }
+    if (slicedClipWords.length > 0) {
+      return slicedClipWords.map((w) => w.word).join(" ");
+    }
     if (selectedBeat) {
-      const words = activeRoast?.word_timings ?? [];
-      if (words.length > 0) {
-        const sliced = words
-          .filter(
-            (w) => w.endSec > trimStartSec + 0.05 && w.startSec < trimEndSec - 0.05
-          )
-          .map((w) => w.word);
-        if (sliced.length > 0) {
-          return sliced.join(" ");
-        }
-      }
       return selectedBeat.text;
     }
     return selectedRoast.text;
@@ -708,10 +726,8 @@ export function TableReelSheet({
     selectedMomentKind,
     selectedAward,
     selectedClapBack,
+    slicedClipWords,
     selectedBeat,
-    activeRoast?.word_timings,
-    trimStartSec,
-    trimEndSec,
     selectedRoast.text,
   ]);
   const smackShotSecondaryAuthor =
@@ -725,21 +741,34 @@ export function TableReelSheet({
 
   // Total untrimmed duration for the currently selected roast + clap back
   const totalClipDurationSec = useMemo(() => {
+    const isBrowsingAudio =
+      momentSheetOpen && momentTab === "audio" && browsingHasAudio;
     if (
-      selectedRoast.isFullRoast &&
+      (selectedRoast.isFullRoast || isBrowsingAudio) &&
       decodedAudioDuration &&
-      decodedAudioDuration > 2
+      decodedAudioDuration > 1
     ) {
-      return Math.ceil(
-        decodedAudioDuration +
-          (selectedClapBack ? selectedClapBack.estimatedDurationSec + 0.4 : 0)
+      return Number(
+        (
+          decodedAudioDuration +
+          (!isBrowsingAudio && selectedClapBack
+            ? selectedClapBack.estimatedDurationSec + 0.4
+            : 0)
+        ).toFixed(2)
       );
     }
     const base =
       selectedRoast.estimatedDurationSec +
       (selectedClapBack ? selectedClapBack.estimatedDurationSec + 0.4 : 0);
     return Math.max(4, Math.round(base));
-  }, [selectedRoast, selectedClapBack, decodedAudioDuration]);
+  }, [
+    momentSheetOpen,
+    momentTab,
+    browsingHasAudio,
+    selectedRoast,
+    selectedClapBack,
+    decodedAudioDuration,
+  ]);
 
   // Reset trim window sensibly whenever clip duration or preset changes
   useEffect(() => {
@@ -785,7 +814,7 @@ export function TableReelSheet({
   const isTrimmedWindow =
     trimStartSec > 0.08 || trimEndSec < totalClipDurationSec - 0.15;
 
-  const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedBeat?.index ?? "none"}|${selectedAward?.id ?? "none"}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
+  const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedBeat?.index ?? "none"}|${selectedAward?.id ?? "none"}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(2)}-${trimEndSec.toFixed(2)}`;
 
   const replacePhotoBlobUrl = useCallback((nextUrl: string | null) => {
     if (activePhotoUrlRef.current && activePhotoUrlRef.current !== nextUrl) {
@@ -1067,18 +1096,18 @@ export function TableReelSheet({
           const channel = audioBuffer.getChannelData(0);
           const blockSize = Math.max(
             1,
-            Math.floor(channel.length / WAVEFORM_BAR_COUNT)
+            Math.floor(channel.length / HIGH_RES_PEAK_COUNT)
           );
           const rawPeaks: number[] = [];
           let maxPeak = 0.01;
-          for (let i = 0; i < WAVEFORM_BAR_COUNT; i++) {
+          for (let i = 0; i < HIGH_RES_PEAK_COUNT; i++) {
             const start = i * blockSize;
             let sum = 0;
             let count = 0;
             for (
               let j = start;
               j < Math.min(channel.length, start + blockSize);
-              j += 16
+              j += 8
             ) {
               sum += Math.abs(channel[j]);
               count++;
@@ -1116,10 +1145,10 @@ export function TableReelSheet({
   );
 
   const activeClipBleepSpans = useMemo(() => {
-    const words = activeRoast?.word_timings ?? [];
+    const words = previewAudioRoast?.word_timings ?? [];
     if (words.length === 0) return [];
     return findProfanitySpans(words, 0.04);
-  }, [activeRoast?.word_timings]);
+  }, [previewAudioRoast?.word_timings]);
 
   const stopPreviewBleep = useCallback(() => {
     if (bleepOscRef.current) {
@@ -1195,21 +1224,36 @@ export function TableReelSheet({
     }
 
     const audioEl = previewAudioRef.current;
+    const isBrowsingAudio =
+      momentSheetOpen && momentTab === "audio" && browsingHasAudio;
     const canUseRealAudio =
       Boolean(previewAudioSrc && audioEl) &&
-      (selectedRoast.isFullRoast || selectedRoast.approxStartOffsetSec === 0);
+      (isBrowsingAudio ||
+        selectedRoast.isFullRoast ||
+        selectedRoast.approxStartOffsetSec === 0);
 
     if (canUseRealAudio && audioEl) {
-      const startAt = selectedRoast.isFullRoast
-        ? trimStartSec
-        : selectedRoast.approxStartOffsetSec + trimStartSec;
+      const startAt =
+        isBrowsingAudio || selectedRoast.isFullRoast
+          ? trimStartSec
+          : selectedRoast.approxStartOffsetSec + trimStartSec;
       const endAt = startAt + exactClipDurationSec;
+      const desiredTime = Math.min(
+        Math.max(startAt, endAt - 0.05),
+        Math.max(startAt, startAt + previewCurrentSec)
+      );
 
+      // Always seek to the exact trimmed start (+ current relative playhead) when starting playback
       if (
-        audioEl.currentTime < startAt - 0.15 ||
-        audioEl.currentTime >= endAt - 0.1
+        audioEl.currentTime < startAt - 0.04 ||
+        audioEl.currentTime >= endAt - 0.04 ||
+        Math.abs(audioEl.currentTime - desiredTime) > 0.08
       ) {
-        audioEl.currentTime = startAt;
+        try {
+          audioEl.currentTime = desiredTime;
+        } catch {
+          // Ignore if metadata not yet loaded
+        }
       }
       void audioEl.play().catch(() => {});
 
@@ -1224,10 +1268,27 @@ export function TableReelSheet({
         } else {
           setPreviewBleepActive(false);
         }
-        if (rel >= exactClipDurationSec) {
-          audioEl.currentTime = startAt;
-          setPreviewCurrentSec(0);
+        if (curAbs >= endAt - 0.02 || rel >= exactClipDurationSec - 0.02) {
           setPreviewBleepActive(false);
+          if (autoPreviewTimerRef.current) {
+            window.clearTimeout(autoPreviewTimerRef.current);
+            autoPreviewTimerRef.current = null;
+            audioEl.pause();
+            try {
+              audioEl.currentTime = startAt;
+            } catch {
+              // ignore
+            }
+            setPreviewCurrentSec(0);
+            setIsPreviewPlaying(false);
+          } else {
+            try {
+              audioEl.currentTime = startAt;
+            } catch {
+              // ignore
+            }
+            setPreviewCurrentSec(0);
+          }
         } else {
           setPreviewCurrentSec(rel);
         }
@@ -1258,6 +1319,9 @@ export function TableReelSheet({
     open,
     isPreviewPlaying,
     studioStep,
+    momentSheetOpen,
+    momentTab,
+    browsingHasAudio,
     previewAudioSrc,
     selectedRoast.id,
     selectedRoast.isFullRoast,
@@ -1692,8 +1756,8 @@ export function TableReelSheet({
             initStart + dSec
           )
         );
-        latestStart = Number(clampedStart.toFixed(1));
-        latestEnd = Number((clampedStart + windowLen).toFixed(1));
+        latestStart = Number(clampedStart.toFixed(2));
+        latestEnd = Number((clampedStart + windowLen).toFixed(2));
         setTrimStartSec(latestStart);
         setTrimEndSec(latestEnd);
         setPreviewCurrentSec(0);
@@ -1702,7 +1766,7 @@ export function TableReelSheet({
           0,
           Math.min(initEnd - minWindow, initStart + dSec)
         );
-        latestStart = Number(nextStart.toFixed(1));
+        latestStart = Number(nextStart.toFixed(2));
         setTrimStartSec(latestStart);
         setPreviewCurrentSec(0);
       } else {
@@ -1710,7 +1774,7 @@ export function TableReelSheet({
           totalClipDurationSec,
           Math.max(initStart + minWindow, initEnd + dSec)
         );
-        latestEnd = Number(nextEnd.toFixed(1));
+        latestEnd = Number(nextEnd.toFixed(2));
         setTrimEndSec(latestEnd);
         setPreviewCurrentSec(0);
       }
@@ -1832,6 +1896,12 @@ export function TableReelSheet({
       }
       formData.append("background", bgBlob, "bg_9x16.png");
       formData.append("roastText", selectedRoast.text);
+      formData.append(
+        "useFullRoastAudio",
+        selectedRoast.isFullRoast || selectedMomentKind === "audio"
+          ? "true"
+          : "false"
+      );
       if (selectedClapBack) {
         formData.append("clapBackText", selectedClapBack.text);
       }
@@ -1982,12 +2052,35 @@ export function TableReelSheet({
   );
 
   const activePreviewState = useMemo(() => {
-    const progress =
-      selectedDurationSec > 0
-        ? Math.max(0, Math.min(0.999, previewCurrentSec / selectedDurationSec))
-        : 0;
     const totalWords = previewChunks.reduce((acc, c) => acc + c.words.length, 0);
-    const targetGlobalWord = Math.floor(progress * Math.max(1, totalWords));
+    let targetGlobalWord = 0;
+
+    if (
+      slicedClipWords.length > 0 &&
+      !selectedClapBack &&
+      slicedClipWords.length === totalWords
+    ) {
+      const absSec = trimStartSec + previewCurrentSec;
+      let matchedWordIdx = 0;
+      for (let i = 0; i < slicedClipWords.length; i++) {
+        if (absSec >= slicedClipWords[i].startSec - 0.03) {
+          matchedWordIdx = i;
+        } else {
+          break;
+        }
+      }
+      targetGlobalWord = matchedWordIdx;
+    } else {
+      const progress =
+        exactClipDurationSec > 0
+          ? Math.max(
+              0,
+              Math.min(0.999, previewCurrentSec / exactClipDurationSec)
+            )
+          : 0;
+      targetGlobalWord = Math.floor(progress * Math.max(1, totalWords));
+    }
+
     let seen = 0;
     for (const chunk of previewChunks) {
       if (targetGlobalWord < seen + chunk.words.length) {
@@ -2000,16 +2093,14 @@ export function TableReelSheet({
     }
     const first = previewChunks[0];
     return { chunk: first, activeWordIdx: 0 };
-  }, [previewChunks, previewCurrentSec, selectedDurationSec]);
-
-  const waveformBars = useMemo(
-    () =>
-      decodedPeaks ??
-      buildSyntheticWaveform(
-        `${selectedRoast.text}|${selectedClapBack?.text ?? ""}`
-      ),
-    [decodedPeaks, selectedRoast.text, selectedClapBack?.text]
-  );
+  }, [
+    previewChunks,
+    slicedClipWords,
+    selectedClapBack,
+    trimStartSec,
+    previewCurrentSec,
+    exactClipDurationSec,
+  ]);
 
   const browsingSelectedBeat: BeatTiming | null = useMemo(() => {
     if (
@@ -2051,6 +2142,54 @@ export function TableReelSheet({
       zoomSpanSec: Math.max(2, end - start),
     };
   }, [browsingSelectedBeat, totalClipDurationSec, trimStartSec, trimEndSec]);
+
+  const waveformBars = useMemo(() => {
+    if (
+      !decodedPeaks ||
+      decodedPeaks.length === 0 ||
+      !decodedAudioDuration ||
+      decodedAudioDuration <= 0
+    ) {
+      return buildSyntheticWaveform(
+        `${selectedRoast.text}|${selectedClapBack?.text ?? ""}`
+      );
+    }
+    const out: number[] = [];
+    for (let b = 0; b < WAVEFORM_BAR_COUNT; b++) {
+      const segStartSec = zoomStartSec + (b / WAVEFORM_BAR_COUNT) * zoomSpanSec;
+      const segEndSec =
+        zoomStartSec + ((b + 1) / WAVEFORM_BAR_COUNT) * zoomSpanSec;
+      const idxStart = Math.max(
+        0,
+        Math.min(
+          decodedPeaks.length - 1,
+          Math.floor((segStartSec / decodedAudioDuration) * decodedPeaks.length)
+        )
+      );
+      const idxEnd = Math.max(
+        idxStart + 1,
+        Math.min(
+          decodedPeaks.length,
+          Math.ceil((segEndSec / decodedAudioDuration) * decodedPeaks.length)
+        )
+      );
+      let peakMax = 0.18;
+      for (let k = idxStart; k < idxEnd; k++) {
+        if (decodedPeaks[k] > peakMax) {
+          peakMax = decodedPeaks[k];
+        }
+      }
+      out.push(peakMax);
+    }
+    return out;
+  }, [
+    decodedPeaks,
+    decodedAudioDuration,
+    zoomStartSec,
+    zoomSpanSec,
+    selectedRoast.text,
+    selectedClapBack?.text,
+  ]);
 
   const trimLeftPct =
     zoomSpanSec > 0
@@ -3415,9 +3554,9 @@ export function TableReelSheet({
                                               beatWords.map((w, wIdx) => {
                                                 const inTrim =
                                                   w.endSec >
-                                                    trimStartSec + 0.05 &&
+                                                    trimStartSec + 0.03 &&
                                                   w.startSec <
-                                                    trimEndSec - 0.05;
+                                                    trimEndSec - 0.03;
                                                 const isSpoken =
                                                   isPreviewPlaying &&
                                                   inTrim &&
@@ -3441,45 +3580,53 @@ export function TableReelSheet({
                                                             trimEndSec) /
                                                           2;
                                                         if (w.startSec < mid) {
-                                                          const nextStart =
+                                                          const paddedStart =
                                                             Math.max(
                                                               0,
-                                                              Math.min(
-                                                                trimEndSec -
-                                                                  minWindow,
-                                                                w.startSec
-                                                              )
+                                                              w.startSec - 0.04
+                                                            );
+                                                          const nextStart =
+                                                            Number(
+                                                              Math.max(
+                                                                0,
+                                                                Math.min(
+                                                                  trimEndSec -
+                                                                    minWindow,
+                                                                  paddedStart
+                                                                )
+                                                              ).toFixed(2)
                                                             );
                                                           setTrimStartSec(
-                                                            Number(
-                                                              nextStart.toFixed(
-                                                                1
-                                                              )
-                                                            )
+                                                            nextStart
                                                           );
                                                           triggerBriefPreview(
                                                             nextStart,
                                                             nextStart
                                                           );
                                                         } else {
-                                                          const nextEnd =
+                                                          const paddedEnd =
                                                             Math.min(
                                                               totalClipDurationSec,
-                                                              Math.max(
-                                                                trimStartSec +
-                                                                  minWindow,
-                                                                w.endSec
-                                                              )
+                                                              w.endSec + 0.08
+                                                            );
+                                                          const nextEnd =
+                                                            Number(
+                                                              Math.min(
+                                                                totalClipDurationSec,
+                                                                Math.max(
+                                                                  trimStartSec +
+                                                                    minWindow,
+                                                                  paddedEnd
+                                                                )
+                                                              ).toFixed(2)
                                                             );
                                                           setTrimEndSec(
-                                                            Number(
-                                                              nextEnd.toFixed(1)
-                                                            )
+                                                            nextEnd
                                                           );
                                                           const seekAt =
                                                             Math.max(
                                                               trimStartSec,
-                                                              nextEnd - 2
+                                                              nextEnd - 1.8
                                                             );
                                                           triggerBriefPreview(
                                                             seekAt,

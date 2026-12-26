@@ -49,6 +49,10 @@ function sha256Hex(input: Buffer | string): string {
   return createHash("sha256").update(input).digest("hex");
 }
 
+function normalizeScriptForMatch(input: string): string {
+  return input.replace(/\r\n?/g, "\n").replace(/\s+/g, " ").trim();
+}
+
 async function probeAudioDurationSeconds(
   filePath: string,
   fallbackDurationSec: number
@@ -155,6 +159,7 @@ export async function POST(req: NextRequest) {
     }
 
     const roastTextRaw = formData.get("roastText");
+    const useFullRoastAudioRaw = formData.get("useFullRoastAudio");
     const clapBackTextRaw = formData.get("clapBackText");
     const censorRaw =
       formData.get("censorProfanity") ?? formData.get("socialSafe");
@@ -172,11 +177,16 @@ export async function POST(req: NextRequest) {
     const effectiveExplicitMode = Boolean(
       targetRoast?.explicitMode ?? receipt.explicitMode
     );
+    const useFullRoastAudio =
+      useFullRoastAudioRaw === "true" || useFullRoastAudioRaw === "1";
 
     const roastText =
       typeof roastTextRaw === "string" && roastTextRaw.trim()
-        ? roastTextRaw.trim().slice(0, 1400)
-        : (effectiveRoastScript ?? "").trim().slice(0, 1400);
+        ? roastTextRaw.replace(/\r\n?/g, "\n").trim().slice(0, 4000)
+        : (effectiveRoastScript ?? "")
+            .replace(/\r\n?/g, "\n")
+            .trim()
+            .slice(0, 4000);
 
     if (!roastText) {
       return NextResponse.json(
@@ -215,12 +225,14 @@ export async function POST(req: NextRequest) {
     const roastLocale = normalizeLocale(targetRoast?.locale ?? receipt.locale);
     const cacheKey = sha256Hex(
       JSON.stringify({
+        v: 2,
         bgHash,
+        roastId: targetRoast?.id ?? null,
         roastText,
         clapBackText,
         socialSafe,
-        trimStart: hasRequestedTrim ? parsedTrimStart.toFixed(1) : null,
-        trimEnd: hasRequestedTrim ? parsedTrimEnd.toFixed(1) : null,
+        trimStart: hasRequestedTrim ? parsedTrimStart.toFixed(2) : null,
+        trimEnd: hasRequestedTrim ? parsedTrimEnd.toFixed(2) : null,
         persona: effectivePersonaId,
         locale: roastLocale,
       })
@@ -302,12 +314,15 @@ export async function POST(req: NextRequest) {
       alignment: ElevenLabsAlignment;
       durationSec: number;
     }> {
-      if (
+      const matchesFullRoast =
         params.reuseFullRoastIfMatching &&
-        effectiveRoastScript &&
-        effectiveRoastScript.trim() === params.text.trim() &&
-        effectiveRoastAlignment
-      ) {
+        Boolean(effectiveRoastAlignment) &&
+        (useFullRoastAudio ||
+          (Boolean(effectiveRoastScript) &&
+            normalizeScriptForMatch(effectiveRoastScript!) ===
+              normalizeScriptForMatch(params.text)));
+
+      if (matchesFullRoast && effectiveRoastAlignment) {
         let roastIdParam: string | null = targetRoast?.id ?? null;
         if (!roastIdParam && effectiveRoastAudioUrl) {
           try {

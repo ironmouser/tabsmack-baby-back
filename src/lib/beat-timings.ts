@@ -33,20 +33,36 @@ function extractAlignedWords(alignment: ElevenLabsAlignment): AlignedWord[] {
   let wordStart: number | null = null;
   let wordEnd = 0;
 
+  const flush = () => {
+    if (buf.length > 0 && wordStart !== null) {
+      const norm = normalizeWord(buf);
+      if (norm.length > 0) {
+        words.push({ norm, startSec: wordStart, endSec: wordEnd });
+      }
+    }
+    buf = "";
+    wordStart = null;
+  };
+
   for (let i = 0; i < characters.length; i++) {
     const ch = characters[i] ?? "";
+
+    // Strip injected SSML <break .../> tags so they never pollute word matching
+    if (ch === "<") {
+      const lookahead = characters.slice(i, i + 48).join("");
+      const ssmlMatch = lookahead.match(/^<break\b[^>]*\/?>/i);
+      if (ssmlMatch) {
+        flush();
+        i += ssmlMatch[0].length - 1;
+        continue;
+      }
+    }
+
     const st = starts[i] ?? wordEnd;
     const en = ends[i] ?? st;
 
     if (/\s/.test(ch)) {
-      if (buf.length > 0 && wordStart !== null) {
-        const norm = normalizeWord(buf);
-        if (norm.length > 0) {
-          words.push({ norm, startSec: wordStart, endSec: wordEnd });
-        }
-        buf = "";
-        wordStart = null;
-      }
+      flush();
     } else {
       if (wordStart === null) wordStart = st;
       wordEnd = Math.max(wordEnd, en);
@@ -54,12 +70,7 @@ function extractAlignedWords(alignment: ElevenLabsAlignment): AlignedWord[] {
     }
   }
 
-  if (buf.length > 0 && wordStart !== null) {
-    const norm = normalizeWord(buf);
-    if (norm.length > 0) {
-      words.push({ norm, startSec: wordStart, endSec: wordEnd });
-    }
-  }
+  flush();
 
   return words;
 }
@@ -140,11 +151,16 @@ export function computeBeatTimings(
 
   let wordCursor = 0;
   let charCursor = 0;
+  const alignmentHasLiteralCurrency = Boolean(
+    alignment?.characters?.includes("$")
+  );
   const rawBeats: Array<{ index: number; text: string; startSec: number; endSec: number }> = [];
 
   for (let index = 0; index < paragraphs.length; index++) {
     const text = paragraphs[index];
-    const spokenText = normalizeCurrencyForTts(text, locale);
+    const spokenText = alignmentHasLiteralCurrency
+      ? text
+      : normalizeCurrencyForTts(text, locale);
     const pWords = spokenText
       .split(/\s+/)
       .map(normalizeWord)
@@ -170,7 +186,10 @@ export function computeBeatTimings(
       : findSequenceStart(
           alignedWords,
           pWords.slice(-2),
-          Math.min(alignedWords.length - 1, startIdx + Math.max(0, pWords.length - 4))
+          Math.min(
+            alignedWords.length - 1,
+            startIdx + Math.max(0, pWords.length - 8)
+          )
         );
 
     if (endIdx === -1 || endIdx < startIdx) {
@@ -288,51 +307,70 @@ export function computeTranscriptWordTimings(
 
     for (let wIdx = 0; wIdx < rawWords.length; wIdx++) {
       const rawWord = rawWords[wIdx];
+      const rawNorm = normalizeWord(rawWord);
       const expandedNorms = normalizeCurrencyForTts(rawWord, locale)
         .split(/\s+/)
         .map(normalizeWord)
         .filter(Boolean);
-      const norm = expandedNorms[0] ?? "";
+      const isExpandedCurrency =
+        expandedNorms.length > 1 ||
+        (expandedNorms.length === 1 && expandedNorms[0] !== rawNorm);
 
-      let matchedIdx = -1;
-      if (norm.length > 0) {
-        const searchLimit = Math.min(alignedWords.length, alignedCursor + 12);
+      let matchedStartIdx = -1;
+      let matchedEndIdx = -1;
+      const searchLimit = Math.min(alignedWords.length, alignedCursor + 14);
+
+      if (isExpandedCurrency && expandedNorms.length > 0) {
+        // Support both currency-normalized TTS alignments ("28 dollars and 58 cents")
+        // and pre-existing literal currency alignments ("$28.58" -> "2858").
         for (let k = alignedCursor; k < searchLimit; k++) {
-          if (alignedWords[k].norm === norm) {
-            matchedIdx = k;
+          if (
+            expandedNorms.length >= 2 &&
+            k + 1 < alignedWords.length &&
+            alignedWords[k].norm === expandedNorms[0] &&
+            alignedWords[k + 1].norm === expandedNorms[1]
+          ) {
+            matchedStartIdx = k;
+            matchedEndIdx = k + 1;
+            let probe = k + 2;
+            for (let eIdx = 2; eIdx < expandedNorms.length; eIdx++) {
+              if (
+                probe < alignedWords.length &&
+                alignedWords[probe].norm === expandedNorms[eIdx]
+              ) {
+                matchedEndIdx = probe;
+                probe++;
+              } else {
+                break;
+              }
+            }
+            break;
+          }
+          if (rawNorm.length > 0 && alignedWords[k].norm === rawNorm) {
+            matchedStartIdx = k;
+            matchedEndIdx = k;
+            break;
+          }
+        }
+      } else if (rawNorm.length > 0) {
+        for (let k = alignedCursor; k < searchLimit; k++) {
+          if (alignedWords[k].norm === rawNorm) {
+            matchedStartIdx = k;
+            matchedEndIdx = k;
             break;
           }
         }
       }
 
-      if (matchedIdx !== -1) {
-        let lastMatchedIdx = matchedIdx;
-        if (expandedNorms.length > 1) {
-          let probe = matchedIdx + 1;
-          for (let eIdx = 1; eIdx < expandedNorms.length; eIdx++) {
-            if (
-              probe < alignedWords.length &&
-              alignedWords[probe].norm === expandedNorms[eIdx]
-            ) {
-              lastMatchedIdx = probe;
-              probe++;
-            } else {
-              break;
-            }
-          }
-        }
-        const startWord = alignedWords[matchedIdx];
-        const endWord = alignedWords[lastMatchedIdx];
+      if (matchedStartIdx !== -1 && matchedEndIdx !== -1) {
+        const startWord = alignedWords[matchedStartIdx];
+        const endWord = alignedWords[matchedEndIdx];
         result.push({
           word: rawWord,
-          startSec: roundSec(
-            Math.max(beatStart, Math.min(beatEnd - 0.05, startWord.startSec))
-          ),
-          endSec: roundSec(
-            Math.max(startWord.startSec + 0.05, Math.min(beatEnd, endWord.endSec))
-          ),
+          startSec: roundSec(Math.max(0, startWord.startSec)),
+          endSec: roundSec(Math.max(startWord.startSec + 0.05, endWord.endSec)),
         });
-        alignedCursor = lastMatchedIdx + 1;
+        alignedCursor = matchedEndIdx + 1;
       } else {
         const frac = wIdx / rawWords.length;
         const nextFrac = (wIdx + 1) / rawWords.length;

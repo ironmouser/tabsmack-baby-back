@@ -301,10 +301,9 @@ export async function getReceiptStateBySlug(
   const hydratedRoasts: HydratedRoast[] = roastRows.map((r) => {
     const rLocale = normalizeLocale(r.locale);
     const resolvedBeats =
-      r.beatTimings ??
-      (r.script && r.alignmentJson
+      r.script && r.alignmentJson
         ? computeBeatTimings(r.script, r.alignmentJson, rLocale)
-        : null);
+        : (r.beatTimings ?? null);
     const resolvedWords = r.script
       ? computeTranscriptWordTimings(
           r.script,
