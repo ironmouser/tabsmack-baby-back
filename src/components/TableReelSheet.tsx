@@ -1342,7 +1342,7 @@ export function TableReelSheet({
     if (studioStep !== "handoff") {
       return;
     }
-    if (reelFile && loadedExistingReelUrlRef.current === existingReelUrl) {
+    if (loadedExistingReelUrlRef.current === existingReelUrl) {
       return;
     }
     let cancelled = false;
@@ -1377,7 +1377,6 @@ export function TableReelSheet({
     open,
     studioStep,
     existingReelUrl,
-    reelFile,
     slug,
     currentSelectionSignature,
     replaceReelObjectUrl,
@@ -1929,6 +1928,10 @@ export function TableReelSheet({
       }
       formData.append("background", bgBlob, "bg_9x16.png");
       formData.append("roastText", selectedRoast.text);
+      const displayClipQuote = censorProfanity
+        ? maskProfanityText(smackShotDisplayText)
+        : smackShotDisplayText;
+      formData.append("displayQuoteText", displayClipQuote);
       formData.append(
         "useFullRoastAudio",
         selectedRoast.isFullRoast || selectedMomentKind === "audio"

@@ -159,6 +159,7 @@ export async function POST(req: NextRequest) {
     }
 
     const roastTextRaw = formData.get("roastText");
+    const displayQuoteTextRaw = formData.get("displayQuoteText");
     const useFullRoastAudioRaw = formData.get("useFullRoastAudio");
     const clapBackTextRaw = formData.get("clapBackText");
     const censorRaw =
@@ -187,6 +188,11 @@ export async function POST(req: NextRequest) {
             .replace(/\r\n?/g, "\n")
             .trim()
             .slice(0, 4000);
+
+    const displayQuoteText =
+      typeof displayQuoteTextRaw === "string" && displayQuoteTextRaw.trim()
+        ? displayQuoteTextRaw.replace(/\r\n?/g, "\n").trim().slice(0, 400)
+        : roastText.slice(0, 400);
 
     if (!roastText) {
       return NextResponse.json(
@@ -660,7 +666,7 @@ export async function POST(req: NextRequest) {
         s3Key,
         videoUrl,
         cacheKey,
-        quoteText: roastText,
+        quoteText: displayQuoteText,
         clapBackText: clapBackText || null,
         createdBy: creatorName,
         createdAt: now,
