@@ -299,13 +299,19 @@ export async function getReceiptStateBySlug(
   });
 
   const hydratedRoasts: HydratedRoast[] = roastRows.map((r) => {
+    const rLocale = normalizeLocale(r.locale);
     const resolvedBeats =
       r.beatTimings ??
       (r.script && r.alignmentJson
-        ? computeBeatTimings(r.script, r.alignmentJson)
+        ? computeBeatTimings(r.script, r.alignmentJson, rLocale)
         : null);
     const resolvedWords = r.script
-      ? computeTranscriptWordTimings(r.script, r.alignmentJson, resolvedBeats)
+      ? computeTranscriptWordTimings(
+          r.script,
+          r.alignmentJson,
+          resolvedBeats,
+          rLocale
+        )
       : null;
 
     return {

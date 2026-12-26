@@ -611,7 +611,7 @@ async function executeRoastGeneration(params: {
             ) ?? persona.voiceSettings,
           dinerNames,
         });
-      const beatTimings = computeBeatTimings(script, alignment);
+      const beatTimings = computeBeatTimings(script, alignment, roastLocale);
       roastAudioUrl = await uploadRoastAudio({
         buffer: audioBuffer,
         slug,

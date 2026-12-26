@@ -546,16 +546,13 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      const trimInputArgs = activeTrim
-        ? [
-            "-ss",
-            activeTrim.startSec.toFixed(3),
-            "-to",
-            activeTrim.endSec.toFixed(3),
-          ]
-        : [];
+      // Use sample-accurate filtergraph `atrim` + `asetpts` instead of input `-ss`/`-to` + `-t`
+      // so the exact user-cropped clip is rendered and the final audio tail is never truncated.
+      const atrimFilter = activeTrim
+        ? `atrim=start=${activeTrim.startSec.toFixed(3)}:end=${activeTrim.endSec.toFixed(3)},asetpts=PTS-STARTPTS`
+        : null;
 
-      let ffmpegArgs: string[];
+      let filterComplex: string;
       if (bleepSpans.length > 0) {
         const enableExpr = bleepSpans
           .map(
@@ -563,81 +560,58 @@ export async function POST(req: NextRequest) {
               `between(t,${s.startSec.toFixed(3)},${s.endSec.toFixed(3)})`
           )
           .join("+");
-        const filterComplex = [
+        const voiceChain = atrimFilter
+          ? `[1:a]${atrimFilter},volume=enable='${enableExpr}':volume=0[voice]`
+          : `[1:a]volume=enable='${enableExpr}':volume=0[voice]`;
+        filterComplex = [
           `[0:v]ass=${assPath}:fontsdir=./fonts,format=yuv420p[vout]`,
-          `[1:a]volume=enable='${enableExpr}':volume=0[voice]`,
-          `sine=frequency=1000:duration=${Math.max(0.5, clipDurSec).toFixed(3)},volume=0.25,volume=enable='not(${enableExpr})':volume=0[bleep]`,
+          voiceChain,
+          `sine=frequency=1000:duration=${Math.max(0.5, clipDurSec + 0.5).toFixed(3)},volume=0.25,volume=enable='not(${enableExpr})':volume=0[bleep]`,
           `[voice][bleep]amix=inputs=2:duration=first:normalize=0[aout]`,
         ].join(";");
-
-        ffmpegArgs = [
-          "-y",
-          "-loop",
-          "1",
-          "-i",
-          bgPath,
-          ...trimInputArgs,
-          "-i",
-          audioMp3Path,
-          "-filter_complex",
-          filterComplex,
-          "-map",
-          "[vout]",
-          "-map",
-          "[aout]",
-          "-c:v",
-          "libx264",
-          "-preset",
-          "veryfast",
-          "-tune",
-          "stillimage",
-          "-crf",
-          "24",
-          "-threads",
-          "2",
-          "-c:a",
-          "aac",
-          "-b:a",
-          "128k",
-          ...(activeTrim ? ["-t", clipDurSec.toFixed(3)] : []),
-          "-shortest",
-          "-movflags",
-          "+faststart",
-          outputMp4Path,
-        ];
       } else {
-        ffmpegArgs = [
-          "-y",
-          "-loop",
-          "1",
-          "-i",
-          bgPath,
-          ...trimInputArgs,
-          "-i",
-          audioMp3Path,
-          "-vf",
-          `ass=${assPath}:fontsdir=./fonts,format=yuv420p`,
-          "-c:v",
-          "libx264",
-          "-preset",
-          "veryfast",
-          "-tune",
-          "stillimage",
-          "-crf",
-          "24",
-          "-threads",
-          "2",
-          "-c:a",
-          "aac",
-          "-b:a",
-          "128k",
-          ...(activeTrim ? ["-t", clipDurSec.toFixed(3)] : []),
-          "-shortest",
-          "-movflags",
-          "+faststart",
-          outputMp4Path,
-        ];
+        const voiceChain = atrimFilter
+          ? `[1:a]${atrimFilter}[aout]`
+          : `[1:a]anull[aout]`;
+        filterComplex = [
+          `[0:v]ass=${assPath}:fontsdir=./fonts,format=yuv420p[vout]`,
+          voiceChain,
+        ].join(";");
       }
+
+      const ffmpegArgs: string[] = [
+        "-y",
+        "-loop",
+        "1",
+        "-i",
+        bgPath,
+        "-i",
+        audioMp3Path,
+        "-filter_complex",
+        filterComplex,
+        "-map",
+        "[vout]",
+        "-map",
+        "[aout]",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-tune",
+        "stillimage",
+        "-crf",
+        "24",
+        "-threads",
+        "2",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-shortest",
+        "-movflags",
+        "+faststart",
+        outputMp4Path,
+      ];
 
       await execFileAsync(ffmpegBin, ffmpegArgs, {
         cwd: process.cwd(),

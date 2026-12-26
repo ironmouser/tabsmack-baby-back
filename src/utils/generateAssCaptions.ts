@@ -1,4 +1,5 @@
 import type { ElevenLabsAlignment } from "@/db/schema";
+import { collapseSpokenCurrencyWords } from "@/lib/currency-tts";
 import { maskProfanityText } from "@/lib/profanity-censor";
 
 export interface TimedWord {
@@ -98,7 +99,7 @@ export function groupCharactersIntoWords(
   }
 
   flushWord();
-  return words;
+  return collapseSpokenCurrencyWords(words);
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { BeatTiming, ElevenLabsAlignment } from "@/db/schema";
+import { normalizeCurrencyForTts, type TtsLocale } from "@/lib/currency-tts";
 
 export interface TranscriptWordTiming {
   word: string;
@@ -93,10 +94,13 @@ function findSequenceStart(
 /**
  * Splits a roast script on `\n\n` paragraph breaks and maps each beat
  * to its `[startSec, endSec]` window in the ElevenLabs character alignment.
+ * Matches against currency-normalized beat text while storing the original
+ * display text (`$29.32`) in `beat.text`.
  */
 export function computeBeatTimings(
   script: string,
-  alignment: ElevenLabsAlignment | null | undefined
+  alignment: ElevenLabsAlignment | null | undefined,
+  locale: TtsLocale = "en"
 ): BeatTiming[] {
   const paragraphs = script
     .split(/\n\n+/)
@@ -140,7 +144,8 @@ export function computeBeatTimings(
 
   for (let index = 0; index < paragraphs.length; index++) {
     const text = paragraphs[index];
-    const pWords = text
+    const spokenText = normalizeCurrencyForTts(text, locale);
+    const pWords = spokenText
       .split(/\s+/)
       .map(normalizeWord)
       .filter(Boolean);
@@ -223,11 +228,14 @@ export function computeBeatTimings(
 /**
  * Maps every whitespace-delimited word in `script` to `[startSec, endSec]`
  * using ElevenLabs character alignment (with beat-bounded proportional fallback).
+ * Expands display currency tokens (`$29.32`) into spoken words when matching
+ * alignment so timestamps remain accurately synced across expanded amounts.
  */
 export function computeTranscriptWordTimings(
   script: string,
   alignment: ElevenLabsAlignment | null | undefined,
-  beatTimings?: BeatTiming[] | null
+  beatTimings?: BeatTiming[] | null,
+  locale: TtsLocale = "en"
 ): TranscriptWordTiming[] {
   const paragraphs = script
     .split(/\n\n+/)
@@ -240,7 +248,7 @@ export function computeTranscriptWordTimings(
   const beats =
     beatTimings && beatTimings.length > 0
       ? beatTimings
-      : computeBeatTimings(script, alignment);
+      : computeBeatTimings(script, alignment, locale);
 
   const result: TranscriptWordTiming[] = [];
   let alignedCursor = 0;
@@ -280,11 +288,15 @@ export function computeTranscriptWordTimings(
 
     for (let wIdx = 0; wIdx < rawWords.length; wIdx++) {
       const rawWord = rawWords[wIdx];
-      const norm = normalizeWord(rawWord);
+      const expandedNorms = normalizeCurrencyForTts(rawWord, locale)
+        .split(/\s+/)
+        .map(normalizeWord)
+        .filter(Boolean);
+      const norm = expandedNorms[0] ?? "";
 
       let matchedIdx = -1;
       if (norm.length > 0) {
-        const searchLimit = Math.min(alignedWords.length, alignedCursor + 8);
+        const searchLimit = Math.min(alignedWords.length, alignedCursor + 12);
         for (let k = alignedCursor; k < searchLimit; k++) {
           if (alignedWords[k].norm === norm) {
             matchedIdx = k;
@@ -294,13 +306,33 @@ export function computeTranscriptWordTimings(
       }
 
       if (matchedIdx !== -1) {
-        const aw = alignedWords[matchedIdx];
+        let lastMatchedIdx = matchedIdx;
+        if (expandedNorms.length > 1) {
+          let probe = matchedIdx + 1;
+          for (let eIdx = 1; eIdx < expandedNorms.length; eIdx++) {
+            if (
+              probe < alignedWords.length &&
+              alignedWords[probe].norm === expandedNorms[eIdx]
+            ) {
+              lastMatchedIdx = probe;
+              probe++;
+            } else {
+              break;
+            }
+          }
+        }
+        const startWord = alignedWords[matchedIdx];
+        const endWord = alignedWords[lastMatchedIdx];
         result.push({
           word: rawWord,
-          startSec: roundSec(Math.max(beatStart, Math.min(beatEnd - 0.05, aw.startSec))),
-          endSec: roundSec(Math.max(aw.startSec + 0.05, Math.min(beatEnd, aw.endSec))),
+          startSec: roundSec(
+            Math.max(beatStart, Math.min(beatEnd - 0.05, startWord.startSec))
+          ),
+          endSec: roundSec(
+            Math.max(startWord.startSec + 0.05, Math.min(beatEnd, endWord.endSec))
+          ),
         });
-        alignedCursor = matchedIdx + 1;
+        alignedCursor = lastMatchedIdx + 1;
       } else {
         const frac = wIdx / rawWords.length;
         const nextFrac = (wIdx + 1) / rawWords.length;

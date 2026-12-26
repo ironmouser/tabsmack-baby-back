@@ -1,8 +1,11 @@
 import "server-only";
 
 import type { ElevenLabsAlignment } from "@/db/schema";
+import { normalizeCurrencyForTts, type TtsLocale } from "@/lib/currency-tts";
 import type { AppLocale } from "@/lib/i18n";
 import type { ElevenLabsVoiceSettings } from "@/lib/personas-server";
+
+export { normalizeCurrencyForTts };
 
 interface ElevenLabsWithTimestampsResponse {
   audio_base64: string;
@@ -104,7 +107,8 @@ export function formatTextForElevenLabsTts(
  */
 export function prepareTtsScript(
   scriptOrBeats: string | string[],
-  modelId: string
+  modelId: string,
+  locale: TtsLocale = "en"
 ): string {
   const rawBeats = Array.isArray(scriptOrBeats)
     ? scriptOrBeats
@@ -112,11 +116,14 @@ export function prepareTtsScript(
 
   const beats = rawBeats
     .map((beat) =>
-      beat
-        .replace(/\r\n?/g, "\n")
-        .replace(/\n/g, " ")
-        .replace(/ {2,}/g, " ")
-        .trim()
+      normalizeCurrencyForTts(
+        beat
+          .replace(/\r\n?/g, "\n")
+          .replace(/\n/g, " ")
+          .replace(/ {2,}/g, " ")
+          .trim(),
+        locale
+      )
     )
     .filter((beat) => beat.length > 0);
 
@@ -170,7 +177,7 @@ export async function synthesizeElevenLabsWithTimestamps(params: {
     params.text,
     params.dinerNames
   );
-  const ttsText = prepareTtsScript(formattedText, modelId);
+  const ttsText = prepareTtsScript(formattedText, modelId, params.locale);
 
   const res = await fetch(
     `https://api.elevenlabs.io/v1/text-to-speech/${params.voiceId}/with-timestamps?output_format=mp3_44100_128`,

@@ -756,29 +756,34 @@ export function TableReelSheet({
       }
     } else if (activePreset === "full") {
       setTrimStartSec(0);
-      setTrimEndSec(Math.min(48, totalClipDurationSec));
+      setTrimEndSec(totalClipDurationSec);
       setPreviewCurrentSec(0);
     } else if (activePreset === "clapback") {
       const win = Math.min(15, totalClipDurationSec);
       setTrimStartSec(Math.max(0, totalClipDurationSec - win));
       setTrimEndSec(totalClipDurationSec);
-      setPreviewCurrentSec(Math.max(0, totalClipDurationSec - win));
+      setPreviewCurrentSec(0);
     } else {
+      // Preserve user's custom cropped window; only clamp if total duration shrank
+      setTrimStartSec((prev) =>
+        Math.max(0, Math.min(prev, Math.max(0, totalClipDurationSec - 1.5)))
+      );
       setTrimEndSec((prev) =>
         Math.max(
           Math.min(prev, totalClipDurationSec),
-          Math.min(totalClipDurationSec, trimStartSec + 3)
+          Math.min(totalClipDurationSec, 1.5)
         )
       );
     }
-  }, [totalClipDurationSec, activePreset, trimStartSec]);
+  }, [totalClipDurationSec, activePreset, selectedBeat]);
 
+  const exactClipDurationSec = Math.max(0.5, trimEndSec - trimStartSec);
   const selectedDurationSec = Math.max(
-    2,
-    Math.round(Math.max(trimEndSec - trimStartSec, 2))
+    1,
+    Math.round(Math.max(exactClipDurationSec, 1))
   );
   const isTrimmedWindow =
-    trimStartSec > 0.2 || trimEndSec < totalClipDurationSec - 0.3;
+    trimStartSec > 0.08 || trimEndSec < totalClipDurationSec - 0.15;
 
   const currentSelectionSignature = `${activeRoast?.id ?? "default"}|${photoBlobUrl ?? "receipt"}|${selectedMomentKind}|${selectedRoast.id}|${selectedBeat?.index ?? "none"}|${selectedAward?.id ?? "none"}|${selectedClapBack?.id ?? "none"}|${socialSafe}|${trimStartSec.toFixed(1)}-${trimEndSec.toFixed(1)}`;
 
@@ -1198,7 +1203,7 @@ export function TableReelSheet({
       const startAt = selectedRoast.isFullRoast
         ? trimStartSec
         : selectedRoast.approxStartOffsetSec + trimStartSec;
-      const endAt = startAt + selectedDurationSec;
+      const endAt = startAt + exactClipDurationSec;
 
       if (
         audioEl.currentTime < startAt - 0.15 ||
@@ -1219,7 +1224,7 @@ export function TableReelSheet({
         } else {
           setPreviewBleepActive(false);
         }
-        if (rel >= selectedDurationSec) {
+        if (rel >= exactClipDurationSec) {
           audioEl.currentTime = startAt;
           setPreviewCurrentSec(0);
           setPreviewBleepActive(false);
@@ -1239,7 +1244,7 @@ export function TableReelSheet({
     const startedAt = performance.now() - previewCurrentSec * 1000;
     const id = window.setInterval(() => {
       const elapsed = (performance.now() - startedAt) / 1000;
-      if (elapsed >= selectedDurationSec) {
+      if (elapsed >= exactClipDurationSec) {
         setPreviewCurrentSec(0);
         setIsPreviewPlaying(false);
       } else {
@@ -1258,7 +1263,7 @@ export function TableReelSheet({
     selectedRoast.isFullRoast,
     selectedRoast.approxStartOffsetSec,
     trimStartSec,
-    selectedDurationSec,
+    exactClipDurationSec,
     stopPreviewBleep,
     setPreviewBleepActive,
     censorProfanity,
@@ -1519,8 +1524,14 @@ export function TableReelSheet({
     const choice = pendingMoment;
     if (choice) {
       if (choice.kind === "audio") {
+        const keepCustomTrim =
+          !targetRoundChanged &&
+          choice.preset !== "full" &&
+          activePreset === "custom";
         setSelectedMomentKind("audio");
-        setActivePreset(choice.preset);
+        if (!keepCustomTrim) {
+          setActivePreset(choice.preset);
+        }
         setSelectedBeatIndex(
           choice.preset === "full" ? null : (choice.beatIndex ?? 0)
         );
@@ -1828,8 +1839,8 @@ export function TableReelSheet({
       formData.append("socialSafe", censorProfanity ? "true" : "false");
       formData.append("creatorName", creatorName);
       if (isTrimmedWindow) {
-        formData.append("trimStart", trimStartSec.toFixed(2));
-        formData.append("trimEnd", trimEndSec.toFixed(2));
+        formData.append("trimStart", trimStartSec.toFixed(3));
+        formData.append("trimEnd", trimEndSec.toFixed(3));
       }
 
       const res = await fetch("/api/reels/generate", {
@@ -3583,10 +3594,9 @@ export function TableReelSheet({
                                   setActivePreset("full");
                                   setTrimStartSec(0);
                                   setTrimEndSec(
-                                    Math.min(
-                                      48,
-                                      audioOption.estimatedDurationSec || 45
-                                    )
+                                    decodedAudioDuration && decodedAudioDuration > 2
+                                      ? Math.ceil(decodedAudioDuration)
+                                      : audioOption.estimatedDurationSec || totalClipDurationSec
                                   );
                                 }}
                                 className={`flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-all active:scale-[0.99] ${
