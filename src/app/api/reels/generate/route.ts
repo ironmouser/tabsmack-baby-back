@@ -29,8 +29,10 @@ import {
   uploadRoastReelVideo,
 } from "@/lib/s3";
 import { publishTableEvent } from "@/lib/sse-bus";
+import { findProfanitySpans } from "@/lib/profanity-censor";
 import {
   generateAssCaptions,
+  groupCharactersIntoWords,
   type AssCaptionSegment,
   type AssTrimWindow,
 } from "@/utils/generateAssCaptions";
@@ -154,7 +156,8 @@ export async function POST(req: NextRequest) {
 
     const roastTextRaw = formData.get("roastText");
     const clapBackTextRaw = formData.get("clapBackText");
-    const socialSafeRaw = formData.get("socialSafe");
+    const censorRaw =
+      formData.get("censorProfanity") ?? formData.get("socialSafe");
     const creatorNameRaw = formData.get("creatorName");
     const trimStartRaw = formData.get("trimStart");
     const trimEndRaw = formData.get("trimEnd");
@@ -186,7 +189,8 @@ export async function POST(req: NextRequest) {
       typeof clapBackTextRaw === "string"
         ? clapBackTextRaw.trim().slice(0, 240)
         : "";
-    const socialSafe = socialSafeRaw === "true" || socialSafeRaw === "1";
+    const censorProfanity = censorRaw === "true" || censorRaw === "1";
+    const socialSafe = censorProfanity;
     const creatorName =
       typeof creatorNameRaw === "string" && creatorNameRaw.trim()
         ? creatorNameRaw.trim().slice(0, 40)
@@ -500,46 +504,140 @@ export async function POST(req: NextRequest) {
       );
       await fs.writeFile(assPath, assContent, "utf8");
 
-      const ffmpegArgs: string[] = [
-        "-y",
-        "-loop",
-        "1",
-        "-i",
-        bgPath,
-        ...(activeTrim
-          ? [
-              "-ss",
-              activeTrim.startSec.toFixed(3),
-              "-to",
-              activeTrim.endSec.toFixed(3),
-            ]
-          : []),
-        "-i",
-        audioMp3Path,
-        "-vf",
-        `ass=${assPath}:fontsdir=./fonts,format=yuv420p`,
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-tune",
-        "stillimage",
-        "-crf",
-        "24",
-        "-threads",
-        "2",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "128k",
-        ...(activeTrim
-          ? ["-t", (activeTrim.endSec - activeTrim.startSec).toFixed(3)]
-          : []),
-        "-shortest",
-        "-movflags",
-        "+faststart",
-        outputMp4Path,
-      ];
+      const clipDurSec = activeTrim
+        ? activeTrim.endSec - activeTrim.startSec
+        : totalAudioDur;
+
+      // Compute 1000 Hz audio bleep spans adjusted for the selected trim window
+      let bleepSpans: Array<{ startSec: number; endSec: number }> = [];
+      if (censorProfanity) {
+        const rawWords = assSegments.flatMap((seg) =>
+          groupCharactersIntoWords(seg.alignment, {
+            offsetSeconds: seg.offsetSeconds ?? 0,
+            socialSafe: false,
+          }).map((w) => ({
+            word: w.word,
+            startSec: w.start,
+            endSec: w.end,
+          }))
+        );
+        const fullSpans = findProfanitySpans(rawWords, 0.04);
+        if (activeTrim) {
+          bleepSpans = fullSpans
+            .filter(
+              (s) =>
+                s.endSec > activeTrim.startSec &&
+                s.startSec < activeTrim.endSec
+            )
+            .map((s) => ({
+              startSec: Number(Math.max(0, s.startSec - activeTrim.startSec).toFixed(3)),
+              endSec: Number(
+                Math.min(clipDurSec, s.endSec - activeTrim.startSec).toFixed(3)
+              ),
+            }))
+            .filter((s) => s.endSec > s.startSec + 0.01);
+        } else {
+          bleepSpans = fullSpans
+            .map((s) => ({
+              startSec: Number(Math.max(0, s.startSec).toFixed(3)),
+              endSec: Number(Math.min(clipDurSec, s.endSec).toFixed(3)),
+            }))
+            .filter((s) => s.endSec > s.startSec + 0.01);
+        }
+      }
+
+      const trimInputArgs = activeTrim
+        ? [
+            "-ss",
+            activeTrim.startSec.toFixed(3),
+            "-to",
+            activeTrim.endSec.toFixed(3),
+          ]
+        : [];
+
+      let ffmpegArgs: string[];
+      if (bleepSpans.length > 0) {
+        const enableExpr = bleepSpans
+          .map(
+            (s) =>
+              `between(t,${s.startSec.toFixed(3)},${s.endSec.toFixed(3)})`
+          )
+          .join("+");
+        const filterComplex = [
+          `[0:v]ass=${assPath}:fontsdir=./fonts,format=yuv420p[vout]`,
+          `[1:a]volume=enable='${enableExpr}':volume=0[voice]`,
+          `sine=frequency=1000:duration=${Math.max(0.5, clipDurSec).toFixed(3)},volume=0.25,volume=enable='not(${enableExpr})':volume=0[bleep]`,
+          `[voice][bleep]amix=inputs=2:duration=first:normalize=0[aout]`,
+        ].join(";");
+
+        ffmpegArgs = [
+          "-y",
+          "-loop",
+          "1",
+          "-i",
+          bgPath,
+          ...trimInputArgs,
+          "-i",
+          audioMp3Path,
+          "-filter_complex",
+          filterComplex,
+          "-map",
+          "[vout]",
+          "-map",
+          "[aout]",
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-tune",
+          "stillimage",
+          "-crf",
+          "24",
+          "-threads",
+          "2",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          ...(activeTrim ? ["-t", clipDurSec.toFixed(3)] : []),
+          "-shortest",
+          "-movflags",
+          "+faststart",
+          outputMp4Path,
+        ];
+      } else {
+        ffmpegArgs = [
+          "-y",
+          "-loop",
+          "1",
+          "-i",
+          bgPath,
+          ...trimInputArgs,
+          "-i",
+          audioMp3Path,
+          "-vf",
+          `ass=${assPath}:fontsdir=./fonts,format=yuv420p`,
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-tune",
+          "stillimage",
+          "-crf",
+          "24",
+          "-threads",
+          "2",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          ...(activeTrim ? ["-t", clipDurSec.toFixed(3)] : []),
+          "-shortest",
+          "-movflags",
+          "+faststart",
+          outputMp4Path,
+        ];
+      }
 
       await execFileAsync(ffmpegBin, ffmpegArgs, {
         cwd: process.cwd(),

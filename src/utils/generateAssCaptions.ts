@@ -1,5 +1,5 @@
 import type { ElevenLabsAlignment } from "@/db/schema";
-import { maskProfanity } from "@/utils/profanityMask";
+import { maskProfanityText } from "@/lib/profanity-censor";
 
 export interface TimedWord {
   word: string;
@@ -56,7 +56,7 @@ export function groupCharactersIntoWords(
     if (!currentChars) return;
     let cleaned = sanitizeAssText(currentChars);
     if (socialSafe && cleaned) {
-      cleaned = maskProfanity(cleaned);
+      cleaned = maskProfanityText(cleaned);
     }
     if (cleaned && wordStart !== null) {
       const start = Math.max(0, wordStart + offset);

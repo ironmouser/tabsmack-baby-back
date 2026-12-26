@@ -50,7 +50,11 @@ import type { BeatTiming } from "@/db/schema";
 import type { TranscriptWordTiming } from "@/lib/beat-timings";
 import type { HydratedBanterEvent, HydratedRoast } from "@/lib/receipt-data";
 import { resolveUpgradePricing } from "@/lib/upgrade-pricing";
-import { maskProfanity } from "@/utils/profanityMask";
+import {
+  containsProfanity,
+  findProfanitySpans,
+  maskProfanityText,
+} from "@/lib/profanity-censor";
 import {
   buildReelQuoteCatalog,
   capRoastWords,
@@ -142,11 +146,11 @@ function buildPreviewCaptionChunks(
   clapBackText: string | null,
   socialSafe: boolean
 ): Array<{ words: string[]; isClapBack: boolean }> {
-  const cleanRoast = socialSafe ? maskProfanity(roastText) : roastText;
+  const cleanRoast = socialSafe ? maskProfanityText(roastText) : roastText;
   const cleanClap =
     clapBackText && clapBackText.trim()
       ? socialSafe
-        ? maskProfanity(clapBackText.trim())
+        ? maskProfanityText(clapBackText.trim())
         : clapBackText.trim()
       : null;
 
@@ -523,7 +527,8 @@ export function TableReelSheet({
     null
   );
   const [clapBackEnabled, setClapBackEnabled] = useState(true);
-  const [socialSafe, setSocialSafe] = useState(false);
+  const [censorProfanity, setCensorProfanity] = useState(false);
+  const socialSafe = censorProfanity;
 
   // Audio waveform & trimmer state (seconds)
   const [decodedAudioDuration, setDecodedAudioDuration] = useState<number | null>(
@@ -592,6 +597,10 @@ export function TableReelSheet({
   const activeReelUrlRef = useRef<string | null>(null);
   const activeShotPreviewUrlRef = useRef<string | null>(null);
   const loadedExistingReelUrlRef = useRef<string | null>(null);
+  const bleepAudioCtxRef = useRef<AudioContext | null>(null);
+  const bleepOscRef = useRef<OscillatorNode | null>(null);
+  const bleepGainRef = useRef<GainNode | null>(null);
+  const isBleepActiveRef = useRef(false);
 
   const fallbackRoast: ReelQuoteOption = useMemo(
     () => ({
@@ -1088,10 +1097,95 @@ export function TableReelSheet({
     };
   }, [open, previewAudioSrc]);
 
+  const activeClipText = useMemo(() => {
+    const parts = [smackShotDisplayText];
+    if (smackShotSecondaryText) {
+      parts.push(smackShotSecondaryText);
+    }
+    return parts.filter(Boolean).join(" ");
+  }, [smackShotDisplayText, smackShotSecondaryText]);
+
+  const clipHasProfanity = useMemo(
+    () => containsProfanity(activeClipText),
+    [activeClipText]
+  );
+
+  const activeClipBleepSpans = useMemo(() => {
+    const words = activeRoast?.word_timings ?? [];
+    if (words.length === 0) return [];
+    return findProfanitySpans(words, 0.04);
+  }, [activeRoast?.word_timings]);
+
+  const stopPreviewBleep = useCallback(() => {
+    if (bleepOscRef.current) {
+      try {
+        bleepOscRef.current.stop();
+        bleepOscRef.current.disconnect();
+      } catch {
+        // Ignore already-stopped oscillator
+      }
+      bleepOscRef.current = null;
+    }
+    if (bleepGainRef.current) {
+      try {
+        bleepGainRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      bleepGainRef.current = null;
+    }
+    isBleepActiveRef.current = false;
+    if (previewAudioRef.current) {
+      previewAudioRef.current.muted = false;
+    }
+  }, []);
+
+  const setPreviewBleepActive = useCallback(
+    (active: boolean) => {
+      if (active === isBleepActiveRef.current) return;
+      if (!active) {
+        stopPreviewBleep();
+        return;
+      }
+      try {
+        if (previewAudioRef.current) {
+          previewAudioRef.current.muted = true;
+        }
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!bleepAudioCtxRef.current || bleepAudioCtxRef.current.state === "closed") {
+          bleepAudioCtxRef.current = new AudioCtx();
+        }
+        const ctx = bleepAudioCtxRef.current;
+        if (ctx.state === "suspended") {
+          void ctx.resume().catch(() => {});
+        }
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = 1000;
+        gain.gain.value = 0.14;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        bleepOscRef.current = osc;
+        bleepGainRef.current = gain;
+        isBleepActiveRef.current = true;
+      } catch {
+        // Fallback: audio stays muted over the word if Web Audio is blocked
+      }
+    },
+    [stopPreviewBleep]
+  );
+
   // Live audio / caption preview playback timer in Steps 2 & 3
   useEffect(() => {
     if (!open || !isPreviewPlaying || studioStep !== "studio") {
       previewAudioRef.current?.pause();
+      stopPreviewBleep();
       return;
     }
 
@@ -1115,18 +1209,29 @@ export function TableReelSheet({
       void audioEl.play().catch(() => {});
 
       const id = window.setInterval(() => {
-        const rel = Math.max(0, audioEl.currentTime - startAt);
+        const curAbs = audioEl.currentTime;
+        const rel = Math.max(0, curAbs - startAt);
+        if (censorProfanity && activeClipBleepSpans.length > 0) {
+          const inBleep = activeClipBleepSpans.some(
+            (s) => curAbs >= s.startSec && curAbs <= s.endSec
+          );
+          setPreviewBleepActive(inBleep);
+        } else {
+          setPreviewBleepActive(false);
+        }
         if (rel >= selectedDurationSec) {
           audioEl.currentTime = startAt;
           setPreviewCurrentSec(0);
+          setPreviewBleepActive(false);
         } else {
           setPreviewCurrentSec(rel);
         }
-      }, 80);
+      }, 40);
 
       return () => {
         window.clearInterval(id);
         audioEl.pause();
+        stopPreviewBleep();
       };
     }
 
@@ -1154,6 +1259,10 @@ export function TableReelSheet({
     selectedRoast.approxStartOffsetSec,
     trimStartSec,
     selectedDurationSec,
+    stopPreviewBleep,
+    setPreviewBleepActive,
+    censorProfanity,
+    activeClipBleepSpans,
   ]);
 
   // Pre-fetch existing table reel MP4 into a client File when opening a dropped reel
@@ -1488,13 +1597,23 @@ export function TableReelSheet({
     setMediaMode("roastreel");
   }
 
-  function handleTogglePg13() {
-    const next = !socialSafe;
-    setSocialSafe(next);
+  function handleToggleCensorProfanity() {
+    const next = !censorProfanity;
+    setCensorProfanity(next);
+    // Invalidate cached SmackShot PNG and RoastReel MP4 exports so next share/finalize reflects new state
+    setSmackShotFile(null);
+    replaceShotPreviewUrl(null);
+    setReelFile(null);
+    replaceReelObjectUrl(null);
+    setReelSignature(null);
+    loadedExistingReelUrlRef.current = null;
+    if (!next) {
+      stopPreviewBleep();
+    }
     if (effectiveExplicitMode && !next) {
       toast.info(t.reels.afterDarkWarning);
     } else {
-      toast(next ? t.reels.pg13OnToast : t.reels.pg13OffToast);
+      toast(next ? t.reels.censorOnToast : t.reels.censorOffToast);
     }
   }
 
@@ -1705,7 +1824,8 @@ export function TableReelSheet({
       if (selectedClapBack) {
         formData.append("clapBackText", selectedClapBack.text);
       }
-      formData.append("socialSafe", socialSafe ? "true" : "false");
+      formData.append("censorProfanity", censorProfanity ? "true" : "false");
+      formData.append("socialSafe", censorProfanity ? "true" : "false");
       formData.append("creatorName", creatorName);
       if (isTrimmedWindow) {
         formData.append("trimStart", trimStartSec.toFixed(2));
@@ -1961,14 +2081,14 @@ export function TableReelSheet({
         .slice(0, 3)
         .map((w) => w.word);
       const raw = near.join(" ");
-      return t.reels.startsCallout(socialSafe ? maskProfanity(raw) : raw);
+      return t.reels.startsCallout(socialSafe ? maskProfanityText(raw) : raw);
     }
     const near = words
       .filter((w) => w.startSec < trimEndSec + 0.05)
       .slice(-3)
       .map((w) => w.word);
     const raw = near.join(" ");
-    return t.reels.endsCallout(socialSafe ? maskProfanity(raw) : raw);
+    return t.reels.endsCallout(socialSafe ? maskProfanityText(raw) : raw);
   }, [
     draggingMode,
     browsingRoast?.word_timings,
@@ -2598,36 +2718,75 @@ export function TableReelSheet({
                     {t.reels.railClapBack}
                   </span>
                 </button>
+              </div>
+            )}
 
-                {/* 4. PG-13 Profanity Mask Shield */}
+            {/* Social-Safe Profanity Censor Toggle Pill */}
+            {!momentSheetOpen && (
+              <div
+                className={`relative z-20 mx-3.5 mb-2 flex items-center justify-between gap-3 rounded-2xl border px-3.5 py-2.5 backdrop-blur-md transition-colors ${
+                  clipHasProfanity
+                    ? "border-white/12 bg-[#16161A]/88"
+                    : "border-white/8 bg-[#16161A]/65 opacity-65"
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                      censorProfanity && clipHasProfanity
+                        ? "bg-[#FF5500]/18 text-[#FF5500] ring-1 ring-[#FF5500]/35"
+                        : "bg-white/8 text-white/50 ring-1 ring-white/10"
+                    }`}
+                  >
+                    {mediaMode === "roastreel" ? (
+                      <VolumeX className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <>
+                        <Shield className="h-4.5 w-4.5" aria-hidden="true" />
+                        <span className="pointer-events-none absolute text-[11px] font-black leading-none translate-y-[0.5px]">
+                          *
+                        </span>
+                      </>
+                    )}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-bold leading-tight text-white">
+                      {mediaMode === "roastreel"
+                        ? t.reels.censorReelTitle
+                        : t.reels.censorShotTitle}
+                    </p>
+                    <p className="truncate text-[11px] font-medium leading-tight text-white/55">
+                      {!clipHasProfanity
+                        ? t.reels.censorCleanSub
+                        : mediaMode === "roastreel"
+                          ? t.reels.censorReelSub
+                          : t.reels.censorShotSub}
+                    </p>
+                  </div>
+                </div>
+
                 <button
                   type="button"
-                  onClick={handleTogglePg13}
-                  aria-pressed={socialSafe}
-                  className="group flex flex-col items-center gap-1 active:scale-95 transition-transform"
+                  role="switch"
+                  aria-checked={censorProfanity}
+                  aria-label={
+                    mediaMode === "roastreel"
+                      ? t.reels.censorReelTitle
+                      : t.reels.censorShotTitle
+                  }
+                  disabled={!clipHasProfanity && !censorProfanity}
+                  onClick={handleToggleCensorProfanity}
+                  className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5500] disabled:cursor-not-allowed disabled:opacity-50 ${
+                    censorProfanity
+                      ? "border-[#FF5500] bg-[#FF5500]"
+                      : "border-white/20 bg-white/15"
+                  }`}
                 >
                   <span
-                    style={
-                      socialSafe ? { backgroundColor: BRAND_ORANGE } : undefined
-                    }
-                    className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${
-                      socialSafe
-                        ? "text-white ring-1 ring-[#F04E23] shadow-[0_0_16px_rgba(240,78,35,0.55)]"
-                        : "bg-black/48 text-white ring-1 ring-white/22"
+                    className={`pointer-events-none inline-block h-5.5 w-5.5 transform rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                      censorProfanity ? "translate-x-[22px]" : "translate-x-[2px]"
                     }`}
-                  >
-                    <Shield className="h-5 w-5" aria-hidden="true" />
-                    <span className="pointer-events-none absolute text-[8px] font-black tracking-tighter">
-                      13
-                    </span>
-                  </span>
-                  <span
-                    className={`text-[10.5px] font-bold drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] ${
-                      socialSafe ? "text-[#F04E23]" : "text-white"
-                    }`}
-                  >
-                    {t.reels.railPg13}
-                  </span>
+                  />
                 </button>
               </div>
             )}
@@ -3255,7 +3414,7 @@ export function TableReelSheet({
                                                     w.startSec - 0.05 &&
                                                   absPlaySec <= w.endSec + 0.05;
                                                 const displayWord = socialSafe
-                                                  ? maskProfanity(w.word)
+                                                  ? maskProfanityText(w.word)
                                                   : w.word;
                                                 return (
                                                   <span key={`${w.startSec}-${wIdx}`}>
@@ -3334,7 +3493,7 @@ export function TableReelSheet({
                                               <span className="text-white/95">
                                                 &ldquo;
                                                 {socialSafe
-                                                  ? maskProfanity(beat.text)
+                                                  ? maskProfanityText(beat.text)
                                                   : beat.text}
                                                 &rdquo;
                                               </span>
@@ -3348,7 +3507,7 @@ export function TableReelSheet({
                                         <p className="mt-1.5 line-clamp-2 text-[13px] font-medium leading-snug text-white/80">
                                           &ldquo;
                                           {socialSafe
-                                            ? maskProfanity(beat.text)
+                                            ? maskProfanityText(beat.text)
                                             : beat.text}
                                           &rdquo;
                                         </p>
@@ -3389,7 +3548,7 @@ export function TableReelSheet({
                                     <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
                                       &ldquo;
                                       {socialSafe
-                                        ? maskProfanity(audioOption.text)
+                                        ? maskProfanityText(audioOption.text)
                                         : audioOption.text}
                                       &rdquo;
                                     </p>
@@ -3450,7 +3609,7 @@ export function TableReelSheet({
                                   <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
                                     &ldquo;
                                     {socialSafe
-                                      ? maskProfanity(audioOption.text)
+                                      ? maskProfanityText(audioOption.text)
                                       : audioOption.text}
                                     &rdquo;
                                   </p>
@@ -3521,7 +3680,7 @@ export function TableReelSheet({
                                   <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
                                     &ldquo;
                                     {socialSafe
-                                      ? maskProfanity(roastOpt.text)
+                                      ? maskProfanityText(roastOpt.text)
                                       : roastOpt.text}
                                     &rdquo;
                                   </p>
@@ -3589,7 +3748,7 @@ export function TableReelSheet({
                                   </span>
                                   <p className="mt-1.5 line-clamp-2 text-[13px] font-semibold leading-snug text-white/95">
                                     {socialSafe
-                                      ? maskProfanity(awardOpt.reason)
+                                      ? maskProfanityText(awardOpt.reason)
                                       : awardOpt.reason}
                                   </p>
                                 </div>
@@ -3661,7 +3820,7 @@ export function TableReelSheet({
                                   <p className="mt-1.5 line-clamp-2 text-[13px] font-medium leading-snug text-white/90">
                                     &ldquo;
                                     {socialSafe
-                                      ? maskProfanity(clapOpt.text)
+                                      ? maskProfanityText(clapOpt.text)
                                       : clapOpt.text}
                                     &rdquo;
                                   </p>
