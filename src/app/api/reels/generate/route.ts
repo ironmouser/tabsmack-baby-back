@@ -579,10 +579,13 @@ export async function POST(req: NextRequest) {
         ].join(";");
       }
 
+      const outputDurSec = Math.max(0.5, clipDurSec + 0.05);
       const ffmpegArgs: string[] = [
         "-y",
         "-loop",
         "1",
+        "-t",
+        outputDurSec.toFixed(3),
         "-i",
         bgPath,
         "-i",
@@ -607,7 +610,8 @@ export async function POST(req: NextRequest) {
         "aac",
         "-b:a",
         "128k",
-        "-shortest",
+        "-t",
+        outputDurSec.toFixed(3),
         "-movflags",
         "+faststart",
         outputMp4Path,
