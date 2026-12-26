@@ -1845,15 +1845,48 @@ export function TableReelSheet({
   }
 
   function handleSaveCurrentMedia() {
-    if (mediaMode === "smackshot") {
-      if (!smackShotFile) return;
-      triggerFileDownload(smackShotFile);
-      toast.success(t.reels.shotSavedToast);
-    } else {
-      if (!reelFile) return;
-      triggerFileDownload(reelFile);
-      toast.success(t.reels.videoSavedToast);
+    const file = mediaMode === "smackshot" ? smackShotFile : reelFile;
+    if (!file) return;
+
+    // On mobile (especially iOS Safari), `<a download>` saves to the Files app, not Photos.
+    // Opening the native share sheet synchronously exposes "Save Image" / "Save Video" to Photos.
+    const canNativeShareFile =
+      typeof navigator !== "undefined" &&
+      typeof navigator.share === "function" &&
+      typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [file] });
+
+    const isTouchMobile =
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(pointer: coarse)").matches ||
+        /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
+
+    if (canNativeShareFile && isTouchMobile) {
+      toast.info(
+        mediaMode === "smackshot"
+          ? t.reels.saveToPhotosHintShot
+          : t.reels.saveToPhotosHintVideo
+      );
+      void navigator
+        .share({
+          files: [file],
+          title:
+            mediaMode === "smackshot"
+              ? `TabSmack: ${restaurantName}`
+              : `TabSmack RoastReel: ${restaurantName}`,
+        })
+        .catch(() => {
+          // User dismissed share sheet
+        });
+      return;
     }
+
+    triggerFileDownload(file);
+    toast.success(
+      mediaMode === "smackshot"
+        ? t.reels.shotSavedToast
+        : t.reels.videoSavedToast
+    );
   }
 
   // Tap 1: Build RoastReel (captures bg_9x16.png, calls FFmpeg API with -ss/-to, advances to Step 4)
